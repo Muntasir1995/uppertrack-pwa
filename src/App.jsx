@@ -94,6 +94,63 @@ const HAMADA_NOTE_PHRASES = {
   "5": "Hamada grade 5 (collapse of the humeral head)",
 };
 const hamadaField = () => ({ type: "select", key: "hamadaGrade", label: "Hamada classification (grade)", options: ["1", "2", "3", "4A", "4B", "5"], columns: 6, noteLabel: "Hamada grade", notePhrases: HAMADA_NOTE_PHRASES });
+// O'Driscoll coronoid classification: subtypes and the management each suggests. Draft for surgeon review (22 November 2026),
+// from O'Driscoll et al. (Instr Course Lect, 2003) and de Klerk et al. (JSES Int, 2023). Shared by the Diagnosis Classification
+// box and the Management Pathway so the two cannot drift apart.
+const ODRISCOLL_SUBTYPES = {
+  Tip: ["Tip 1 (2 mm or less)", "Tip 2 (more than 2 mm)"],
+  "Anteromedial facet": ["AMF 1 (rim)", "AMF 2 (rim and tip)", "AMF 3 (rim and sublime tubercle, with or without the tip)"],
+  Base: ["Base 1 (coronoid body and base)", "Base 2 (transolecranon basal fracture)"],
+};
+const ODRISCOLL_SUBTYPE_KEY = { Tip: "oDriscollTipSubtype", "Anteromedial facet": "oDriscollAmfSubtype", Base: "oDriscollBaseSubtype" };
+const ODRISCOLL_GUIDANCE = {
+  Tip: {
+    summary: "Pathway suggests treating a tip fracture as part of a terrible triad: fix or replace the radial head and reattach the lateral collateral ligament, then test stability. If the elbow stays aligned under gravity stress, the tip fragment may be left; if not, suture the fragment and anterior capsule (lasso sutures through drill holes), use a screw if the fragment is large enough, or add temporary internal or external fixation.",
+    stable: "Tip fracture recorded: pathway suggests non-operative care only for selected small tip fractures with a concentric joint on CT, avoiding varus stress for a month with radiographs to confirm the joint stays concentric.",
+    sub: {
+      "Tip 1 (2 mm or less)": "Tip 1: a very small fragment, too small for a screw; where the elbow is still unstable after the radial head and LCL, pathway suggests suture fixation of the capsule and fragment, or temporary fixation.",
+      "Tip 2 (more than 2 mm)": "Tip 2: a larger fragment; where the elbow is still unstable after the radial head and LCL, pathway suggests suture or screw fixation according to fragment size.",
+    },
+  },
+  "Anteromedial facet": {
+    summary: "Pathway suggests recognising a varus posteromedial rotational injury, usually with avulsion of the lateral collateral ligament. Non-operative care can be considered when the joint is concentric on CT and the patient avoids varus stress (shoulder abduction) for a month, with radiographs during that month to detect subluxation; otherwise fix the facet and reattach the lateral collateral ligament.",
+    stable: "Anteromedial facet fracture recorded: pathway suggests non-operative care only if the joint is concentric on CT and varus stress (shoulder abduction) is avoided for a month, with radiographs during that month to detect subluxation.",
+    sub: {
+      "AMF 1 (rim)": "AMF 1: a small rim fragment, but a marker of possible redislocation. Where the elbow tends to subluxate, pathway suggests suturing the fragment (open or arthroscopic) and reattaching the collateral ligaments, or temporary fixation.",
+      "AMF 2 (rim and tip)": "AMF 2: a single fragment in a concentric joint may be treated non-operatively; with two fragments and subluxation, pathway suggests a medial buttress plate for the main anteromedial fragment and lateral collateral ligament repair. Arthroscopically assisted fixation is an alternative.",
+      "AMF 3 (rim and sublime tubercle, with or without the tip)": "AMF 3: pathway suggests a medial buttress plate through a flexor carpi ulnaris-splitting approach, with lateral collateral ligament repair where avulsed.",
+    },
+  },
+  Base: {
+    summary: "Pathway suggests operative fixation, since a base fracture is usually part of an olecranon fracture-dislocation: screws through a posterior plate, adding a medial plate where needed. If the coronoid is too fragmented to hold fixation, consider temporary external fixation, an internal joint stabiliser or cross-pinning for about a month.",
+    stable: "Base fracture recorded: base fractures are usually treated operatively, so pathway suggests confirming on CT that non-operative care is appropriate before choosing it.",
+    sub: {
+      "Base 1 (coronoid body and base)": "Base 1: pathway suggests fixing the coronoid body and base back to the ulna, with screws through a posterior plate or a medial plate.",
+      "Base 2 (transolecranon basal fracture)": "Base 2: pathway suggests reconstructing the coronoid as part of the whole trochlear notch with the olecranon fixation, so the notch is restored before the elbow is tested.",
+    },
+  },
+};
+const ODRISCOLL_AFTERCARE = "Afterwards, pathway suggests motion within a week when fixation is secure, with overhead exercises and no shoulder abduction (varus stress) for the first month.";
+const ODRISCOLL_SOURCES = "Draft for surgeon review, added on 22 November 2026. Sources: O'Driscoll et al. (Instr Course Lect, 2003); de Klerk et al., Coronoid fractures and traumatic elbow instability (JSES Int, 2023).";
+// The lines for the type (and subtype, when recorded). stableOnly: the short non-operative caveat for an elbow judged stable.
+// withSummary adds the type's own summary first (the pathway step, which has no type-specific text of its own).
+function oDriscollGuidanceLines(s, type, stableOnly, withSummary) {
+  const g = ODRISCOLL_GUIDANCE[type];
+  if (!g) return withSummary ? ["No O'Driscoll type recorded yet: choose it under Diagnosis Classification to see what the pathway suggests for it."] : [];
+  if (stableOnly) return [g.stable];
+  const sub = g.sub[(s || {})[ODRISCOLL_SUBTYPE_KEY[type]]];
+  return [...(withSummary ? [`${type}: ${g.summary}`] : []), sub || "Record the subtype under Diagnosis Classification for subtype-specific prompts.", ODRISCOLL_AFTERCARE];
+}
+// The Diagnosis Classification boxes: what the recorded type, and subtype when chosen, suggest before the pathway is reached.
+// Built as ordinary conditional info boxes (one per type), so the shared info component needs no change.
+const ODRISCOLL_GUIDANCE_FIELDS = Object.keys(ODRISCOLL_GUIDANCE).map((type) => ({
+  type: "conditional", when: (s) => s.oDriscollClass === type, fields: [
+    { type: "info", title: `O'Driscoll ${type === "Anteromedial facet" ? "anteromedial facet" : type.toLowerCase()} \u2014 pathway suggests`, items: [ODRISCOLL_GUIDANCE[type].summary] },
+    ...ODRISCOLL_SUBTYPES[type].map((sub) => ({ type: "conditional", when: (s) => s[ODRISCOLL_SUBTYPE_KEY[type]] === sub, fields: [
+      { type: "info", title: "For the recorded pattern", items: [ODRISCOLL_GUIDANCE[type].sub[sub], ODRISCOLL_AFTERCARE, "Reassess stability after each step; the Management Pathway, including the Wrightington algorithm, remains the main planning route.", ODRISCOLL_SOURCES] },
+    ] })),
+  ],
+}));
 const HAMADA_REFERENCE = { type: "info", title: "Hamada classification \u2014 cuff tear arthropathy (reference)", items: [
   "Grade 1 \u2013 Acromiohumeral interval of 6 mm or more.",
   "Grade 2 \u2013 Acromiohumeral interval of 5 mm or less.",
@@ -4161,7 +4218,7 @@ const coronoidTerribleTriadData = {
           { label: "No", next: "wrightingtonQ" },
         ],
       },
-      protectedMotionTerminal: { type: "terminal", tone: "green", title: "Protected early motion", text: "Pathway suggests protected early motion \u2192 physiotherapy \u2192 review." },
+      protectedMotionTerminal: { type: "terminal", tone: "green", title: "Protected early motion", text: "Pathway suggests protected early motion \u2192 physiotherapy \u2192 review.", guidance: (s) => oDriscollGuidanceLines(s, s.oDriscollClass, true) },
       wrightingtonQ: {
         type: "question",
         title: "Wrightington type?",
@@ -4173,9 +4230,12 @@ const coronoidTerribleTriadData = {
           { label: "C", next: "wrightingtonC" },
           { label: "D", next: "wrightingtonD" },
           { label: "D+", next: "wrightingtonDplus" },
+          { label: "Plan by O'Driscoll type instead", next: "oDriscollTerminal" },
           { label: "Not classified", next: "coronoidQ" },
         ],
       },
+      // The O'Driscoll type is recorded once, under Diagnosis Classification, and this step reads it rather than asking again.
+      oDriscollTerminal: { type: "terminal", tone: "amber", title: "Plan by O'Driscoll type", text: "Pathway suggests planning by the anatomical location of the coronoid fracture on CT, using the O'Driscoll type and subtype recorded under Diagnosis Classification, and reassessing stability after each step.", guidance: (s) => oDriscollGuidanceLines(s, s.oDriscollClass, false, true) },
       wrightingtonA: { type: "terminal", tone: "amber", title: "Type A \u2014 medial column", text: "Pathway suggests the lateral ligament complex is the key structure to repair, since it is commonly avulsed even when the anteromedial facet fragment looks small. Fix the anteromedial facet where it contributes to instability \u2014 screw, threaded wire or buttress plate for multifragmentary fractures, directing the dorsal screw or wire distal to proximal to allow for coronoid recurvatum \u2014 through a Hotchkiss approach or arthroscopically assisted. If instability persists after both, address the posterior band of the MCL. A small, minimally displaced fracture in a demonstrably stable elbow may be managed non-operatively with close monitoring, serial imaging and, where needed, examination under anaesthesia." },
       wrightingtonB: { type: "terminal", tone: "amber", title: "Type B \u2014 medial and middle columns", text: "Pathway suggests the coronoid is the key structure, having lost its buttress against the humerus. Fix the coronoid first with independent lag screws (buttress plate if multifragmentary), then repair the lateral ligament complex. Where the proximal ulna is fractured, reduce and fix the coronoid before plating the ulna \u2014 fixing it through the plate risks malreduction and recurrent instability \u2014 and restore the patient's proximal ulna dorsal angulation. Approach through Hotchkiss with an intact olecranon, or midline posterior with or without a Taylor-Scham approach for Monteggia and variants." },
       wrightingtonBplus: { type: "terminal", tone: "red", title: "Type B+ \u2014 all three columns", text: "Pathway suggests this is the most unstable pattern. Reduce and fix the coronoid first, through the ulna fracture, a Taylor-Scham or a lateral approach, using independent lag screws. Restore the lesser sigmoid notch to guide radial head prosthesis sizing, then fix or replace the radial head; where the head is unsalvageable, fix the coronoid before replacing it so radial length is set correctly. Repair the lateral ligament complex and reassess; repair the MCL only if instability persists. Fix the ulna last, restoring the proximal ulna dorsal angle." },
@@ -4302,11 +4362,31 @@ const coronoidTerribleTriadData = {
         { type: "select", key: "coronoidClass", label: "Coronoid \u2014 Regan-Morrey classification", options: ["I", "II", "III"], columns: 3, noteLabel: "Regan-Morrey classification" },
         { type: "info", title: "Regan-Morrey classification (reference)", items: ["I – Avulsion of the tip of the coronoid.", "II – A fragment of 50% or less of the height of the coronoid.", "III – A fragment of more than 50% of the height of the coronoid.", "Regan and Morrey (J Bone Joint Surg Am, 1989), measured on the lateral radiograph; each type is A without or B with an elbow dislocation.", "Reference text added on 1 November 2026: draft for surgeon review."] },
         { type: "select", key: "oDriscollClass", label: "O'Driscoll classification (optional, for surgical planning)", options: ["Tip", "Anteromedial facet", "Base"], columns: 3, noteLabel: "O'Driscoll classification" },
+        // The subtype is asked only for the type chosen, so a changed type never carries a stale subtype into the note.
+        { type: "conditional", when: (s) => s.oDriscollClass === "Tip", fields: [
+          { type: "select", key: "oDriscollTipSubtype", label: "O'Driscoll classification \u2014 tip subtype", options: ODRISCOLL_SUBTYPES.Tip, columns: 1, noteLabel: "O'Driscoll subtype" },
+        ] },
+        { type: "conditional", when: (s) => s.oDriscollClass === "Anteromedial facet", fields: [
+          { type: "select", key: "oDriscollAmfSubtype", label: "O'Driscoll classification \u2014 anteromedial facet subtype", options: ODRISCOLL_SUBTYPES["Anteromedial facet"], columns: 1, noteLabel: "O'Driscoll subtype" },
+        ] },
+        { type: "conditional", when: (s) => s.oDriscollClass === "Base", fields: [
+          { type: "select", key: "oDriscollBaseSubtype", label: "O'Driscoll classification \u2014 base subtype", options: ODRISCOLL_SUBTYPES.Base, columns: 1, noteLabel: "O'Driscoll subtype" },
+        ] },
+        ...ODRISCOLL_GUIDANCE_FIELDS,
         { type: "info", title: "O'Driscoll classification (reference)", items: ["Tip – A fracture of the tip, not reaching the sublime tubercle or the body (subtype 1: 2 mm or less; subtype 2: more than 2 mm).", "Anteromedial facet – A fracture of the anteromedial facet (subtype 1: the rim; 2: the rim and tip; 3: the rim and sublime tubercle, with or without the tip); associated with varus posteromedial instability.", "Base – A fracture of the coronoid body and base (subtype 1: body and base; subtype 2: a transolecranon basal fracture).", "O'Driscoll et al. (Instr Course Lect, 2003), by anatomical location; used to plan fixation.", "Reference text added on 1 November 2026: draft for surgeon review."] },
         // Not shown as its own checklist in this chapter's Diagnosis
         // Classification, but a Mason classification (for the radial head
         // component) is clinically relevant here - added for completeness.
         { type: "select", key: "masonClass", label: "Radial head \u2014 Mason classification", options: ["Type I", "Type II", "Type III", "Type IV"], columns: 4, noteLabel: "Mason classification" },
+        { type: "info", title: "Mason classification (reference)", items: [
+          "Type I \u2013 Fissure or marginal fracture without displacement (under 2 mm), with no block to forearm rotation.",
+          "Type II \u2013 Displaced marginal (partial articular) fracture, including depression or tilt of the fragment.",
+          "Type III \u2013 Comminuted fracture involving the whole radial head.",
+          "Type IV \u2013 Radial head fracture with dislocation of the elbow.",
+          "Mason (Br J Surg, 1954) described types I\u2013III; Johnston (Ulster Med J, 1962) added type IV. The Broberg and Morrey modification defines type II as displacement of 2 mm or more involving 30% or more of the head.",
+          "In a terrible triad the elbow has dislocated, so the injury is type IV by definition; the fracture pattern (I\u2013III) still guides fixation versus replacement.",
+          "Reference text added on 22 November 2026: draft for surgeon review.",
+        ] },
         { type: "select", key: "terribleTriadStatus", label: "Terrible triad status", options: ["Stable after reduction", "Persistent instability", "Chronic instability"], columns: 1, noteLabel: "Terrible triad status" },
         // The Wrightington classification groups every fracture-dislocation
         // pattern by which coronoid facet is involved and whether the radial
@@ -4408,14 +4488,14 @@ const distalHumerusFxData = {
       reconstructableQ: {
         type: "question",
         title: "Is the articular surface reconstructable, in a patient who can withstand fixation?",
-        text: "Pathway suggests weighing articular comminution, bone quality, age and functional demand together, rather than any one of them alone.",
+        text: "Pathway suggests weighing articular comminution, bone quality, age and functional demand together, rather than any one of them alone. In the McKee trial (patients over 65 with comminuted 13C fractures), a quarter of those randomised to fixation were converted to arthroplasty during surgery, so consent for both where reconstruction is uncertain.",
         options: [
           { label: "Yes", next: "orifTerminal" },
           { label: "No \u2014 unreconstructable in a low-demand elderly patient", next: "teaTerminal" },
         ],
       },
       orifTerminal: { type: "terminal", tone: "amber", title: "13C \u2014 open reduction and internal fixation", text: "Pathway suggests restoring the articular surface first, then fixing it to the shaft with dual-column plating, parallel or orthogonal, aiming for fixation stable enough for immediate motion. An olecranon osteotomy gives the best articular exposure for complete articular fractures. Identify and protect the ulnar nerve, decide explicitly whether to transpose it and record that decision, and begin supervised motion early." },
-      teaTerminal: { type: "terminal", tone: "red", title: "13C \u2014 arthroplasty for an unreconstructable fracture", text: "Pathway suggests total elbow arthroplasty in an elderly, low-demand patient with an unreconstructable articular surface: a randomised trial found better early function and fewer reoperations than attempted fixation in this group. Counsel about the permanent lifting restriction that follows. Distal humerus hemiarthroplasty is an alternative in selected patients where the columns and ligaments can be preserved." },
+      teaTerminal: { type: "terminal", tone: "red", title: "13C \u2014 arthroplasty for an unreconstructable fracture", text: "Pathway suggests total elbow arthroplasty in an elderly, low-demand patient with an unreconstructable articular surface. In the McKee randomised trial (J Shoulder Elbow Surg, 2009; patients over 65, OTA 13C), arthroplasty gave a better Mayo Elbow Performance Score at every point to 2 years (86 versus 73) and better DASH scores to 6 months, with no significant difference in reoperation (3 of 25 versus 4 of 15) or in DASH at 1 and 2 years. Counsel about the permanent lifting restriction that follows. Distal humerus hemiarthroplasty is an alternative in selected patients where the columns and ligaments can be preserved." },
     },
   },
   sections: [{
@@ -15860,17 +15940,20 @@ const CONDITION_EVIDENCE = {
     ],
   },
   "distal-humerus-fracture": {
-    summary: "AO/OTA 13 separates extra-articular, partial articular and complete articular fractures, which determines the exposure and the fixation. In an elderly patient with an unreconstructable articular surface, total elbow arthroplasty is an evidence-supported alternative to attempted fixation.",
+    summary: "AO/OTA 13 separates extra-articular, partial articular and complete articular fractures, which determines the exposure and the fixation. In an elderly patient with an unreconstructable articular surface, total elbow arthroplasty is an evidence-supported alternative to attempted fixation (McKee randomised trial, 2009).",
     points: [
       "Aim for fixation stable enough to move the elbow within days: stiffness, not non-union, is the usual poor outcome.",
       "Reconstruct the articular surface first, then fix that block to the shaft with dual-column plating, parallel or orthogonal.",
       "An olecranon osteotomy gives the best articular exposure for complete articular (13C) fractures.",
       "Coronal shear (13B3) fractures are usually fixed with countersunk headless compression screws placed anterior to posterior; CT defines the posterior extent.",
-      "A randomised trial in elderly patients with comminuted intra-articular fractures found better early function and fewer reoperations with total elbow arthroplasty than with attempted open reduction and internal fixation; the trade-off is a permanent lifting restriction.",
-      "Record the ulnar nerve decision explicitly \\u2014 identified, decompressed, or transposed.",
+      "McKee trial (J Shoulder Elbow Surg, 2009): 42 patients over 65 with displaced, comminuted intra-articular distal humerus fractures (OTA 13C, closed or Gustilo type I open) randomised to primary total elbow arthroplasty (TEA) or open reduction and internal fixation (ORIF); 40 were analysed, as 2 died before follow-up.",
+      "Function favoured TEA: Mayo Elbow Performance Score 82 versus 65 at 3 months, 86 versus 66 at 6 months, 87 versus 72 at 12 months and 86 versus 73 at 2 years (p = 0.04). DASH was better with TEA at 6 weeks and 6 months, but not significantly different at 12 months or 2 years.",
+      "5 of 21 patients randomised to ORIF were converted to TEA during surgery because of comminution or fixation too unstable to allow early motion \u2014 have an arthroplasty available and consent for both when reconstruction is uncertain.",
+      "Reoperation rates did not differ significantly (TEA 3 of 25, ORIF 4 of 15; p = 0.2), and TEA took about 30 minutes less operating time. The trade-off is a permanent lifting restriction after TEA.",
+      "Record the ulnar nerve decision explicitly \u2014 identified, decompressed, or transposed.",
     ],
     links: [
-      { label: "TEA versus ORIF for comminuted intra-articular distal humerus fractures in the elderly (randomised trial)", url: PM("total elbow arthroplasty versus open reduction internal fixation distal humerus fracture elderly randomized") },
+      { label: "McKee trial: TEA versus ORIF for displaced intra-articular distal humerus fractures in the elderly (J Shoulder Elbow Surg 2009)", url: "https://pubmed.ncbi.nlm.nih.gov/18823799/", pmid: "18823799" },
       { label: "AO/OTA fracture classification, humerus distal segment", url: PM("AO OTA classification distal humerus 13A 13B 13C") },
       { label: "Parallel versus orthogonal plating for distal humerus fractures", url: PM("parallel versus orthogonal plating distal humerus fracture outcomes") },
     ],
@@ -15882,6 +15965,7 @@ const CONDITION_EVIDENCE = {
       "Reassessing stability between steps avoids unnecessary medial-side surgery.",
       "Three-column concept: medial column (anteromedial facet and sublime tubercle), middle column (anterolateral facet), lateral column (radial head and lateral ligament complex). Stability needs one intact column either side of the fulcrum between the two facets.",
       "The anteromedial facet is the only bony varus restraint, which is why type A injuries matter despite often looking small on imaging.",
+      "O'Driscoll classification (by anatomical location): tip fractures usually accompany a terrible triad; anteromedial facet fractures a varus posteromedial injury with lateral collateral ligament avulsion; base fractures an olecranon fracture-dislocation. An anteromedial facet fracture with a concentric joint on CT may be treated non-operatively if varus stress is avoided for a month (de Klerk et al., 2023).",
       "In type C the anterolateral facet does not need fixing provided the anteromedial facet is intact; if it is involved, the injury is type B+.",
       "Classification is substantially more reliable and accurate on CT than radiographs (2D CT kappa 0.70; adding 3D 0.71-0.73), so CT with 3D reconstruction is advised before planning.",
       "A consecutive series of 58 patients managed by these algorithms reported a median Mayo Elbow Performance Score of 100 (IQR 85-100) and a flexion/extension arc of 123\u00b0 (IQR 101-130\u00b0), from the originating unit.",
@@ -15891,6 +15975,7 @@ const CONDITION_EVIDENCE = {
       { label: "Reliability and validity of the Wrightington classification (Bone Joint J 2020)", url: PM("Wrightington classification elbow fracture dislocation reliability validity"), doi: "10.1302/0301-620X.102B8.BJJ-2020-0013.R1", pmid: "32731824" },
       { label: "Functional outcomes using the Wrightington algorithms (Shoulder Elbow 2022)", url: PM("functional outcomes Wrightington classification elbow fracture dislocation"), doi: "10.1177/17585732221113534", pmid: "36895597" },
       { label: "Terrible triad management sequence", url: PM("terrible triad elbow O'Driscoll coronoid radial head lateral collateral sequence") },
+      { label: "Coronoid fractures and traumatic elbow instability: O'Driscoll subtypes and management (de Klerk et al., JSES Int 2023)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10638561/" },
     ],
   },
   "radial-head-fracture": {
