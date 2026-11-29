@@ -161,6 +161,85 @@ const HAMADA_REFERENCE = { type: "info", title: "Hamada classification \u2014 cu
   "Hamada et al. (Clin Orthop Relat Res, 1990), graded on an anteroposterior radiograph; grade 4 divided into 4A and 4B by Walch et al. (J Shoulder Elbow Surg, 2005).",
   "Reference text added on 1 November 2026: draft for surgeon review.",
 ] };
+// Rotator cuff tear staging (Cofield size, Patte retraction, Goutallier fatty infiltration) with what each suggests for repair.
+// Draft for surgeon review (28 November 2026). Sources: Cofield (Surg Gynecol Obstet, 1982); Patte (Clin Orthop Relat Res, 1990);
+// Goutallier et al. (Clin Orthop Relat Res, 1994) and Fuchs et al. (J Shoulder Elbow Surg, 1999, MRI); Goutallier et al. (J Shoulder
+// Elbow Surg, 2003, re-tear and the global fatty degeneration index); UKUFF (Carr et al., Health Technol Assess, 2015).
+const COFIELD_NOTE_PHRASES = {
+  "Small (under 1 cm)": "Cofield size small (under 1 cm)",
+  "Medium (1–3 cm)": "Cofield size medium (1–3 cm)",
+  "Large (3–5 cm)": "Cofield size large (3–5 cm)",
+  "Massive (over 5 cm)": "Cofield size massive (over 5 cm)",
+};
+const PATTE_NOTE_PHRASES = {
+  "Stage 1": "Patte stage 1 (stump close to its insertion)",
+  "Stage 2": "Patte stage 2 (stump at the level of the humeral head)",
+  "Stage 3": "Patte stage 3 (stump at the level of the glenoid)",
+};
+// Single-digit buttons, so five fit across a phone; the note still writes "Goutallier stage N in <muscle>".
+const GOUTALLIER_STAGES = ["0", "1", "2", "3", "4"];
+const GOUTALLIER_MUSCLES = [["goutallierSsp", "supraspinatus"], ["goutallierIsp", "infraspinatus"], ["goutallierSsc", "subscapularis"]];
+const goutallierPhrases = (muscle) => Object.fromEntries(GOUTALLIER_STAGES.map((g) => [g, `Goutallier stage ${g} in ${muscle}`]));
+const ROTATOR_CUFF_STAGING_FIELDS = [
+  { type: "select", key: "cofieldSize", label: "Cofield classification — tear size (largest diameter)", options: Object.keys(COFIELD_NOTE_PHRASES), columns: 2, noteLabel: "Tear size", notePhrases: COFIELD_NOTE_PHRASES },
+  { type: "info", title: "Cofield classification (reference)", items: [
+    "Small – Under 1 cm.",
+    "Medium – 1 to 3 cm.",
+    "Large – 3 to 5 cm.",
+    "Massive – Over 5 cm.",
+    "Cofield (Surg Gynecol Obstet, 1982): the largest diameter of a full-thickness tear, measured at surgery or on MRI. Re-tear becomes more likely as size increases.",
+  ] },
+  { type: "select", key: "patteStage", label: "Patte classification — retraction (frontal plane)", options: Object.keys(PATTE_NOTE_PHRASES), columns: 3, noteLabel: "Retraction", notePhrases: PATTE_NOTE_PHRASES },
+  { type: "info", title: "Patte classification (reference)", items: [
+    "Stage 1 – The tendon stump lies close to its bony insertion.",
+    "Stage 2 – The stump is retracted to the level of the humeral head.",
+    "Stage 3 – The stump is retracted to the level of the glenoid.",
+    "Patte (Clin Orthop Relat Res, 1990), graded on a coronal oblique MRI. Stage 3 retraction makes a tension-free, durable repair less likely.",
+  ] },
+  ...GOUTALLIER_MUSCLES.map(([key, muscle]) => ({ type: "select", key, label: `Goutallier classification — ${muscle} (stage)`, options: GOUTALLIER_STAGES, columns: 5, noteLabel: `Goutallier stage (${muscle})`, notePhrases: goutallierPhrases(muscle) })),
+  { type: "info", title: "Goutallier classification (reference)", items: [
+    "Stage 0 – Normal muscle.",
+    "Stage 1 – Some fatty streaks.",
+    "Stage 2 – Fatty infiltration, with more muscle than fat.",
+    "Stage 3 – As much fat as muscle.",
+    "Stage 4 – More fat than muscle.",
+    "Goutallier et al. (Clin Orthop Relat Res, 1994) on CT; adapted to sagittal T1 MRI at the scapular Y by Fuchs et al. (J Shoulder Elbow Surg, 1999). Graded for each muscle; the mean of the three is the global fatty degeneration index.",
+    "Fatty infiltration did not reverse after repair in the infraspinatus (Goutallier, 1994); re-tear was more likely once any muscle exceeded stage 1, and keeping re-tears under 25% needed a global index under 0.5 (Goutallier et al., J Shoulder Elbow Surg, 2003).",
+  ] },
+  { type: "info", title: "Using these to guide management (pathway suggests)", items: [
+    "Favourable for a durable repair: a small or medium tear, Patte stage 1–2, and Goutallier stage 0–1 in every muscle.",
+    "Less favourable: a massive tear, Patte stage 3, or Goutallier stage 2 or more. Pathway suggests counselling about re-tear and, at stage 3–4, discussing partial repair or non-repair options alongside repair.",
+    "Because fatty infiltration progresses and does not reverse, pathway suggests not delaying repair of a reparable tear while the muscles are still stage 0–1.",
+    "The Management Pathway reads these entries at the “Suitable for repair?” step. Draft for surgeon review, added on 28 November 2026.",
+  ] },
+];
+// What the recorded staging suggests at the repair decision (display only; nothing here reaches the note).
+function rotatorCuffRepairGuidance(s) {
+  const st = s || {}, out = [];
+  if (st.cofieldSize === "Massive (over 5 cm)") out.push("Massive tear (Cofield): re-tear is more likely; pathway suggests discussing partial repair and non-repair options alongside repair.");
+  else if (st.cofieldSize === "Large (3–5 cm)") out.push("Large tear (Cofield): re-tear risk rises with size; pathway suggests including it in counselling.");
+  else if (st.cofieldSize) out.push(`${st.cofieldSize.replace(/ \(.*/, "")} tear (Cofield): size favours repair.`);
+  if (st.patteStage === "Stage 3") out.push("Patte stage 3 (retracted to the glenoid): a tension-free, durable repair is less likely; pathway suggests planning for partial repair or an alternative.");
+  else if (st.patteStage) out.push(`Patte ${st.patteStage.toLowerCase()}: retraction compatible with repair.`);
+  const graded = GOUTALLIER_MUSCLES.filter(([k]) => st[k]).map(([k, m]) => [m, Number(st[k])]);
+  if (graded.length) {
+    const worst = Math.max(...graded.map(([, g]) => g)), names = graded.filter(([, g]) => g === worst).map(([m]) => m).join(" and ");
+    if (worst >= 3) out.push(`Goutallier stage ${worst} in ${names} (as much or more fat than muscle): poorer function and a higher chance of re-tear are expected; pathway suggests discussing whether repair alone will help, and non-repair options.`);
+    else if (worst === 2) out.push(`Goutallier stage 2 in ${names}: re-tear was more likely above stage 1 (Goutallier, 2003); pathway suggests not delaying a repair if one is chosen.`);
+    else out.push("Goutallier stage 0–1 in the muscles graded: favourable for repair.");
+    if (graded.length === 3) {
+      const gfdi = graded.reduce((a, [, g]) => a + g, 0) / 3;
+      out.push(`Global fatty degeneration index ${gfdi.toFixed(1)} (mean of the three muscles): ${gfdi < 0.5 ? "under 0.5, the level that kept re-tears under 25% in Goutallier (2003)." : "0.5 or more, above the level that kept re-tears under 25% in Goutallier (2003)."}`);
+    }
+  }
+  if (st.hamadaGrade) {
+    if (["1", "2"].includes(st.hamadaGrade)) out.push(`Hamada grade ${st.hamadaGrade}${st.hamadaGrade === "2" ? " (acromiohumeral interval 5 mm or less): superior migration usually reflects a large, chronic posterosuperior tear, and repairability is lower" : ": no arthritic change"}; joint-preserving options remain.`);
+    else out.push(`Hamada grade ${st.hamadaGrade}: arthritic change of cuff tear arthropathy; pathway suggests an arthropathy discussion rather than repair alone (reverse shoulder arthroplasty is the usual surgical option for a symptomatic older patient).`);
+  }
+  if (!out.length) return st.diagPrimary && /tear/i.test(st.diagPrimary) ? ["Record Cofield, Patte and Goutallier (and Hamada for a massive or irreparable tear) under Diagnosis Classification for prompts here."] : [];
+  out.push("Draft for surgeon review: prompts, not a decision.");
+  return out;
+}
 
 
 /* ============================================================================
@@ -208,12 +287,13 @@ const rotatorCuffData = {
         type: "question",
         title: "Suitable for repair?",
         text: "Consider tear size and retraction (Patte grade), fatty infiltration (Goutallier grade) and muscle atrophy, tear acuity (acute vs chronic), and patient age/functional demand \u2014 more advanced retraction and fatty infiltration reduce the likelihood of a durable repair.",
+        guidance: rotatorCuffRepairGuidance,
         options: [
           { label: "Yes", next: "sharedDecision" },
           { label: "No", next: "nonOperative" },
         ],
       },
-      sharedDecision: { type: "terminal", tone: "teal", title: "Shared decision-making regarding surgery", text: "Pathway suggests a shared decision-making discussion regarding surgical repair. Final decision rests with clinician and patient." },
+      sharedDecision: { type: "terminal", tone: "teal", title: "Shared decision-making regarding surgery", text: "Pathway suggests a shared decision-making discussion regarding surgical repair, including the chance of re-tear (about 4 in 10 on MRI at 12 months in the UKUFF trial, patients aged 50 or over) and that arthroscopic and open repair gave similar results. Final decision rests with clinician and patient." },
       nonOperative: { type: "terminal", tone: "amber", title: "Continue non-operative management", text: "Pathway suggests continued non-operative management ± image-guided injection if appropriate." },
     },
   },
@@ -320,7 +400,10 @@ const rotatorCuffData = {
       fields: [
         { type: "select", key: "diagPrimary", label: "Primary diagnosis", options: ["Tendinopathy", "Partial thickness tear", "Full thickness tear", "Massive tear", "Irreparable tear", "Cuff tear arthropathy"], columns: 2, noteLabel: "Diagnosis" },
         { type: "checkbox", key: "diagTendons", label: "Tendon(s) involved", options: ["SSP", "ISP", "SSC", "Teres Minor"] },
-        { type: "conditional", when: (st) => st.diagPrimary === "Cuff tear arthropathy", fields: [hamadaField(), HAMADA_REFERENCE] },
+        // Tear staging is asked for full-thickness, massive and irreparable tears; Hamada also for massive and irreparable tears,
+        // where superior migration starts, as well as for cuff tear arthropathy.
+        { type: "conditional", when: (st) => ["Full thickness tear", "Massive tear", "Irreparable tear"].includes(st.diagPrimary), fields: ROTATOR_CUFF_STAGING_FIELDS },
+        { type: "conditional", when: (st) => ["Massive tear", "Irreparable tear", "Cuff tear arthropathy"].includes(st.diagPrimary), fields: [hamadaField(), HAMADA_REFERENCE] },
       ],
     },
     { id: "redflags", index: 7, title: "When to Stop and Reconsider", subtitle: "Red flags — also pinned via header button", fields: [{ type: "redflag", key: "redFlagsChecked" }] },
@@ -16045,13 +16128,19 @@ const CONDITION_EVIDENCE = {
     ],
   },
   "rotator-cuff": {
-    summary: "Repair suitability depends on tear characteristics and patient factors together. Advanced retraction and fatty infiltration reduce the likelihood of a durable repair.",
+    summary: "Repair suitability depends on tear characteristics and patient factors together. Advanced retraction and fatty infiltration reduce the likelihood of a durable repair. In the UKUFF trial, arthroscopic and open repair gave the same results.",
     points: [
       "Key factors: tear size and retraction (Patte grade), fatty infiltration (Goutallier grade) and muscle atrophy, tear acuity, and patient age and functional demand.",
       "Structured rehabilitation is first-line for most atraumatic tears, with imaging on failure.",
+      "Staging: Cofield tear size (small under 1 cm, medium 1\u20133, large 3\u20135, massive over 5 cm), Patte retraction (stage 1 near the insertion, 2 at the humeral head, 3 at the glenoid), Goutallier fatty infiltration (stage 0\u20134, per muscle) and, with superior migration, Hamada grade.",
+      "Goutallier et al. (J Shoulder Elbow Surg, 2003; 220 repairs): re-tear in 36%, more likely when a muscle exceeded stage 1; keeping re-tears under 25% needed a global fatty degeneration index under 0.5. Fatty infiltration of the infraspinatus did not reverse after repair (Goutallier, 1994).",
+      "UKUFF trial (Carr et al., Health Technol Assess, 2015): 273 patients aged 50 or over with degenerative tears, randomised to arthroscopic or open (mini-open) repair. Oxford Shoulder Score at 2 years was the same (41.7 versus 41.5; difference \u22120.76, 95% CI \u22122.75 to 1.22), as were costs and quality of life.",
+      "UKUFF MRI at 12 months: re-tear in 46% after arthroscopic and 39% after open repair (not significantly different). Healed repairs improved most, re-tears less, and irreparable tears least \u2014 a useful counselling point on the chance and the effect of healing.",
     ],
     links: [
       { label: "AAOS rotator cuff guidance", url: ORTHOGUIDELINES },
+      { label: "UKUFF trial: open versus arthroscopic rotator cuff repair (Health Technol Assess 2015)", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4781041/" },
+      { label: "Goutallier: fatty muscle degeneration in cuff ruptures (Clin Orthop Relat Res 1994)", url: "https://pubmed.ncbi.nlm.nih.gov/8020238/" },
       { label: "Repair outcomes by tear characteristics", url: PM("rotator cuff repair Goutallier fatty infiltration retraction healing outcome") },
     ],
   },
@@ -16784,12 +16873,19 @@ function CollapsibleSection({ index, title, subtitle, isOpen, onToggle, hasConte
   );
 }
 
-function SubLabel({ children }) {
+function SubLabel({ children, aside }) {
   if (!children) return null;
   return (
     <div className="ut-group mt-6 mb-2.5 first:mt-0">
       <div className="ut-group-rule h-px w-full mb-3" style={{ background: T.border }} aria-hidden="true" />
-      <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
+      {aside ? (
+        <div className="flex items-baseline justify-between gap-2">
+          <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
+          <div className="text-[11px] shrink-0" style={{ color: T.inkSoft }}>{aside}</div>
+        </div>
+      ) : (
+        <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
+      )}
     </div>
   );
 }
@@ -16973,13 +17069,17 @@ function TestGrid({ tests, values, onChange, itemOptions, defaultOptions }) {
   );
 }
 
-function ButtonSelect({ options, value, onChange, columns }) {
+// dots (optional): a colour per option, drawn as a small dot before the label for a classification that progresses. The chosen
+// button keeps the app's teal fill, so selection always looks the same and colour stays an accent.
+function ButtonSelect({ options, value, onChange, columns, dots }) {
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns || Math.min(options.length, 4)}, minmax(0,1fr))` }}>
-      {options.map((opt) => {
+      {options.map((opt, oi) => {
         const active = value === opt;
+        const dot = dots && dots[oi];
         return (
-          <button key={opt} onClick={() => onChange(active ? null : opt)} className="rounded-xl px-2 py-2.5 text-[14px] font-medium active:scale-95 transition" style={{ minHeight: 44, background: active ? T.teal : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.border}` }}>
+          <button key={opt} onClick={() => onChange(active ? null : opt)} className="rounded-xl px-2 py-2.5 text-[14px] font-medium active:scale-95 transition" style={{ position: dot ? "relative" : undefined, minHeight: 44, background: active ? T.teal : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.border}` }}>
+            {dot && <span aria-hidden="true" style={{ position: "absolute", top: 7, left: 7, width: 7, height: 7, borderRadius: 9, background: active ? "#fff" : dot }} />}
             {opt}
           </button>
         );
@@ -17861,13 +17961,25 @@ function Field({ field, state, setField, region }) {
           <TestGrid tests={field.options} values={state[field.key] || {}} onChange={(t, v) => { const next = { ...(state[field.key] || {}) }; if (v === null) delete next[t]; else next[t] = v; setField(field.key, next); }} itemOptions={field.itemOptions} defaultOptions={field.defaultOptions} />
         </>
       );
-    case "select":
+    case "select": {
+      // A classification choice reads the same entry as the Classifications tab: a ladder dot per grade when the system progresses,
+      // and the chosen grade's description from the template's reference. Other choices are drawn exactly as before.
+      const classif = classifItemForField(field);
+      const infos = classif ? field.options.map((o) => classifOptionInfo(classif, o)) : null;
+      const dots = infos && infos.some((x) => x && x.tone) ? infos.map((x) => (x && x.tone ? x.tone.dot : null)) : null;
+      const chosen = infos && state[field.key] ? infos[field.options.indexOf(state[field.key])] : null;
       return (
         <>
-          <SubLabel>{field.label}</SubLabel>
-          <ButtonSelect options={field.options} value={state[field.key] || null} onChange={(v) => setField(field.key, v)} columns={field.columns} />
+          <SubLabel aside={dots ? "mild \u2192 severe" : null}>{field.label}</SubLabel>
+          <ButtonSelect options={field.options} value={state[field.key] || null} onChange={(v) => setField(field.key, v)} columns={field.columns} dots={dots} />
+          {chosen && chosen.text && (
+            <div role="note" aria-label={`${chosen.grade} described`} className="mt-2 rounded-xl px-3 py-2 text-[13px] leading-relaxed" style={{ background: T.surface, border: `1px solid ${T.border}`, borderLeft: `4px solid ${chosen.tone ? chosen.tone.dot : T.teal}`, color: T.ink }}>
+              <span className="font-semibold">{chosen.grade}.</span> {chosen.text}
+            </div>
+          )}
         </>
       );
+    }
     case "text":
       if (/Finding$/.test(field.key)) return <InlineDetailField field={field} state={state} setField={setField} />;
       return <TextField label={field.label} value={state[field.key]} onChange={(v) => setField(field.key, v)} placeholder={field.placeholder} suggestions={field.suggestions || FIELD_SUGGESTIONS[field.key]} multiSelect={field.multiSelect || field.key === "sport"} />;
@@ -26988,7 +27100,7 @@ function MeasureSheet({ measureId, values, onChange, onUse, onClose }) {
 // never suggests an order that a classification does not have.
 const CLASSIF_NAME_RE = /classif|types?\b|grad(e|ing)|stag(e|ing)|zones?\b|class\b/i;
 const CLASSIF_GRADE_RE = /^(type|class|stage|grade|stam|zone|level)?\s*([IVX]+[A-D]?\b|\d+[A-D+]?\b|[A-D]\d\b|one-part|two-part|three-part|four-part|tip\b|base\b|anteromedial)/i;
-const CLASSIF_ORDINAL_RE = /stag(e|ing)|grad(e|ing)|Neer|Gustilo|Lichtman|Cruess|Mason|Rockwood|Hamada|Goutallier|Patte|Eaton|Regan|Mayo|FSHD|notching|Kellgren|Hawkins|Load and Shift|Quinnell|Tubiana/i;
+const CLASSIF_ORDINAL_RE = /stag(e|ing)|grad(e|ing)|Neer|Gustilo|Lichtman|Cruess|Mason|Rockwood|Hamada|Goutallier|Patte|Cofield|Eaton|Regan|Mayo|FSHD|notching|Kellgren|Hawkins|Load and Shift|Quinnell|Tubiana/i;
 // Not grades: "None", "Not applicable", "Not open" in a choice.
 const CLASSIF_NOT_A_GRADE = /^(none|not applicable|not open|n\/a|unknown|other)$/i;
 // A grade's core for matching: "Stage 0" and "0", "Class 1A (Traumatic)" and "Class 1A" are the same grade.
@@ -27011,9 +27123,40 @@ function classifFromField(f) {
   const graded = opts.filter((o) => CLASSIF_GRADE_RE.test(o)).length;
   if (opts.length < 2 || !(/classification/i.test(f.label || "") || (CLASSIF_NAME_RE.test(f.label || "") && graded >= Math.ceil(opts.length / 2)))) return null;
   // An option may carry its own description: "Type I (undisplaced, stable)" or "Grade I \u2013 Pain, no triggering".
-  return { title: String(f.label).trim(), grades: opts.map((o) => { const t = String(o); const m = t.match(/^(.{1,40}?)\s+[\u2013\u2014]\s+(.+)$/) || t.match(/^(.+?)\s*\((.+)\)$/); return m ? { grade: m[1].trim(), text: m[2].trim() } : { grade: t, text: null }; }), notes: [] };
+  return { title: String(f.label).trim(), grades: opts.map(classifSplitOption), notes: [] };
+}
+// "Type I (undisplaced, stable)" and "Grade I \u2013 Pain, no triggering" are a grade and its description. Whichever of the bracket
+// and the dash comes first divides them, so "Type II (displaced, stable \u2014 ligaments intact)" keeps its dash inside the description.
+function classifSplitOption(o) {
+  const t = String(o);
+  const dash = t.match(/^(.{1,40}?)\s+[\u2013\u2014]\s+(.+)$/), paren = t.match(/^(.+?)\s*\((.+)\)$/);
+  const m = dash && paren ? (paren[1].length < dash[1].length ? paren : dash) : dash || paren;
+  return m ? { grade: m[1].trim(), text: m[2].trim() } : { grade: t, text: null };
+}
+// b is a subtype of a ("A1" under "A", "IIA" under "II"), but not the next numeral ("IV" is not under "I", nor "IIIA" under "I").
+function classifIsSubtype(a, b) {
+  if (!(a.length <= 2 && b.length > a.length && b.startsWith(a))) return false;
+  return !(/^[ivx]+$/.test(a) && /^[ivx]/.test(b.slice(a.length)));
 }
 let CLASSIFICATION_INDEX_CACHE = null;
+// Each template choice that is a classification, to its entry (with the reference's descriptions and ladder): filled when the index is built.
+const CLASSIF_FIELD_ITEM = new WeakMap();
+// The entry for a template choice, or null when the choice is not a classification. Builds the index once, on first use.
+function classifItemForField(field) {
+  if (!field || field.type !== "select") return null;
+  classificationIndex();
+  return CLASSIF_FIELD_ITEM.get(field) || null;
+}
+// A choice's ladder tone and its description (when the template describes it and the button does not already say it).
+function classifOptionInfo(item, opt) {
+  if (!item) return null;
+  const core = classifCore(classifSplitOption(opt).grade);
+  let i = item.grades.findIndex((g) => classifCore(g.grade) === core);
+  if (i < 0) i = item.grades.findIndex((g) => classifIsSubtype(classifCore(g.grade), core));
+  if (i < 0) return null;
+  const g = item.grades[i], text = g.text && !String(opt).toLowerCase().includes(String(g.text).toLowerCase()) ? g.text : null;
+  return { tone: item.ordinal && item.grades.length >= 2 ? classifTone(item, i) : null, grade: g.grade, text };
+}
 const CLASSIF_GENERAL = [
   { id: "open-fractures", match: /Gustilo/i, title: "Gustilo-Anderson classification", name: "Open fractures", subsection: "Open fractures (any region)" },
 ];
@@ -27026,20 +27169,21 @@ function classificationIndex() {
       const dx = [];
       (sub.conditions || []).forEach((cref) => {
         const c = findConditionById(cref.id); if (!c) return;
-        const refs = [], fields = [];
+        const refs = [], fields = [], fieldObjs = [];
         (c.sections || []).forEach((sec) => { const walk = (fs) => (fs || []).forEach((f) => { if (f.fields) walk(f.fields);
           if (f.type === "info" && CLASSIF_NAME_RE.test(f.title || "")) { const r = classifFromReference(f); if (r) refs.push(r); }
-          else if ((f.type === "select" || f.type === "buttons") && f.key !== "side") { const x = classifFromField(f); if (x) fields.push(x); } }); walk(sec.fields); });
+          else if ((f.type === "select" || f.type === "buttons") && f.key !== "side") { const x = classifFromField(f); if (x) { fields.push(x); fieldObjs.push(f); } } }); walk(sec.fields); });
         // A choice and a reference for the same system become one entry, with the reference's descriptions.
         const items = [];
         refs.forEach((r) => items.push({ ...r }));
-        fields.forEach((x) => {
+        fields.forEach((x, fi) => {
           const words = classifWords(x.title);
           // covered: the same grade, or a subtype of a described group ("A1" under "A")
-          const covered = (r, g) => r.grades.some((rg) => { const a = classifCore(rg.grade), b = classifCore(g.grade); return a === b || (a.length <= 2 && b.length > a.length && b.startsWith(a)); });
+          const covered = (r, g) => r.grades.some((rg) => { const a = classifCore(rg.grade), b = classifCore(g.grade); return a === b || classifIsSubtype(a, b); });
           const same = items.find((r) => classifWords(r.title).some((w) => words.includes(w)) || (r.grades.length && x.grades.every((g) => covered(r, g))));
           if (same) { x.grades.forEach((g) => { if (!covered(same, g)) same.grades.push(g); }); if (same.title.length > x.title.length + 25) same.title = x.title; }
           else items.push(x);
+          CLASSIF_FIELD_ITEM.set(fieldObjs[fi], same || x);
         });
         items.forEach((it) => { it.ordinal = CLASSIF_ORDINAL_RE.test(it.title); it.described = it.grades.some((g) => g.text); });
         if (items.length) dx.push({ id: c.id, name: c.name, condition: c, items });
