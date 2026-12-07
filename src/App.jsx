@@ -16361,6 +16361,16 @@ const FOLLOWUP_ESCALATION_OPTIONS = ["Persistent or worsening pain", "Progressiv
   });
 })();
 
+// Headings are written in sentence case (7 December 2026): a template's section titles ("Diagnosis Classification") read
+// "Diagnosis classification" wherever they are shown. Done once, here, so every template follows without editing each one.
+const SECTION_TITLE_KEEP = /^(AC|SC|CMC|DRUJ|TFCC|ROM|MRI|CT)$/;
+function sentenceCaseTitle(t) {
+  return String(t || "").split(" ").map((w, i) => (i === 0 || SECTION_TITLE_KEEP.test(w) ? w : w.toLowerCase())).join(" ");
+}
+[...Object.values(REGIONS).flatMap((r) => getRegionConditions(r)), ...Object.values(GENERAL_ASSESSMENTS)].forEach((c) => {
+  (c.sections || []).forEach((sec) => { if (sec.title) sec.title = sentenceCaseTitle(sec.title); });
+});
+
 function findConditionById(id) {
   for (const region of Object.values(REGIONS)) {
     const found = getRegionConditions(region).find((c) => c.id === id);
@@ -16849,7 +16859,7 @@ function CollapsibleSection({ index, title, subtitle, isOpen, onToggle, hasConte
           {index}
         </span>
         <span className="flex-1 min-w-0">
-          <div className="font-semibold text-[15px]" style={{ color: T.ink }}>{title}</div>
+          <div className="font-medium text-[15px]" style={{ color: T.ink }}>{title}</div>
           {subtitle && <div className="text-[13px] truncate" style={{ color: T.inkSoft }}>{subtitle}</div>}
         </span>
         <ProgressDot done={hasContent} />
@@ -16880,11 +16890,11 @@ function SubLabel({ children, aside }) {
       <div className="ut-group-rule h-px w-full mb-3" style={{ background: T.border }} aria-hidden="true" />
       {aside ? (
         <div className="flex items-baseline justify-between gap-2">
-          <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
+          <div className="text-[13px] font-medium" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
           <div className="text-[11px] shrink-0" style={{ color: T.inkSoft }}>{aside}</div>
         </div>
       ) : (
-        <div className="text-[12px] font-bold uppercase tracking-wide" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
+        <div className="text-[13px] font-medium" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
       )}
     </div>
   );
@@ -17554,7 +17564,7 @@ function MeasurementGrid({ rows, columns, values, onChange, suffix }) {
   return (
     <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${T.border}` }}>
       <div
-        className="grid text-[12px] font-semibold uppercase tracking-wide px-2 py-2"
+        className="grid text-[13px] font-medium px-2 py-2"
         style={{ gridTemplateColumns: `1.1fr repeat(${columns.length}, 1fr)`, background: T.tealTint, color: T.tealDark }}
       >
         <span></span>
@@ -17645,7 +17655,7 @@ function PathwayFlow({ schema, answers, onAnswer, priorTreatmentGiven, guidanceS
     <div className="flex flex-col">
       {skipped.length > 0 && (
         <div className="rounded-xl px-4 py-3 mb-3" style={{ background: T.slateChip, border: `1px dashed ${T.borderStrong}` }}>
-          <div className="text-[12px] font-semibold uppercase tracking-wide mb-1.5" style={{ color: T.inkSoft }}>Already addressed, based on history</div>
+          <div className="text-[13px] font-medium mb-1.5" style={{ color: T.inkSoft }}>Already addressed, based on history</div>
           {skipped.map((s) => (
             <div key={s.id} className="text-[13px] mb-1 last:mb-0" style={{ color: T.inkSoft }}>{s.node.text}</div>
           ))}
@@ -17660,7 +17670,7 @@ function PathwayFlow({ schema, answers, onAnswer, priorTreatmentGiven, guidanceS
               const lines = node.guidance(guidanceState) || [];
               return lines.length ? (
                 <div className="ut-reveal rounded-lg px-3 py-2.5 mt-2.5" style={{ background: T.surface, border: `1px dashed ${T.teal}` }}>
-                  <div className="text-[12px] font-semibold uppercase tracking-wide mb-1" style={{ color: T.tealDark }}>From what has been recorded</div>
+                  <div className="text-[13px] font-medium mb-1" style={{ color: T.tealDark }}>From what has been recorded</div>
                   <ul>{lines.map((l, k) => <li key={k} className="text-[13px] mb-1 last:mb-0" style={{ color: T.ink }}>{l}</li>)}</ul>
                 </div>
               ) : null;
@@ -17787,7 +17797,7 @@ function RedFlagsClearedButton({ reviewed, onToggle }) {
     <>
       <div className="flex items-center gap-2 mt-5 mb-3">
         <div style={{ height: 1, background: T.border, flex: 1 }} />
-        <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: T.inkSoft }}>or confirm</span>
+        <span className="text-[13px] font-medium" style={{ color: T.inkSoft }}>or confirm</span>
         <div style={{ height: 1, background: T.border, flex: 1 }} />
       </div>
       <button
@@ -17805,7 +17815,7 @@ function RedFlagsClearedButton({ reviewed, onToggle }) {
           {reviewed && <Check size={16} color="#fff" />}
         </span>
         <span>
-          <div className="text-[14px] font-bold" style={{ color: reviewed ? T.green : T.ink }}>
+          <div className="text-[14px] font-medium" style={{ color: reviewed ? T.green : T.ink }}>
             None of these are present
           </div>
           <div className="text-[13px] mt-0.5" style={{ color: T.inkSoft }}>
@@ -17829,15 +17839,15 @@ function RedFlagPanel({ redFlags, checked, onToggle, urgentFlags, urgentChecked,
       <DragSheet onClose={onClose} className="w-full sm:max-w-md lg:max-w-xl rounded-t-2xl sm:rounded-2xl flex flex-col" style={{ background: T.surface, maxHeight: "85vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
         <div data-sheet-drag className="flex items-center gap-2 px-4 py-3 shrink-0" style={{ background: T.amberTint, borderBottom: `1px solid ${T.amber}`, touchAction: "none", cursor: "grab" }}>
           <AlertTriangle size={20} color={T.amber} />
-          <span className="font-bold text-[15px] flex-1" style={{ color: T.amber }}>Red Flags</span>
+          <span className="font-medium text-[15px] flex-1" style={{ color: T.amber }}>Red Flags</span>
           <button onClick={onClose} aria-label="Close red flags" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}><X size={20} color={T.amber} /></button>
         </div>
         <div className="px-4 py-3" style={{ flex: "1 1 0%", minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
           {hasUrgent && (
             <>
-              <div className="text-[12px] font-bold uppercase tracking-wide mb-2" style={{ color: T.red }}>Urgent — reassess immediately</div>
+              <div className="text-[13px] font-medium mb-2" style={{ color: T.red }}>Urgent — reassess immediately</div>
               <RedFlagChecklist items={urgentFlags} checked={urgentChecked} onToggle={onToggleUrgent} />
-              <div className="text-[12px] font-bold uppercase tracking-wide mb-2 mt-4" style={{ color: T.amber }}>When to stop and reconsider</div>
+              <div className="text-[13px] font-medium mb-2 mt-4" style={{ color: T.amber }}>When to stop and reconsider</div>
             </>
           )}
           <RedFlagChecklist items={redFlags} checked={checked} onToggle={onToggle} />
@@ -19191,13 +19201,8 @@ function buildRedFlagsExcluded(condition, state) {
     ...(condition.redFlags || []).filter((_, i) => redChecked.includes(i)),
   ].map((f) => `${f.text} (${lowerFirst(f.consider)})`);
 
-  if (!presentItems.length) {
-    // Only asserted once the clinician has explicitly confirmed they
-    // screened for red flags and found none - otherwise this section is
-    // omitted rather than silently claiming a screening that may never
-    // have happened.
-    return state.redFlagsReviewed ? "Red flags reviewed: none present." : null;
-  }
+  // Written only when a red flag was documented as present: a note never mentions red flags otherwise (7 December 2026).
+  if (!presentItems.length) return null;
 
   return `The following concerning features were identified and require action: ${humanizeList(presentItems)}. All other red flags for this condition were screened for and excluded.`;
 }
@@ -19630,10 +19635,14 @@ function surgicalOptionsFor(conditionId) {
 const GENERIC_SURGICAL_COMPLICATIONS = ["Infection", "Bleeding", "Anaesthetic risk", "Scar sensitivity", "Persistent pain"];
 
 const PROCEDURE_COMPLICATION_CATEGORIES = [
-  { test: /arthroplasty|replacement|prosthetic|implant/i, items: ["Implant loosening or wear", "Periprosthetic fracture", "Dislocation or instability", "Need for revision surgery", "Deep vein thrombosis / pulmonary embolism"] },
+  { test: /(?<!ulnohumeral |interposition |resection )arthroplasty|replacement|prosthe|implant(?! retention)/i, items: ["Implant loosening or wear", "Periprosthetic fracture", "Dislocation or instability", "Need for revision surgery", "Deep vein thrombosis / pulmonary embolism"] },
   { test: /repair|reconstruction|reinsertion|tenodesis|ligament/i, items: ["Re-tear or failure of repair", "Stiffness", "Incomplete return of strength"] },
-  { test: /release|decompress/i, items: ["Incomplete symptom relief", "Recurrent compression", "Nerve or vessel injury"] },
-  { test: /fixation|\bORIF\b|pinning|plate|screw|nail/i, items: ["Nonunion or malunion", "Hardware irritation or need for removal", "Loss of fixation"] },
+  // Nerve decompressions only: a capsular, pulley or compartment release has its own risks (see the overrides).
+  { test: /(carpal tunnel|cubital|guyon|radial tunnel|interosseous|lacertus|median|ulnar nerve|suprascapular|nerve|decompression at each).*(release|decompress)|(release|decompress).*(nerve|carpal tunnel|cubital|guyon|radial tunnel|lacertus)/i, items: ["Incomplete symptom relief", "Recurrent compression", "Nerve or vessel injury"] },
+  // Bone fixation. "Nail" means an intramedullary nail, never the fingernail, and "plate" never the volar or nail plate.
+  { test: /fixation|\bORIF\b|pinning|(?<!nail )\bplat(e|ing)\b|screw|(?<!nail bed )\bnail(ing)?\b(?! bed)|tension band|wiring|k-?wire/i, items: ["Nonunion or malunion", "Hardware irritation or need for removal", "Loss of fixation"] },
+  { test: /external fixat|pinning|k-?wire/i, items: ["Pin-site infection"] },
+  { test: /latarjet|bone block|glenoid bone graft/i, items: ["Graft nonunion or resorption", "Hardware irritation or need for removal", "Musculocutaneous or axillary nerve injury", "Recurrent instability"] },
   // Named in the distal clavicle review (Yue 2025): the hook sits under the acromion, and is usually removed.
   { test: /hook plate/i, items: ["Subacromial impingement", "Acromial erosion or osteolysis", "Rotator cuff injury", "Planned implant removal"] },
   { test: /die punch/i, items: ["Loss of articular reduction", "Post-traumatic arthritis", "Nonunion or malunion", "Hardware irritation or need for removal"] },
@@ -19641,8 +19650,10 @@ const PROCEDURE_COMPLICATION_CATEGORIES = [
   { test: /bridge plate/i, items: ["Planned second operation to remove the plate", "Wrist and finger stiffness", "Extensor tendon irritation or rupture"] },
   { test: /coracoclavicular/i, items: ["Loss of reduction", "Nonunion", "Hardware irritation or need for removal"] },
   { test: /fusion|arthrodesis/i, items: ["Nonunion", "Adjacent joint stress", "Loss of motion"] },
-  { test: /trapeziectomy|excision/i, items: ["Subsidence / loss of length", "Residual weakness"] },
-  { test: /transposition|transfer/i, items: ["Altered or incomplete function", "Recurrent symptoms at the new site"] },
+  { test: /trapeziectomy/i, items: ["Subsidence / loss of length", "Residual weakness"] },
+  { test: /darrach|distal ulna excision|sauv[eé]-kapandji/i, items: ["Ulnar stump instability or impingement", "Grip weakness"] },
+  { test: /transfer/i, items: ["Altered or incomplete function", "Stretching or failure of the transfer"] },
+  { test: /transposition/i, items: ["Recurrent or persistent symptoms", "Nerve injury or devascularisation"] },
   { test: /debridement|tenotomy/i, items: ["Incomplete pain relief", "Weakness"] },
   { test: /osteotomy/i, items: ["Nonunion or delayed union", "Malalignment"] },
   { test: /\bgraft\b/i, items: ["Graft failure or resorption", "Donor site morbidity"] },
@@ -19662,11 +19673,74 @@ const PROCEDURE_COMPLICATION_CATEGORIES = [
 // options.
 const PROCEDURE_COMPLICATION_OVERRIDES = [
   { test: /hemi[-\s]?hamate/i, items: ["Stiffness or loss of PIP motion", "Graft resorption, collapse or nonunion", "Recurrent subluxation or instability", "Donor-site pain or carpometacarpal joint instability", "Post-traumatic arthritis of the PIP joint", "Hardware irritation or need for removal", "Need for revision surgery"] },
+  { test: /glomus/i, items: ["Recurrence (incomplete excision or a second lesion)", "Nail deformity or ridging", "Persistent cold sensitivity or pain", "Digital nerve injury or numbness"] },
+  { test: /ganglion|mucous cyst/i, items: ["Recurrence", "Nail deformity (mucous cyst)", "Nerve or artery injury near the cyst", "Stiffness"] },
+  { test: /giant cell tumou?r/i, items: ["Recurrence", "Digital nerve or artery injury", "Stiffness", "Incomplete excision"] },
+  { test: /A1 pulley|trigger (finger|thumb)/i, items: ["Persistent or recurrent triggering", "Digital nerve injury", "Bowstringing (A2 pulley injury)", "Stiffness or flexion contracture"] },
+  { test: /first dorsal compartment|de quervain/i, items: ["Persistent symptoms (unreleased EPB subcompartment)", "Superficial radial nerve injury or neuroma", "Tendon subluxation"] },
+  { test: /carpal tunnel/i, items: ["Incomplete symptom relief", "Pillar pain", "Recurrent or persistent symptoms", "Median nerve or palmar cutaneous branch injury", "Complex regional pain syndrome"] },
+  { test: /nail bed/i, items: ["Nail deformity (split, ridge or non-adherence)", "Hook nail", "Cold intolerance"] },
   { test: /volar plate arthroplasty/i, items: ["Stiffness or flexion contracture of the PIP joint", "Recurrent subluxation or instability", "Post-traumatic arthritis of the PIP joint", "Need for revision surgery"] },
 ];
 
-function complicationsForProcedure(procedureName) {
+// Complications for the operations of one diagnosis, where matching the procedure's name gives the wrong list (a glomus tumour
+// "nail bed" approach is not a nail; an "excision" of a ganglion does not lose length). Each entry: { test (optional) on the
+// procedure's name, items }; the first that matches replaces the name matching. Draft for surgeon review (7 December 2026).
+const CONDITION_COMPLICATIONS = {
+  "glomus-tumour": [{ items: ["Recurrence (incomplete excision or a second lesion)", "Nail deformity or ridging", "Persistent cold sensitivity or pain", "Digital nerve injury or numbness"] }],
+  "gctts": [{ items: ["Recurrence", "Digital nerve or artery injury", "Stiffness", "Incomplete excision"] }],
+  "wrist-ganglion": [{ items: ["Recurrence", "Radial artery injury (volar ganglion)", "Superficial radial nerve or palmar cutaneous branch injury", "Wrist stiffness"] }],
+  "carpal-boss": [
+    { test: /arthrodesis|fusion/i, items: ["Nonunion", "Hardware irritation or need for removal", "Extensor tendon irritation", "Residual prominence"] },
+    { test: /excision/i, items: ["Recurrence or residual prominence", "Extensor tendon irritation", "Carpometacarpal instability"] },
+  ],
+  "trigger-finger": [{ items: ["Persistent or recurrent triggering", "Digital nerve injury", "Bowstringing (A2 pulley injury)", "Stiffness or flexion contracture"] }],
+  "de-quervain": [{ items: ["Persistent symptoms (unreleased EPB subcompartment)", "Superficial radial nerve injury or neuroma", "Tendon subluxation"] }],
+  "carpal-tunnel-syndrome": [{ items: ["Incomplete symptom relief", "Pillar pain", "Recurrent or persistent symptoms", "Median nerve or palmar cutaneous branch injury", "Complex regional pain syndrome"] }],
+  "dupuytren-disease": [
+    { test: /collagenase/i, items: ["Skin tear", "Flexor tendon rupture", "Swelling, bruising or lymphadenopathy", "Recurrence"] },
+    { test: /needle/i, items: ["Recurrence", "Digital nerve or tendon injury", "Skin tear"] },
+    { items: ["Recurrence", "Digital nerve or artery injury", "Skin necrosis or graft loss", "Residual contracture or stiffness", "Complex regional pain syndrome"] },
+  ],
+  "hook-of-hamate-fracture": [{ test: /excision/i, items: ["Ulnar nerve or artery injury", "Flexor tendon irritation", "Grip weakness"] }],
+  "olecranon-fracture": [{ test: /excision/i, items: ["Triceps weakness", "Elbow instability"] }],
+  "radial-head-fracture": [{ test: /excision/i, items: ["Proximal radial migration and wrist pain", "Elbow instability", "Cubitus valgus"] }],
+  "ac-joint": [{ test: /excision/i, items: ["Residual pain from inadequate resection", "AC joint instability (over-resection)", "Heterotopic ossification"] }],
+  "sc-joint": [{ test: /excision/i, items: ["Sternoclavicular instability", "Injury to the great vessels"] }],
+  "amputation-replantation": [{ test: /neuroma/i, items: ["Recurrent neuroma", "Numbness in the nerve's territory"] }],
+  "stt-arthritis": [{ test: /distal scaphoid excision/i, items: ["Midcarpal instability (DISI)", "Residual weakness"] }],
+  "elbow-osteoarthritis": [{ test: /ulnohumeral|debridement/i, items: ["Recurrent osteophytes or stiffness", "Ulnar nerve symptoms", "Heterotopic ossification"] }],
+  "elbow-stiffness": [{ items: ["Recurrent stiffness", "Ulnar nerve symptoms", "Heterotopic ossification", "Elbow instability"] }],
+  "kienbock-disease": [{ test: /core decompression/i, items: ["Progression of collapse", "Incomplete pain relief"] }],
+  "saps": [{ items: ["Incomplete pain relief", "Stiffness"] }],
+  "fingertip-injury": [{ test: /nail bed/i, items: ["Nail deformity (split, ridge or non-adherence)", "Hook nail", "Cold intolerance"] }],
+  "scapholunate-injury": [{ test: /pinning/i, items: ["Recurrent instability", "Pin-site infection", "Progressive arthritis (SLAC)", "Stiffness"] }],
+  "elbow-instability": [{ test: /external fixat/i, items: ["Pin-site infection", "Recurrent instability", "Stiffness", "Radial nerve injury"] }],
+  "crps": [{ test: /removal of .*hardware/i, items: ["Refracture", "Nerve or tendon injury", "Persistent pain"] }],
+  "thoracic-outlet-syndrome": [
+    { test: /vascular/i, items: ["Graft thrombosis or occlusion", "Brachial plexus injury", "Pneumothorax"] },
+    { items: ["Pneumothorax", "Brachial plexus injury", "Persistent or recurrent symptoms"] },
+  ],
+  "scapular-dyskinesis": [{ test: /nerve repair/i, items: ["Incomplete nerve recovery", "Persistent weakness"] }],
+  "hand-infection": [{ items: ["Persistent or recurrent infection", "Need for further washout", "Stiffness"] }],
+  "flexor-tenosynovitis": [{ items: ["Persistent or recurrent infection", "Need for further washout", "Tendon adhesion or necrosis", "Stiffness"] }],
+  "olecranon-bursitis": [{ items: ["Persistent wound drainage or breakdown", "Recurrence", "Ulnar nerve injury"] }],
+  "enchondroma": [{ test: /curettage/i, items: ["Fracture", "Recurrence", "Stiffness"] }],
+  "elbow-arthroplasty-review": [
+    { test: /implant retention/i, items: ["Persistent or recurrent infection", "Need for two-stage revision", "Wound breakdown"] },
+    { test: /two-stage/i, items: ["Persistent infection", "Spacer complications", "Implant loosening", "Periprosthetic fracture", "Nerve injury"] },
+  ],
+};
+function conditionComplications(procedureName, conditionId) {
+  const entries = CONDITION_COMPLICATIONS[conditionId];
+  const hit = entries && entries.find((e) => !e.test || e.test.test(procedureName));
+  return hit ? hit.items : null;
+}
+
+function complicationsForProcedure(procedureName, conditionId) {
   const items = [...GENERIC_SURGICAL_COMPLICATIONS];
+  const byCondition = conditionId ? conditionComplications(procedureName, conditionId) : null;
+  if (byCondition) return [...new Set([...items, ...byCondition])];
   const override = PROCEDURE_COMPLICATION_OVERRIDES.find((o) => o.test.test(procedureName));
   if (override) return [...new Set([...items, ...override.items])];
   PROCEDURE_COMPLICATION_CATEGORIES.forEach((cat) => {
@@ -19722,10 +19796,10 @@ function patientRiskModifiers(state) {
 // the clinician has explicitly toggled that complications were discussed -
 // mirrors the same never-assume-consent approach as the surgery-agreement
 // and injection prompts.
-function buildComplicationsSentence(procedures, state) {
+function buildComplicationsSentence(procedures, state, conditionId) {
   if (!procedures || !procedures.length) return null;
   const procComplications = new Set();
-  procedures.forEach((p) => complicationsForProcedure(p).forEach((c) => procComplications.add(c)));
+  procedures.forEach((p) => complicationsForProcedure(p, conditionId).forEach((c) => procComplications.add(c)));
   const modifiers = patientRiskModifiers(state);
   const lines = [`Specific risks discussed: ${humanizeList([...procComplications].map(lowerListItem), { preserveCase: true })}.`];
   if (modifiers.length) lines.push(`Patient factors increasing risk: ${humanizeList(modifiers.map(lowerListItem), { preserveCase: true })}.`);
@@ -20135,7 +20209,7 @@ function buildManagementPlan(condition, state) {
     const injection = buildInjectionSentence(injectionDetail);
     if (injection) out.push(injection);
     if (discussion && discussion.complicationsDiscussed) {
-      const comp = buildComplicationsSentence(proceduresFromDiscussion(discussion), state);
+      const comp = buildComplicationsSentence(proceduresFromDiscussion(discussion), state, condition.id);
       if (comp) out.push(comp);
     }
     return out;
@@ -20360,7 +20434,7 @@ function buildPhysioReferral(condition, state) {
 
   const presentUrgent = getPresentUrgentFlags(condition, state);
   if (presentUrgent.length) {
-    lines.push(`\u26a0 URGENT \u2014 REQUIRES IMMEDIATE ATTENTION: ${presentUrgent.map((f) => f.text).join("; ")}.`);
+    lines.push(`\u26a0 Urgent, requires immediate attention: ${presentUrgent.map((f) => f.text).join("; ")}.`);
     lines.push("");
   }
 
@@ -20422,7 +20496,7 @@ function buildPhysioReferral(condition, state) {
   lines.push("");
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return lines.join("\n");
+  return tidyNoteText(lines.join("\n"));
 }
 
 function buildProseNote(condition, state) {
@@ -20546,6 +20620,43 @@ function buildSummaryLine(condition, state, opts) {
   return parts.join(" ");
 }
 
+// ---- Note text layout ----------------------------------------------------
+// Every note is written as plain, condensed text for pasting into the record: headings in sentence case and never in capitals,
+// written inline when their section is one paragraph ("Review plan: Review in 6 weeks."), no blank lines between sections, and
+// no "Patient" heading (the patient line opens the note). The builders write their sections as before; tidyNoteText lays them
+// out. Content lines are never changed, apart from a lead-in that only repeats the heading ("Clinical impression:").
+const NOTE_ACRONYMS = new Set(["AC", "SC", "CMC", "DRUJ", "TFCC", "ORIF", "PIP", "MCP", "DIP", "VAS", "ROM", "MRI", "CT", "UCL", "LCL", "MCL", "SLAP", "OCD", "ECU", "CRPS", "TEA", "II", "III", "IV"]);
+function noteHeadingCase(h) {
+  const t = String(h).trim().toLowerCase().replace(/[a-z]+/g, (w) => (NOTE_ACRONYMS.has(w.toUpperCase()) ? w.toUpperCase() : w));
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+const isNoteCapsHeading = (line) => { const t = line.trim(); return t.length > 2 && t.length <= 70 && /^[A-Z][A-Z0-9 ,&/()'\u2014-]*[A-Z)]$/.test(t) && /[A-Z]{3}/.test(t); };
+const NOTE_REPEATED_LEADS = { Impression: /^Clinical impression:\s*/, Diagnosis: /^Clinical impression:\s*/, "Differential diagnosis": /^Differential diagnoses considered:\s*/ };
+function tidyNoteText(text) {
+  const src = String(text).split("\n"), out = [];
+  for (let i = 0; i < src.length; i++) {
+    const line = src[i];
+    if (line.trim() === "") continue;
+    // a title or a heading with a name after it: "OPERATIVE NOTE \u2014 Right ...", "MANAGEMENT & REVIEW PLAN \u2014 Rotator Cuff Disease"
+    const titled = line.match(/^([A-Z][A-Z0-9 ,&/()'-]*[A-Z)]) \u2014 (.+)$/);
+    if (titled && /[A-Z]{3}/.test(titled[1])) { out.push(`${noteHeadingCase(titled[1])} \u2014 ${titled[2]}`); continue; }
+    if (!isNoteCapsHeading(line)) { out.push(line); continue; }
+    const h = noteHeadingCase(line);
+    if (!out.length) { out.push(h); continue; }   // a title with nothing after it ("Physiotherapy referral")
+    let j = i + 1;
+    while (j < src.length && src[j].trim() === "") j++;
+    if (h === "Patient") { i = j - 1; continue; }
+    let next = src[j];
+    const lead = NOTE_REPEATED_LEADS[h];
+    if (next !== undefined && lead && lead.test(next)) { next = next.replace(lead, ""); next = next.charAt(0).toUpperCase() + next.slice(1); src[j] = next; }
+    // one paragraph (not a list, a sub-heading or a further heading) goes on the heading's line
+    const single = next !== undefined && !isNoteCapsHeading(next) && !/^\s*(\u2022|\d+\.\s|-\s)/.test(next) && !/:$/.test(next.trim()) && next.trim() !== "---"
+      && (j + 1 >= src.length || src[j + 1].trim() === "" || isNoteCapsHeading(src[j + 1]) || src[j + 1].trim() === "---");
+    if (single) { out.push(`${h}: ${next}`); i = j; } else out.push(`${h}:`);
+  }
+  return out.join("\n");
+}
+
 function buildNote(condition, state) {
   const parts = buildProseNote(condition, state);
   const presentUrgent = getPresentUrgentFlags(condition, state);
@@ -20553,14 +20664,14 @@ function buildNote(condition, state) {
   // without having to read into the body.
   const titleSide = sideWord(state);
   const sideLabel = titleSide ? `${titleSide.charAt(0).toUpperCase()}${titleSide.slice(1)} ` : (String(state.side || "").toLowerCase() === "bilateral" ? "Bilateral " : "");
-  const lines = [`CLINIC NOTE \u2014 ${sideLabel}${condition.name}`, ""];
+  const lines = [`CLINIC NOTE \u2014 ${summaryDiagnosisPhrase(condition, state)}`, ""];
   // A senior clinician scanning this note needs to see anything
   // safety-critical before anything else, regardless of where in the
   // documentation it was captured \u2014 so urgent flags checked as present get
   // a banner above the fixed section structure, in addition to still
   // appearing in the Red Flags section below in full context.
   if (presentUrgent.length) {
-    lines.push(`\u26a0 URGENT \u2014 REQUIRES IMMEDIATE ATTENTION: ${presentUrgent.map((f) => f.text).join("; ")}.`);
+    lines.push(`\u26a0 Urgent, requires immediate attention: ${presentUrgent.map((f) => f.text).join("; ")}.`);
     lines.push("");
   }
   if (!parts.length) {
@@ -20581,7 +20692,7 @@ function buildNote(condition, state) {
   }
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return lines.join("\n");
+  return tidyNoteText(lines.join("\n"));
 }
 
 // Combines every condition active in the patient session into one note,
@@ -20607,7 +20718,7 @@ function getSupersededGeneralIds(session) {
 function buildCombinedNote(session) {
   const items = session.order.map((id) => findConditionById(id)).filter(Boolean);
   const realCount = items.length - getSupersededGeneralIds(session).size;
-  const lines = ["COMBINED CLINIC NOTE", `${realCount} condition${realCount === 1 ? "" : "s"} documented this session`, ""];
+  const lines = [`COMBINED CLINIC NOTE \u2014 ${realCount} condition${realCount === 1 ? "" : "s"} documented this session`, ""];
 
   // Session-wide safety banner, same rationale as the single-condition note:
   // a senior clinician needs to see anything urgent across every active
@@ -20616,7 +20727,7 @@ function buildCombinedNote(session) {
     .map((condition) => ({ condition, present: getPresentUrgentFlags(condition, session.statesByConditionId[condition.id] || {}) }))
     .filter((x) => x.present.length);
   if (urgentBySeen.length) {
-    lines.push("\u26a0 URGENT \u2014 REQUIRES IMMEDIATE ATTENTION:");
+    lines.push("\u26a0 Urgent, requires immediate attention:");
     urgentBySeen.forEach(({ condition, present }) => {
       lines.push(`  \u2022 ${condition.name}: ${present.map((f) => f.text).join("; ")}.`);
     });
@@ -20640,7 +20751,7 @@ function buildCombinedNote(session) {
     lines.push("");
     lines.push("---");
     lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-    return lines.join("\n");
+    return tidyNoteText(lines.join("\n"));
   }
 
   // A specific diagnosis reached from a general assessment carries that
@@ -20677,13 +20788,15 @@ function buildCombinedNote(session) {
     // The summary names every diagnosis (with Primary/Secondary where there is
     // more than one) and what was decided for each, so it replaces the bare
     // list of conditions rather than repeating it. The patient is stated once.
+    // one paragraph, so it sits on the summary's own line and can be copied with it
     lines.push("SUMMARY");
     const who = summaryPatientPhrase(patientView.condition, patientView.state);
-    if (who) lines.push(`${who}.`);
+    const summary = who ? [`${who}.`] : [];
     realDiagnoses.forEach(({ condition, state }) => {
       const label = labelFor(condition);
-      lines.push(`${label ? `${label}: ` : ""}${buildSummaryLine(condition, state, { includePatient: false })}`);
+      summary.push(`${label ? `${label}: ` : ""}${buildSummaryLine(condition, state, { includePatient: false })}`);
     });
+    lines.push(summary.join(" "));
   }
   lines.push("");
 
@@ -20705,7 +20818,7 @@ function buildCombinedNote(session) {
     if (!entries.length) return;
     lines.push(heading);
     entries.forEach(({ condition, text }) => {
-      lines.push(withLabel(condition.name, labelFor(condition)));
+      lines.push(`${withLabel(condition.name, labelFor(condition))}:`);
       lines.push(text);
       lines.push("");
     });
@@ -20717,12 +20830,13 @@ function buildCombinedNote(session) {
 
   // Same place as in a single-diagnosis note (after imaging, before the
   // differential), so the two read in the same order.
-  lines.push("RED FLAGS");
-  withStates.forEach(({ condition, state }) => {
-    const text = buildRedFlagsExcluded(condition, state) || "Red flags not yet reviewed for this diagnosis.";
-    lines.push(`${withLabel(condition.name, labelFor(condition))}: ${text}`);
-  });
-  lines.push("");
+  // Only diagnoses with a red flag documented as present; with none, the section is left out.
+  const flagged = withStates.map(({ condition, state }) => ({ condition, text: buildRedFlagsExcluded(condition, state) })).filter((x) => x.text);
+  if (flagged.length) {
+    lines.push("RED FLAGS");
+    flagged.forEach(({ condition, text }) => lines.push(`${withLabel(condition.name, labelFor(condition))}: ${text}`));
+    lines.push("");
+  }
 
   pushPerDiagnosisSection("DIFFERENTIAL DIAGNOSIS", buildDifferential);
 
@@ -20769,17 +20883,17 @@ function buildCombinedNote(session) {
     if (!mgmt && !scores && !review) return;
     lines.push(`MANAGEMENT & REVIEW PLAN \u2014 ${withLabel(condition.name, labelFor(condition))}`);
     if (mgmt) {
-      lines.push("Management Plan:");
+      lines.push("Management plan:");
       lines.push(mgmt);
       lines.push("");
     }
     if (scores) {
-      lines.push("Outcome Scores:");
+      lines.push("Outcome scores:");
       lines.push(scores);
       lines.push("");
     }
     if (review) {
-      lines.push("Review Plan:");
+      lines.push("Review plan:");
       lines.push(review);
       lines.push("");
     }
@@ -20787,7 +20901,7 @@ function buildCombinedNote(session) {
 
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return lines.join("\n");
+  return tidyNoteText(lines.join("\n"));
 }
 
 // Generic options for the Follow-up Visit workflow. Deliberately not
@@ -21019,7 +21133,7 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
   const injection = buildInjectionSentence(fuState.injectionDetail);
   if (injection) plan.decided.push(injection);
   if (fuState.surgicalDiscussion && fuState.surgicalDiscussion.complicationsDiscussed) {
-    const comp = buildComplicationsSentence(proceduresFromDiscussion(fuState.surgicalDiscussion), fullState || fuState);
+    const comp = buildComplicationsSentence(proceduresFromDiscussion(fuState.surgicalDiscussion), fullState || fuState, condition && condition.id);
     if (comp) plan.decided.push(comp);
   }
   const planText = formatPlan(plan.decided, plan.guidance);
@@ -21050,7 +21164,7 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
 function buildFollowupNote(condition, state) {
   const fuState = state.followup || {};
   const parts = buildFollowupNoteParts(condition, fuState, state);
-  const lines = [`FOLLOW-UP VISIT NOTE \u2014 ${condition.name}`, ""];
+  const lines = [`FOLLOW-UP VISIT NOTE \u2014 ${summaryDiagnosisPhrase(condition, state)}`, ""];
   if (!parts.length) {
     lines.push("No follow-up findings have been documented yet for this condition.");
   } else {
@@ -21062,12 +21176,12 @@ function buildFollowupNote(condition, state) {
   }
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return lines.join("\n");
+  return tidyNoteText(lines.join("\n"));
 }
 
 function buildCombinedFollowupNote(session, conditionIds) {
   const items = conditionIds.map((id) => findConditionById(id)).filter(Boolean);
-  const lines = ["FOLLOW-UP VISIT NOTE", `${items.length} diagnos${items.length === 1 ? "is" : "es"} reviewed this visit`, ""];
+  const lines = [items.length === 1 ? `FOLLOW-UP VISIT NOTE \u2014 ${summaryDiagnosisPhrase(items[0], session.statesByConditionId[items[0].id] || {})}` : `FOLLOW-UP VISIT NOTE \u2014 ${items.length} diagnoses reviewed this visit`, ""];
 
   const primaryFu = items.length ? ((session.statesByConditionId[items[0].id] || {}).followup || {}) : {};
   const inherited = items.length > 1 ? followupSharedDefaults(primaryFu) : null;
@@ -21081,7 +21195,6 @@ function buildCombinedFollowupNote(session, conditionIds) {
 
   if (entries.length === 1) {
     const { condition, parts } = entries[0];
-    lines.push(`\u2550\u2550 ${condition.name.toUpperCase()} \u2550\u2550`, "");
     if (!parts.length) lines.push("(No follow-up findings recorded for this diagnosis.)", "");
     else parts.forEach((p) => { lines.push(p.heading.toUpperCase(), p.text, ""); });
   } else {
@@ -21119,7 +21232,7 @@ function buildCombinedFollowupNote(session, conditionIds) {
 
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return lines.join("\n");
+  return tidyNoteText(lines.join("\n"));
 }
 
 
@@ -21250,19 +21363,24 @@ const POSTOP_COMPLICATION_PROMPTS = {
   "Radio-ulnar impingement": "Radio-ulnar impingement: review the ulnar variance.",
 };
 function postopComplicationOptions(procedureName, condition) {
-  const options = postopComplicationOptionsBase(procedureName);
+  const options = postopComplicationOptionsBase(procedureName, condition && condition.id);
   if (!condition || condition.id !== "distal-radius-fracture") return options;
   return [options[0], ...Object.keys(POSTOP_COMPLICATION_PROMPTS), ...options.slice(1)];
 }
-function postopComplicationOptionsBase(procedureName) {
-  const base = POSTOP_COMPLICATION_OPTIONS;
-  if (!procedureName || !procedureName.trim()) return base;
+// Generic items that belong only to some operations: hardware and fixation to bone fixation or implants, thrombosis to
+// arthroplasty. With an operation named they are offered only when its own complications include them.
+// (Thrombosis is in the operation's own list when it applies, so the generic item would only repeat it.)
+const POSTOP_COMPLICATION_NEEDS = { "Hardware-related pain": /hardware|fixation|nonunion|implant|plate|screw|pin-site/i, "Loss of fixation/reduction": /fixation|reduction|nonunion|loosening/i, "DVT/PE": /$^/, "Recurrence": /recurr|compression|excision|release/i };
+function postopComplicationOptionsBase(procedureName, conditionId) {
+  if (!procedureName || !procedureName.trim()) return POSTOP_COMPLICATION_OPTIONS;
+  const own = complicationsForProcedure(procedureName.trim(), conditionId).join(" ");
+  const base = POSTOP_COMPLICATION_OPTIONS.filter((b) => !POSTOP_COMPLICATION_NEEDS[b] || POSTOP_COMPLICATION_NEEDS[b].test(own));
   const seen = base.map((b) => b.toLowerCase());
   const covers = (item) => seen.some((b) => {
     const a = item.toLowerCase();
     return b === a || b.includes(a) || a.includes(b.split("/")[0].trim());
   });
-  const specific = complicationsForProcedure(procedureName.trim())
+  const specific = complicationsForProcedure(procedureName.trim(), conditionId)
     .filter((c) => !POSTOP_CONSENT_ONLY_RE.test(c))
     .filter((c) => !covers(c));
   if (!specific.length) return base;
@@ -21463,7 +21581,9 @@ function buildPostopNoteParts(condition, poState) {
   if (poState.surgeryRestrictionsContinue && (poState.opRestrictions || []).length) decided.push(`Restrictions set at surgery continue${poState.opRestrictionsEdited ? " (as modified by the surgeon)" : ""}: ${poState.opRestrictions.join("; ")}.`);
   const injection = buildInjectionSentence(poState.injectionDetail);
   if (injection) decided.push(injection);
-  const planText = decided.length ? formatPlan(decided, []) : null;
+  // Written as plain sentences: the post-operative note carries no plan heading or "Decision recorded" label.
+  const sentence = (b) => { const t = String(b).trim(); const c = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(c) ? c : `${c}.`; };
+  const planText = decided.length ? decided.map(sentence).join(" ") : null;
   if (planText) parts.push({ heading: "Plan", text: planText });
 
   // 6. Follow-up: one decision (discharge, final review, or an interval), its purpose, and the escalation criteria ticked.
@@ -21487,71 +21607,43 @@ function buildPostopNoteParts(condition, poState) {
   return parts;
 }
 
+// The post-operative note follows SOAP order (the patient's account, then the findings, the assessment and the plan), written as
+// plain paragraphs without Subjective/Objective/Assessment/Plan or any other section headings (7 December 2026). With more than
+// one procedure, a paragraph that came out the same for every procedure is written once; where it differs, a line per procedure.
+const POSTOP_SOAP_ORDER = ["Procedure", "Operative Details", "Interval History", "Examination", "Range of Motion", "Imaging", "Outcome Measures", "Review Against Protocol", "Assessment", "Plan", "Follow-up"];
 function buildCombinedPostopNote(session, conditionIds) {
   const items = conditionIds.map((id) => findConditionById(id)).filter(Boolean);
-  const lines = ["POST-OPERATIVE FOLLOW-UP NOTE", `${items.length} procedure${items.length === 1 ? "" : "s"} reviewed this visit`, ""];
-
   const primaryPo = items.length ? ((session.statesByConditionId[items[0].id] || {}).postop || {}) : {};
+  const title = items.length === 1 ? summaryDiagnosisPhrase(items[0], primaryPo) : `${items.length} procedures reviewed this visit`;
+  const lines = [`POST-OPERATIVE FOLLOW-UP NOTE \u2014 ${title}`];
   const inherited = items.length > 1 ? postopSharedDefaults(primaryPo) : null;
-
   const entries = items.map((condition, i) => {
     const own = (session.statesByConditionId[condition.id] || {}).postop || {};
     return { condition, parts: buildPostopNoteParts(condition, i === 0 ? own : postopEffectiveState(own, inherited)) };
   });
-
-  if (entries.length === 1) {
-    const { condition, parts } = entries[0];
-    lines.push(`\u2550\u2550 ${condition.name.toUpperCase()} \u2550\u2550`, "");
-    if (!parts.length) lines.push("(No post-operative findings recorded for this diagnosis.)", "");
-    else parts.forEach((p) => { lines.push(p.heading.toUpperCase(), p.text, ""); });
-  } else {
-    // One note, not one note per procedure: a section that came out the same
-    // for every procedure is written once; where it differs, the section is
-    // still written once with a line per procedure beneath it.
-    const order = [];
-    entries.forEach(({ parts }) => parts.forEach((p) => { if (!order.includes(p.heading)) order.push(p.heading); }));
-    // The clinical order, whichever procedure has a section first: a re-examination recorded for the second procedure still comes
-    // before the assessment. Headings not listed keep their place after imaging.
-    const POSTOP_ORDER = ["Procedure", "Operative Details", "Interval History", "Examination", "Range of Motion", "Imaging", "Outcome Measures", "Review Against Protocol", "Assessment", "Plan", "Follow-up"];
-    const rank = (h) => { const i = POSTOP_ORDER.indexOf(h); return i < 0 ? POSTOP_ORDER.indexOf("Imaging") + 0.5 : i; };
-    order.sort((x, y) => rank(x) - rank(y));
-    const empty = entries.filter((e) => !e.parts.length).map((e) => e.condition.name);
-
-    order.forEach((heading) => {
-      // Every procedure is named under PROCEDURES even if nothing has been
-      // entered for it yet, so the list can never disagree with the "N
-      // procedures reviewed" line at the top of the note.
-      const present = heading === "Procedure"
-        ? entries.map((e) => ({
-            name: e.condition.name,
-            part: e.parts.find((p) => p.heading === heading) || { heading, text: "Procedure not recorded." },
-          }))
-        : entries
-            .map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) }))
-            .filter((x) => x.part);
-      const shared = present.length === entries.length && present.every((x) => x.part.text === present[0].part.text);
-      lines.push(heading === "Procedure" ? "PROCEDURES" : heading.toUpperCase());
-      if (shared) {
-        lines.push(present[0].part.text);
-      } else {
-        present.forEach((x) => {
-          if (x.part.text.includes("\n")) {
-            lines.push(`${x.name}:`);
-            lines.push(x.part.text);
-          } else {
-            lines.push(`\u2022 ${x.name}: ${lowerFirst(x.part.text)}`);
-          }
-        });
-      }
-      lines.push("");
+  const order = [];
+  entries.forEach(({ parts }) => parts.forEach((p) => { if (!order.includes(p.heading)) order.push(p.heading); }));
+  // the clinical order, whichever procedure has a part first; parts not listed sit with the findings, after imaging
+  const rank = (h) => { const i = POSTOP_SOAP_ORDER.indexOf(h); return i < 0 ? POSTOP_SOAP_ORDER.indexOf("Imaging") + 0.5 : i; };
+  order.sort((x, y) => rank(x) - rank(y));
+  if (!order.length) lines.push(items.length === 1 ? "(No post-operative findings recorded for this diagnosis.)" : "(No post-operative findings recorded.)");
+  const multiple = entries.length > 1;
+  order.forEach((heading) => {
+    const present = heading === "Procedure" && multiple
+      ? entries.map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) || { heading, text: "Procedure not recorded." } }))
+      : entries.map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) })).filter((x) => x.part);
+    const shared = present.length === entries.length && present.every((x) => x.part.text === present[0].part.text);
+    if (shared || !multiple) present.slice(0, shared ? 1 : present.length).forEach((x) => lines.push(x.part.text));
+    else present.forEach((x) => {
+      if (x.part.text.includes("\n")) lines.push(`${x.name}:`, x.part.text);
+      else lines.push(`\u2022 ${x.name}: ${lowerFirst(x.part.text)}`);
     });
-
-    if (empty.length) lines.push(`No post-operative findings were recorded for ${humanizeList(empty)}.`, "");
-  }
-
+  });
+  const empty = multiple ? entries.filter((e) => !e.parts.length).map((e) => e.condition.name) : [];
+  if (empty.length) lines.push(`No post-operative findings were recorded for ${humanizeList(empty)}.`);
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return lines.join("\n");
+  return tidyNoteText(lines.join("\n"));
 }
 
 function sectionHasContent(section, state, conditionId) {
@@ -21591,7 +21683,7 @@ function LimbHeader({ limb }) {
   const label = limb === "right" ? "Right side" : "Left side";
   return (
     <div className="flex items-center gap-2 mb-2 mt-4 first:mt-0">
-      <span className="rounded-full px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide shrink-0" style={{ background: T.tealTint, color: T.tealDark }}>{label}</span>
+      <span className="rounded-full px-2.5 py-1 text-[13px] font-medium shrink-0" style={{ background: T.tealTint, color: T.tealDark }}>{label}</span>
       <div className="flex-1 h-px" style={{ background: T.border }} />
     </div>
   );
@@ -21604,7 +21696,7 @@ function LimbHeader({ limb }) {
 function DigitHeader({ digit }) {
   return (
     <div className="flex items-center gap-2 mb-2 mt-4 first:mt-0">
-      <span className="rounded-full px-2.5 py-1 text-[12px] font-bold uppercase tracking-wide shrink-0" style={{ background: T.tealTint, color: T.tealDark }}>{digit}</span>
+      <span className="rounded-full px-2.5 py-1 text-[13px] font-medium shrink-0" style={{ background: T.tealTint, color: T.tealDark }}>{digit}</span>
       <div className="flex-1 h-px" style={{ background: T.border }} />
     </div>
   );
@@ -21663,14 +21755,14 @@ function SurgicalDiscussionPrompt({ label, conditionId, selected, onSelectedChan
   const hints = typeof hintFn === "function" && patientState ? hintFn(patientState) : [];
   const procedures = (selected || []).filter((p) => p !== "Other");
   if ((selected || []).includes("Other") && otherText && otherText.trim()) procedures.push(otherText.trim());
-  const complicationsSentence = procedures.length ? buildComplicationsSentence(procedures, patientState) : null;
+  const complicationsSentence = procedures.length ? buildComplicationsSentence(procedures, patientState, conditionId) : null;
 
   return (
     <>
       <SubLabel>{label ? `${label} \u2014 procedure(s) discussed / elected` : "Procedure(s) discussed / elected"}</SubLabel>
       {hints.length > 0 && (
         <div className="ut-reveal rounded-xl px-3 py-2.5 mb-2" style={{ background: T.tealTint, border: `1px solid ${T.teal}` }}>
-          <div className="text-[12px] font-semibold uppercase tracking-wide mb-1" style={{ color: T.tealDark }}>Suggested by what has been recorded</div>
+          <div className="text-[13px] font-medium mb-1" style={{ color: T.tealDark }}>Suggested by what has been recorded</div>
           <ul>{hints.map((h) => <li key={h.option} className="text-[13px] mb-0.5" style={{ color: T.ink }}><span className="font-semibold">{h.option}</span> {"\u2014"} {h.because.join("; ")}</li>)}</ul>
           <div className="text-[12px] mt-1" style={{ color: T.inkSoft }}>These are prompts from the findings; the choice stays with the surgeon.</div>
         </div>
@@ -21682,7 +21774,7 @@ function SurgicalDiscussionPrompt({ label, conditionId, selected, onSelectedChan
       {complicationsSentence && (
         <>
           <div className="rounded-xl px-4 py-3 mt-3 mb-2" style={{ background: T.slateChip, border: `1px dashed ${T.borderStrong}` }}>
-            <div className="text-[12px] font-semibold uppercase tracking-wide mb-1.5" style={{ color: T.inkSoft }}>Tailored complications (reference)</div>
+            <div className="text-[13px] font-medium mb-1.5" style={{ color: T.inkSoft }}>Tailored complications (reference)</div>
             <div className="text-[13px]" style={{ color: T.inkSoft }}>{complicationsSentence}</div>
           </div>
           <SubLabel>{label ? `${label} \u2014 were these complications discussed with the patient?` : "Were these complications discussed with the patient?"}</SubLabel>
@@ -21831,7 +21923,7 @@ function NormalExamButton({ fields, state, onApply }) {
 function PhysioReferralInputs({ value, onChange }) {
   return (
     <div className="mb-4 rounded-xl p-3" style={{ background: T.slateChip, border: `1px solid ${T.border}` }}>
-      <div className="text-[13px] font-bold mb-2" style={{ color: T.ink }}>Referral details</div>
+      <div className="text-[13px] font-medium mb-2" style={{ color: T.ink }}>Referral details</div>
 
       <SubLabel>Reason for referral</SubLabel>
       <CheckboxGroup
@@ -21974,7 +22066,7 @@ function OutcomeScores({ condition, state, onFieldChange }) {
       {templateMeasuresFor(condition).map(([id, key]) => <MeasureBlock key={id} id={id} value={state[key]} onChange={(v) => onFieldChange({ [key]: v })} />)}
 
       <div className="rounded-xl p-3" style={{ background: T.slateChip, border: `1px solid ${T.border}` }}>
-        <div className="text-[12px] font-bold uppercase tracking-wide mb-2" style={{ color: T.teal }}>Calculated</div>
+        <div className="text-[13px] font-medium mb-2" style={{ color: T.teal }}>Calculated</div>
         {isShoulder && (
           <div className="flex items-baseline justify-between py-1">
             <span className="text-[13px]" style={{ color: T.ink }}>ASES</span>
@@ -21996,7 +22088,7 @@ function OutcomeScores({ condition, state, onFieldChange }) {
         {state.vas != null && (
           <div className="flex items-baseline justify-between py-1">
             <span className="text-[13px]" style={{ color: T.ink }}>Pain VAS</span>
-            <span className="text-[15px] font-bold" style={{ color: T.tealDark }}>{state.vas}/10 <span className="text-[12px] font-normal" style={{ color: T.inkSoft }}>higher worse</span></span>
+            <span className="text-[15px] font-medium" style={{ color: T.tealDark }}>{state.vas}/10 <span className="text-[12px] font-normal" style={{ color: T.inkSoft }}>higher worse</span></span>
           </div>
         )}
         {["quickdash", "dash"].map((k) => {
@@ -22644,7 +22736,7 @@ function SidePanel({ open, onClose, recentIds, recentNotes, onOpenCondition, onO
                 <Icon size={16} color={T.tealDark} />
               </span>
             )}
-            <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>
+            <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>
               {detail ? detail.title : (
                 <>
                   {meta.title}
@@ -22683,7 +22775,7 @@ function SidePanel({ open, onClose, recentIds, recentNotes, onOpenCondition, onO
         {/* The same height as the app's top bar (48px under the notch strip above it), so the two line up; the close button
             looks like the bar's buttons and answers a 44px tap (ut-hit). */}
         <div className="flex items-center justify-between gap-2 px-3 shrink-0" style={{ height: 48, boxSizing: "border-box", background: T.tealDark, boxShadow: "0 1px 3px rgba(16,30,43,0.15)" }}>
-          <span className="font-bold text-[15px] pl-1" style={{ color: "#fff" }}>Reference</span>
+          <span className="font-medium text-[15px] pl-1" style={{ color: "#fff" }}>Reference</span>
           <button onClick={onClose} aria-label="Close reference panel" className="ut-hit shrink-0 flex items-center justify-center rounded-full p-2 active:scale-95 transition" style={{ background: "rgba(255,255,255,0.16)" }}>
             <X size={16} color="#fff" />
           </button>
@@ -23011,9 +23103,9 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
         <div className="flex items-center gap-2 px-3 py-3">
           <button onClick={onBack} className="flex items-center justify-center p-2 -ml-1 active:opacity-60" style={{ minWidth: 44, minHeight: 44 }} aria-label="Back"><ArrowLeft size={22} color={T.ink} /></button>
           <div className="flex-1 min-w-0">
-            <div className="font-bold text-[16px] truncate" style={{ color: T.ink }}>{condition.name}</div>
+            <div className="font-medium text-[16px] truncate" style={{ color: T.ink }}>{condition.name}</div>
             <div className="text-[12px] capitalize" style={{ color: T.inkSoft }}>
-              {condition.region} · <span className="font-bold" style={{ color: T.tealDark }}>{sectionsDone}/{countableSections.length}</span> sections
+              {condition.region} · <span className="font-medium" style={{ color: T.tealDark }}>{sectionsDone}/{countableSections.length}</span> sections
             </div>
           </div>
           <RedFlagChip condition={condition} state={state} onOpen={() => setFlagsOpen(true)} />
@@ -23264,9 +23356,9 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
               <>
                 {condition.urgentFlags && condition.urgentFlags.length > 0 && (
                   <>
-                    <div className="text-[12px] font-bold uppercase tracking-wide mb-2" style={{ color: T.red }}>Urgent — reassess immediately</div>
+                    <div className="text-[13px] font-medium mb-2" style={{ color: T.red }}>Urgent — reassess immediately</div>
                     <RedFlagChecklist items={condition.urgentFlags} checked={urgentFlagsChecked} onToggle={toggleUrgentFlag} />
-                    <div className="text-[12px] font-bold uppercase tracking-wide mb-2 mt-4" style={{ color: T.amber }}>When to stop and reconsider</div>
+                    <div className="text-[13px] font-medium mb-2 mt-4" style={{ color: T.amber }}>When to stop and reconsider</div>
                   </>
                 )}
                 <RedFlagChecklist items={condition.redFlags} checked={redFlagsChecked} onToggle={toggleRedFlag} />
@@ -23343,7 +23435,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
         <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.5)" }} onClick={() => setNoteOpen(false)}>
           <DragSheet quickRef onClose={() => setNoteOpen(false)} className="w-full sm:max-w-lg lg:max-w-2xl rounded-t-2xl sm:rounded-2xl" style={{ background: T.surface, display: "flex", flexDirection: "column", maxHeight: "88vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
             <div data-sheet-drag className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
-              <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>{noteType === "physio" ? "Physiotherapy referral" : "Clinic note"}</span>
+              <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>{noteType === "physio" ? "Physiotherapy referral" : "Clinic note"}</span>
               <button onClick={() => setNoteOpen(false)} aria-label="Close preview" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
                 <X size={20} color={T.inkSoft} />
               </button>
@@ -23452,7 +23544,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle size={20} color={T.amber} />
-              <span className="font-bold text-[16px]" style={{ color: T.ink }}>Red flags not yet reviewed</span>
+              <span className="font-medium text-[16px]" style={{ color: T.ink }}>Red flags not yet reviewed</span>
             </div>
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>
               This note will not record whether red flags were considered. Review them now, or continue and the section will be left out.
@@ -23480,7 +23572,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
             <HoldVisitOption onDone={() => setConfirmReset(false)} />
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>This clears everything entered in this session — every diagnosis, along with its history, examination, pathway progress and red flags — and returns to the home screen ready for the next patient. This cannot be undone.</div>
             <div className="flex gap-2">
@@ -23575,7 +23667,7 @@ function InstallPrompt() {
   return (
     <div className="rounded-2xl p-4 mb-5 flex items-start gap-3" style={{ background: T.tealTint, border: `1px solid ${T.teal}` }}>
       <div className="flex-1 min-w-0">
-        <div className="font-bold text-[14px]" style={{ color: T.tealDark }}>Install UpperTrack</div>
+        <div className="font-medium text-[14px]" style={{ color: T.tealDark }}>Install UpperTrack</div>
         {canInstall ? (
           <>
             <div className="text-[13px] mt-0.5" style={{ color: T.inkSoft }}>Add it to your home screen for one-tap access during clinic, and offline use.</div>
@@ -23679,7 +23771,7 @@ function VisitTypeGate({ onSelect }) {
           short windows - clipping instead would hide the third card. */}
       <div className="flex-1 flex flex-col px-4" style={{ minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingTop: "clamp(8px, 3.5vh, 40px)", paddingBottom: "clamp(8px, 1.5vh, 16px)" }}>
       <div className="max-w-md md:max-w-xl mx-auto w-full" style={{ marginTop: "auto", marginBottom: "auto" }}>
-        <div className="font-semibold uppercase tracking-widest text-center" style={{ color: T.teal, fontSize: "clamp(11px, 1.7vh, 14px)", marginBottom: "clamp(4px, 0.8vh, 8px)" }}>Upper Extremity Clinical Documentation</div>
+        <div className="font-medium text-center" style={{ color: T.teal, fontSize: "clamp(11px, 1.7vh, 14px)", marginBottom: "clamp(4px, 0.8vh, 8px)" }}>Upper Extremity Clinical Documentation</div>
         <h1 className="font-bold text-center" style={{ color: T.ink, fontSize: "clamp(22px, 4.6vh, 36px)", marginBottom: "clamp(2px, 0.6vh, 8px)" }}>UpperTrack</h1>
         <p className="text-center" style={{ color: T.inkSoft, fontSize: "clamp(14px, 2.1vh, 17px)", marginBottom: "clamp(8px, 3vh, 28px)" }}>What kind of visit is this?</p>
         <InstallPrompt />
@@ -23688,25 +23780,25 @@ function VisitTypeGate({ onSelect }) {
             <div className="ut-visit-icon flex items-center justify-center rounded-xl shrink-0" style={{ width: "clamp(38px, 7.2vh, 60px)", height: "clamp(38px, 7.2vh, 60px)", background: T.gradientTeal }}>
               <FilePlus size={30} color="#fff" />
             </div>
-            <div className="font-bold" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>New Visit</div>
+            <div className="font-medium" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>New Visit</div>
           </button>
           <button onClick={() => onSelect("followup")} className="ut-card rounded-2xl text-left flex items-center" style={{ background: T.surface, border: `1px solid ${T.border}`, minHeight: "clamp(54px, 10.5vh, 88px)", padding: "clamp(10px, 2vh, 20px)", gap: "clamp(12px, 2vh, 16px)", boxShadow: T.shadowElevated }}>
             <div className="ut-visit-icon flex items-center justify-center rounded-xl shrink-0" style={{ width: "clamp(38px, 7.2vh, 60px)", height: "clamp(38px, 7.2vh, 60px)", background: T.tealTint }}>
               <CalendarClock size={30} color={T.tealDark} />
             </div>
-            <div className="font-bold" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>Follow-up Visit</div>
+            <div className="font-medium" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>Follow-up Visit</div>
           </button>
           <button onClick={() => onSelect("postop")} className="ut-card rounded-2xl text-left flex items-center" style={{ background: T.surface, border: `1px solid ${T.border}`, minHeight: "clamp(54px, 10.5vh, 88px)", padding: "clamp(10px, 2vh, 20px)", gap: "clamp(12px, 2vh, 16px)", boxShadow: T.shadowElevated }}>
             <div className="ut-visit-icon flex items-center justify-center rounded-xl shrink-0" style={{ width: "clamp(38px, 7.2vh, 60px)", height: "clamp(38px, 7.2vh, 60px)", background: T.tealTint }}>
               <Slice size={30} color={T.tealDark} />
             </div>
-            <div className="font-bold" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>Post-operative Follow-up</div>
+            <div className="font-medium" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>Post-operative Follow-up</div>
           </button>
           <button onClick={() => onSelect("operative")} className="ut-card rounded-2xl text-left flex items-center" style={{ background: T.surface, border: `1px solid ${T.border}`, minHeight: "clamp(54px, 10.5vh, 88px)", padding: "clamp(10px, 2vh, 20px)", gap: "clamp(12px, 2vh, 16px)", boxShadow: T.shadowElevated }}>
             <div className="ut-visit-icon flex items-center justify-center rounded-xl shrink-0" style={{ width: "clamp(38px, 7.2vh, 60px)", height: "clamp(38px, 7.2vh, 60px)", background: T.tealTint }}>
               <Scissors size={30} color={T.tealDark} />
             </div>
-            <div className="font-bold" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>Operative note</div>
+            <div className="font-medium" style={{ color: T.ink, fontSize: "clamp(16px, 2.7vh, 21px)" }}>Operative note</div>
           </button>
         </div>
         <div className="text-center" style={{ marginTop: "clamp(8px, 3vh, 32px)" }}>
@@ -23998,7 +24090,7 @@ function RegionPicker({ onSelect, onBack }) {
           <button onClick={onBack} className="flex items-center gap-1.5 mb-4 lg:mb-8 active:opacity-60" style={{ color: T.inkSoft, minHeight: 44 }}>
             <ArrowLeft size={18} className="lg:hidden" /><ArrowLeft size={22} className="hidden lg:block" /><span className="text-[14px] lg:text-[17px] font-medium">Home</span>
           </button>
-          <div className="text-[12px] lg:text-[15px] font-semibold uppercase tracking-widest mb-1 lg:mb-2" style={{ color: T.teal }}>Upper Extremity Clinical Documentation</div>
+          <div className="text-[13px] lg:text-[15px] font-medium mb-1 lg:mb-2" style={{ color: T.teal }}>Upper Extremity Clinical Documentation</div>
           <h1 className="text-[26px] lg:text-[48px] xl:text-[56px] font-bold mb-1 lg:mb-3 leading-none" style={{ color: T.ink }}>UpperTrack</h1>
           <p className="text-[14px] lg:text-[19px] mb-3 lg:mb-0" style={{ color: T.inkSoft }}>Tap the affected region.</p>
         </div>
@@ -24044,7 +24136,7 @@ function ConditionButton({ condition, active, onSelect, onRemove }) {
       {confirmRemove && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Remove this diagnosis?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Remove this diagnosis?</div>
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>
               {condition.name} will be removed from this session, along with anything entered for it. Other diagnoses are kept.
             </div>
@@ -24266,7 +24358,7 @@ function AboutSheet({ open, onClose }) {
   const generalCount = Object.keys(GENERAL_ASSESSMENTS).length;
   const evidenceCount = Object.keys(CONDITION_EVIDENCE).length;
   const H = ({ children }) => (
-    <div className="text-[12px] font-bold uppercase tracking-wide mt-5 mb-1.5" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
+    <div className="text-[13px] font-medium mt-5 mb-1.5" style={{ color: T.ink, opacity: 0.72 }}>{children}</div>
   );
   const P = ({ children }) => <p className="text-[14px] leading-relaxed mb-2" style={{ color: T.ink }}>{children}</p>;
   const Li = ({ children }) => (
@@ -24281,7 +24373,7 @@ function AboutSheet({ open, onClose }) {
           <span className="shrink-0 flex items-center justify-center rounded-lg" style={{ width: 30, height: 30, background: T.tealTint }} aria-hidden="true">
             <Info size={16} color={T.tealDark} />
           </span>
-          <span className="font-bold text-[15px] flex-1" style={{ color: T.ink }}>About UpperTrack</span>
+          <span className="font-medium text-[15px] flex-1" style={{ color: T.ink }}>About UpperTrack</span>
           <button onClick={onClose} aria-label="Close about" className="p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
             <X size={20} color={T.inkSoft} />
           </button>
@@ -24497,17 +24589,18 @@ function withAdditionalComments(text, comments) {
   const c = String(comments || "").trim();
   if (!c) return text;
   const note = String(text || "");
-  const block = `ADDITIONAL COMMENTS\n${c}\n`;
+  // in the note's own layout: a sentence-case heading, inline when the comment is one paragraph, no blank lines
+  const block = c.includes("\n") ? `Additional comments:\n${c}` : `Additional comments: ${c}`;
   const at = note.lastIndexOf(NOTE_FOOTER_MARK);
-  if (at === -1) return `${note.replace(/\s+$/, "")}\n\n${block}`;
-  return `${note.slice(0, at).replace(/\s+$/, "")}\n\n${block}${note.slice(at)}`;
+  if (at === -1) return `${note.replace(/\s+$/, "")}\n${block}`;
+  return `${note.slice(0, at).replace(/\s+$/, "")}\n${block}${note.slice(at)}`;
 }
 
 function NoteComments({ value, onChange }) {
   const spoken = (text) => onChange(`${value ? `${String(value).trimEnd()} ` : ""}${text}`);
   return (
     <div className="mt-4 pt-3" style={{ borderTop: `1px dashed ${T.border}` }}>
-      <label htmlFor="ut-note-comments" className="block text-[12px] font-bold uppercase tracking-wide mb-0.5" style={{ color: T.inkSoft }}>
+      <label htmlFor="ut-note-comments" className="block text-[13px] font-medium mb-0.5" style={{ color: T.inkSoft }}>
         Additional comments
       </label>
       <div className="text-[12px] mb-2" style={{ color: T.inkSoft }}>
@@ -24632,15 +24725,10 @@ function NoteEditButton({ ed }) {
 function NoteBody({ text }) {
   const lines = String(text || "").split("\n");
   const [summaryCopied, setSummaryCopied] = useState(false);
-  // The SUMMARY section can be copied on its own, for a problem list or the
+  // The summary line can be copied on its own, for a problem list or the
   // reason on a referral. Display only: the note's own copy is unchanged.
-  const summaryAt = lines.findIndex((l) => l.trim() === "SUMMARY");
-  const summaryText = (() => {
-    if (summaryAt === -1) return null;
-    const body = [];
-    for (let j = summaryAt + 1; j < lines.length && lines[j].trim() !== ""; j++) body.push(lines[j]);
-    return body.join("\n");
-  })();
+  const summaryAt = lines.findIndex((l) => l.startsWith("Summary: "));
+  const summaryText = summaryAt === -1 ? null : lines[summaryAt].slice("Summary: ".length);
   const copySummary = async () => {
     if (await copyTextRobust(summaryText)) {
       setSummaryCopied(true);
@@ -24649,13 +24737,11 @@ function NoteBody({ text }) {
   };
   return (
     <pre
-      className="ut-note whitespace-pre-wrap text-[14px] leading-relaxed"
-      style={{ color: T.ink, fontFamily: "inherit", overflow: "visible", margin: 0, maxWidth: NOTE_MEASURE }}
+      className="ut-note whitespace-pre-wrap text-[14px]"
+      style={{ color: T.ink, fontFamily: "inherit", overflow: "visible", margin: 0, maxWidth: NOTE_MEASURE, lineHeight: 1.45 }}
     >
       {lines.map((line, i) => {
-        const trimmed = line.trim();
-        const isHeading = trimmed.length > 2 && /^[A-Z0-9][A-Z0-9 &\u2014/()'-]*$/.test(trimmed) && /[A-Z]{3}/.test(trimmed);
-        const isSubHeading = !isHeading && /^[^\s].*:$/.test(line) && line.length < 60;
+        // Plain text, as it will read in the record: headings are not bold and sit close to their text (7 December 2026).
         const isSummaryHeading = i === summaryAt && summaryText;
         return (
           <span
@@ -24664,8 +24750,7 @@ function NoteBody({ text }) {
               display: isSummaryHeading ? "flex" : "block",
               alignItems: isSummaryHeading ? "center" : undefined,
               justifyContent: isSummaryHeading ? "space-between" : undefined,
-              fontWeight: isHeading ? 700 : isSubHeading ? 600 : 400,
-              marginTop: isHeading && i > 0 ? "0.75em" : 0,
+              fontWeight: 400,
             }}
           >
             {line === "" ? "\u00a0" : line}
@@ -24743,7 +24828,7 @@ function ConditionList({ regionKey, session, onSelect, onBack, onRemove }) {
             <ArrowLeft size={17} /><span className="text-[13px] font-semibold">All regions</span>
           </button>
           <span className="rounded-full shrink-0" style={{ width: 3, height: 20, background: (REGION_ACCENT[regionKey] || {}).bar || T.teal }} aria-hidden="true" />
-          <h1 className="text-[20px] font-bold truncate" style={{ color: T.ink }}>{region.label}</h1>
+          <h1 className="text-[20px] font-medium truncate" style={{ color: T.ink }}>{region.label}</h1>
         </div>
       </div>
       <div className="max-w-2xl lg:max-w-4xl mx-auto px-4 pt-4">
@@ -24758,7 +24843,7 @@ function ConditionList({ regionKey, session, onSelect, onBack, onRemove }) {
               <Search size={19} color="#fff" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-bold text-[15px]" style={{ color: T.tealDark }}>Diagnosis not yet clear?</div>
+              <div className="font-medium text-[15px]" style={{ color: T.tealDark }}>Diagnosis not yet clear?</div>
               <div className="text-[13px] mt-0.5" style={{ color: T.inkSoft }}>
                 Start a general {region.label.toLowerCase()} assessment — a structured screen to narrow the differential, with links straight into the specific template once it does.
               </div>
@@ -24771,7 +24856,7 @@ function ConditionList({ regionKey, session, onSelect, onBack, onRemove }) {
           <div className="flex flex-col gap-6">
             {region.subsections.map((sub) => (
               <div key={sub.id}>
-                <div className="text-[12px] font-semibold uppercase tracking-wide mb-2" style={{ color: T.tealDark }}>{sub.label}</div>
+                <div className="text-[13px] font-medium mb-2" style={{ color: T.tealDark }}>{sub.label}</div>
                 {sub.conditions.length === 0 ? (
                   <EmptySubsection />
                 ) : (
@@ -24995,7 +25080,7 @@ function FollowupConditionBlock({ index, condition, fuState: ownState, fullState
       )}
       {fuState.followUpInterval && fuState.followUpInterval !== "Final" && (
         <>
-          <div className="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>Reason for follow-up</div>
+          <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Reason for follow-up</div>
           <CheckboxGroup options={FOLLOWUP_NEXT_REVIEW_REASON_OPTIONS} selected={fuState.nextReviewReason || []} onChange={(v) => set("nextReviewReason", v)} />
           {(fuState.nextReviewReason || []).includes("Other") && (
             <TextField label="Specify reason for follow-up" value={fuState.nextReviewReasonOther} onChange={(v) => set("nextReviewReasonOther", v)} />
@@ -25004,7 +25089,7 @@ function FollowupConditionBlock({ index, condition, fuState: ownState, fullState
       )}
       </>)}
       {!patientScheduledForSurgery(fuState) && (<>
-        <div className="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>{discharged || fuState.followUpInterval === "Final" ? "Re-refer if (optional)" : "Earlier review or escalation if (optional)"}</div>
+        <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>{discharged || fuState.followUpInterval === "Final" ? "Re-refer if (optional)" : "Earlier review or escalation if (optional)"}</div>
         <CheckboxGroup options={FOLLOWUP_ESCALATION_OPTIONS} selected={fuState.followUpEscalation || []} onChange={(v) => set("followUpEscalation", v)} />
         {(fuState.followUpEscalation || []).includes("Other") && <TextField label="Specify when to review sooner" value={fuState.followUpEscalationOther} onChange={(v) => set("followUpEscalationOther", v)} />}
       </>)}
@@ -25071,8 +25156,8 @@ function FollowupVisitScreen({ conditionIds, session, onFieldChange, onBack, onG
         <button onClick={onBack} className="flex items-center gap-1.5 text-[14px] font-semibold mb-3 active:opacity-60" style={{ color: T.teal, minHeight: 44 }}>
           <ArrowLeft size={16} /> Change diagnoses
         </button>
-        <div className="text-[12px] font-semibold uppercase tracking-widest mb-1" style={{ color: T.teal }}>Follow-up Visit</div>
-        <h1 className="text-[20px] font-bold mb-4" style={{ color: T.ink }}>{conditions.length} diagnos{conditions.length === 1 ? "is" : "es"} being reviewed</h1>
+        <div className="text-[13px] font-medium mb-1" style={{ color: T.teal }}>Follow-up Visit</div>
+        <h1 className="text-[20px] font-medium mb-4" style={{ color: T.ink }}>{conditions.length} diagnos{conditions.length === 1 ? "is" : "es"} being reviewed</h1>
       </div>
       <div className="px-4 max-w-2xl lg:max-w-4xl mx-auto">
         {conditions.map((condition, i) => {
@@ -25108,7 +25193,7 @@ function FollowupVisitScreen({ conditionIds, session, onFieldChange, onBack, onG
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
             <HoldVisitOption onDone={() => setConfirmReset(false)} />
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>This clears everything entered in this session — every diagnosis, along with everything recorded for it — and returns to the home screen ready for the next patient. This cannot be undone.</div>
             <div className="flex gap-2">
@@ -25123,7 +25208,7 @@ function FollowupVisitScreen({ conditionIds, session, onFieldChange, onBack, onG
         <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.5)" }} onClick={() => setNoteOpen(false)}>
           <DragSheet quickRef onClose={() => setNoteOpen(false)} className="w-full sm:max-w-lg lg:max-w-2xl rounded-t-2xl sm:rounded-2xl" style={{ background: T.surface, display: "flex", flexDirection: "column", maxHeight: "88vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
             <div data-sheet-drag className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
-              <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Follow-up note</span>
+              <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Follow-up note</span>
               <button onClick={() => setNoteOpen(false)} aria-label="Close preview" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
                 <X size={20} color={T.inkSoft} />
               </button>
@@ -25298,11 +25383,11 @@ function PostopConditionBlock({ index, condition, poState: ownState, onChange, d
       )}
 
       <SubLabel>Current status</SubLabel>
-      <div className="mb-1 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>Wound</div>
+      <div className="mb-1 text-[13px] font-medium" style={{ color: T.inkSoft }}>Wound</div>
       <ButtonSelect options={POSTOP_WOUND_OPTIONS} value={poState.woundStatus || null} onChange={(v) => set("woundStatus", v)} columns={3} />
-      <div className="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>Pain (VAS)</div>
+      <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Pain (VAS)</div>
       <VASSlider value={poState.vas} onChange={(v) => set("vas", v)} />
-      <div className="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>Functional progress</div>
+      <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Functional progress</div>
       <ButtonSelect options={POSTOP_PROGRESS_OPTIONS} value={poState.functionalProgress || null} onChange={(v) => set("functionalProgress", v)} columns={1} />
       <TextField label="Additional notes on current status" value={poState.statusNotes} onChange={(v) => set("statusNotes", v)} placeholder="Optional" />
 
@@ -25364,14 +25449,14 @@ function PostopConditionBlock({ index, condition, poState: ownState, onChange, d
       )}
       {poState.followUpInterval && poState.followUpInterval !== "Final" && (
         <>
-          <div className="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>Reason for follow-up</div>
+          <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Reason for follow-up</div>
           <CheckboxGroup options={POSTOP_NEXT_REVIEW_REASON_OPTIONS} selected={poState.nextReviewReason || []} onChange={(v) => set("nextReviewReason", v)} />
           {(poState.nextReviewReason || []).includes("Other") && (
             <TextField label="Specify reason for follow-up" value={poState.nextReviewReasonOther} onChange={(v) => set("nextReviewReasonOther", v)} />
           )}
         </>
       )}
-      <div className="mb-1 mt-3 text-[12px] font-semibold uppercase tracking-wide" style={{ color: T.inkSoft }}>{(poState.planOptions || []).includes("Discharge from follow-up") || poState.followUpInterval === "Final" ? "Re-refer if (optional)" : "Earlier review or escalation if (optional)"}</div>
+      <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>{(poState.planOptions || []).includes("Discharge from follow-up") || poState.followUpInterval === "Final" ? "Re-refer if (optional)" : "Earlier review or escalation if (optional)"}</div>
       <CheckboxGroup options={FOLLOWUP_ESCALATION_OPTIONS} selected={poState.followUpEscalation || []} onChange={(v) => set("followUpEscalation", v)} />
       {(poState.followUpEscalation || []).includes("Other") && <TextField label="Specify when to review sooner" value={poState.followUpEscalationOther} onChange={(v) => set("followUpEscalationOther", v)} />}
       {(() => { const w = postopConsistencyWarnings(poState, condition); return w.length > 0 && (
@@ -25435,8 +25520,8 @@ function PostopVisitScreen({ conditionIds, session, onFieldChange, onBack, onGoH
         <button onClick={onBack} className="flex items-center gap-1.5 text-[14px] font-semibold mb-3 active:opacity-60" style={{ color: T.teal, minHeight: 44 }}>
           <ArrowLeft size={16} /> Change diagnoses
         </button>
-        <div className="text-[12px] font-semibold uppercase tracking-widest mb-1" style={{ color: T.teal }}>Post-operative Follow-up</div>
-        <h1 className="text-[20px] font-bold mb-4" style={{ color: T.ink }}>{conditions.length} procedure{conditions.length === 1 ? "" : "s"} being reviewed</h1>
+        <div className="text-[13px] font-medium mb-1" style={{ color: T.teal }}>Post-operative Follow-up</div>
+        <h1 className="text-[20px] font-medium mb-4" style={{ color: T.ink }}>{conditions.length} procedure{conditions.length === 1 ? "" : "s"} being reviewed</h1>
       </div>
       <div className="px-4 max-w-2xl lg:max-w-4xl mx-auto">
         {conditions.map((condition, i) => {
@@ -25471,7 +25556,7 @@ function PostopVisitScreen({ conditionIds, session, onFieldChange, onBack, onGoH
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
             <HoldVisitOption onDone={() => setConfirmReset(false)} />
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>This clears everything entered in this session — every diagnosis, along with everything recorded for it — and returns to the home screen ready for the next patient. This cannot be undone.</div>
             <div className="flex gap-2">
@@ -25486,7 +25571,7 @@ function PostopVisitScreen({ conditionIds, session, onFieldChange, onBack, onGoH
         <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.5)" }} onClick={() => setNoteOpen(false)}>
           <DragSheet quickRef onClose={() => setNoteOpen(false)} className="w-full sm:max-w-lg lg:max-w-2xl rounded-t-2xl sm:rounded-2xl" style={{ background: T.surface, display: "flex", flexDirection: "column", maxHeight: "88vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
             <div data-sheet-drag className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
-              <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Post-op follow-up note</span>
+              <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Post-op follow-up note</span>
               <button onClick={() => setNoteOpen(false)} aria-label="Close preview" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
                 <X size={20} color={T.inkSoft} />
               </button>
@@ -25549,7 +25634,7 @@ function HeldVisits({ visits, inProgress, onResume, onDiscard }) {
   const time = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return (
     <section aria-label="Visits on hold">
-      <div className="text-[12px] font-semibold uppercase tracking-wide mb-2" style={{ color: T.inkSoft }}>Visits on hold ({visits.length})</div>
+      <div className="text-[13px] font-medium mb-2" style={{ color: T.inkSoft }}>Visits on hold ({visits.length})</div>
       {visits.map((v) => (
         <div key={v.id} className="rounded-2xl p-3 mb-2" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
           <div className="flex items-baseline justify-between gap-2">
@@ -25583,7 +25668,7 @@ function HeldVisitsPanel({ open, onClose, visits, inProgress, onResume, onDiscar
       <div role="dialog" aria-modal="true" aria-label="Visits on hold" className="ut-held-panel h-full w-full flex flex-col" style={{ maxWidth: 400, background: T.bg, boxShadow: "-8px 0 28px rgba(16,30,43,0.18)" }} onClick={(e) => e.stopPropagation()}>
         {/* The same height as the app's top bar, notch included (TOPBAR_TOP), so the two line up. */}
         <div className="flex items-center justify-between gap-2 px-3 shrink-0" style={{ background: T.tealDark, paddingTop: "var(--ut-safe-top, 0px)", height: TOPBAR_TOP, boxSizing: "border-box" }}>
-          <span className="font-bold text-[15px] pl-1 flex items-center gap-2" style={{ color: "#fff" }}><Hourglass size={16} color="#fff" /> Visits on hold</span>
+          <span className="font-medium text-[15px] pl-1 flex items-center gap-2" style={{ color: "#fff" }}><Hourglass size={16} color="#fff" /> Visits on hold</span>
           <button onClick={onClose} aria-label="Close visits on hold" className="ut-hit shrink-0 flex items-center justify-center rounded-full p-2 active:scale-95 transition" style={{ background: "rgba(255,255,255,0.16)" }}><X size={16} color="#fff" /></button>
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-3" style={{ WebkitOverflowScrolling: "touch" }}>
@@ -25720,7 +25805,7 @@ function SessionBar({ session, activeConditionId, onSwitch, onViewCombinedNote, 
               : null),
           }}
         >
-          <span className="text-[12px] font-semibold uppercase tracking-wide shrink-0" style={{ color: "rgba(255,255,255,0.75)" }}>Session</span>
+          <span className="text-[13px] font-medium shrink-0" style={{ color: "rgba(255,255,255,0.75)" }}>Session</span>
           {items.map((c) => {
             const active = c.id === activeConditionId;
             return (
@@ -25798,7 +25883,7 @@ function SessionBar({ session, activeConditionId, onSwitch, onViewCombinedNote, 
       {confirmRemove && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Remove this diagnosis?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Remove this diagnosis?</div>
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>
               {confirmRemove.name} will be removed from this session, along with anything entered for it. Other diagnoses are kept.
             </div>
@@ -25819,7 +25904,7 @@ function SessionBar({ session, activeConditionId, onSwitch, onViewCombinedNote, 
       {confirmEnd && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
             <HoldVisitOption onDone={() => setConfirmEnd(false)} />
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>This clears everything entered in this session — every diagnosis, along with everything recorded for it — and returns to the home screen ready for the next patient. This cannot be undone.</div>
             <div className="flex gap-2">
@@ -25913,7 +25998,7 @@ function TemplateSearch({ onSelect, onClose, selectedIds, onContinue }) {
             <div className="flex flex-col gap-5">
               {groupedResults.map((group) => (
                 <div key={group.header}>
-                  <div className="text-[12px] font-bold uppercase tracking-wide mb-2 px-1" style={{ color: T.teal }}>{group.header}</div>
+                  <div className="text-[13px] font-medium mb-2 px-1" style={{ color: T.teal }}>{group.header}</div>
                   <div className="flex flex-col gap-2.5">
                     {group.items.map((condition) => {
                       const active = toggleMode && selectedIds.includes(condition.id);
@@ -26004,7 +26089,7 @@ function FollowupConditionPicker({ selectedIds, onToggle, onContinue, onBack, ti
               style={{ width: 3, height: 14, background: (REGION_ACCENT[regionKey] || {}).bar || T.teal }}
               aria-hidden="true"
             />
-            <span className="text-[12px] lg:text-[13px] font-bold uppercase tracking-wide" style={{ color: (REGION_ACCENT[regionKey] || {}).ink || T.teal }}>{group.header}</span>
+            <span className="text-[13px] lg:text-[13px] font-medium" style={{ color: (REGION_ACCENT[regionKey] || {}).ink || T.teal }}>{group.header}</span>
           </div>
           <div className="flex flex-col gap-2.5">
             {group.items.map((condition) => {
@@ -26045,7 +26130,7 @@ function FollowupConditionPicker({ selectedIds, onToggle, onContinue, onBack, ti
           <ArrowLeft size={20} color={T.ink} />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="font-bold text-[15px] lg:text-[19px]" style={{ color: T.ink }}>{title || "Follow-up Visit"}</div>
+          <div className="font-medium text-[15px] lg:text-[19px]" style={{ color: T.ink }}>{title || "Follow-up Visit"}</div>
           <div className="text-[12px] truncate lg:hidden" style={{ color: T.inkSoft }}>
             {showRegionPicker ? "Tap the region being reviewed" : `${REGIONS[regionKey].label} \u2014 select the diagnosis (or diagnoses)`}
           </div>
@@ -26065,7 +26150,7 @@ function FollowupConditionPicker({ selectedIds, onToggle, onContinue, onBack, ti
             >
               <ArrowLeft size={17} color={T.tealDark} />
               <span className="flex-1 text-left min-w-0">
-                <span className="block text-[14px] font-bold truncate" style={{ color: T.tealDark }}>
+                <span className="block text-[14px] font-medium truncate" style={{ color: T.tealDark }}>
                   Choose a different region
                 </span>
                 <span className="block text-[12px] truncate" style={{ color: T.inkSoft }}>
@@ -27072,7 +27157,7 @@ function MeasureSheet({ measureId, values, onChange, onUse, onClose }) {
       <DragSheet onClose={onClose} className="w-full sm:max-w-lg lg:max-w-xl rounded-t-2xl sm:rounded-2xl flex flex-col" style={{ background: T.surface, maxHeight: "90vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
         <div data-sheet-drag className="flex items-center gap-2 px-4 py-3 shrink-0" style={{ background: T.tealTint, borderBottom: `1px solid ${T.teal}`, touchAction: "none", cursor: "grab" }}>
           <Gauge size={20} color={T.tealDark} />
-          <span className="font-bold text-[15px] flex-1" style={{ color: T.tealDark }}>{m.label} calculator</span>
+          <span className="font-medium text-[15px] flex-1" style={{ color: T.tealDark }}>{m.label} calculator</span>
           <button onClick={onClose} aria-label="Close calculator" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}><X size={20} color={T.tealDark} /></button>
         </div>
         <div className="px-4 py-3" style={{ flex: "1 1 0%", minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
@@ -27280,10 +27365,10 @@ function ClassificationBrowser({ onOpenCondition, compact }) {
       {shown.length === 0 && <div className="text-[14px] py-6 text-center" style={{ color: T.inkSoft }}>{`No classification matches \u201c${query}\u201d.`}</div>}
       {shown.map((r) => (
         <div key={r.id}>
-          {q && <div className="text-[15px] font-bold mt-2 mb-1" style={{ color: T.ink }}>{r.label}</div>}
+          {q && <div className="text-[15px] font-medium mt-2 mb-1" style={{ color: T.ink }}>{r.label}</div>}
           {r.subsections.map((s) => (
             <section key={s.id} aria-label={`${r.label}: ${s.label}`} className="mb-3">
-              <div className="text-[12px] font-semibold uppercase tracking-wide mt-2 mb-1.5" style={{ color: T.inkSoft }}>{s.label}</div>
+              <div className="text-[13px] font-medium mt-2 mb-1.5" style={{ color: T.inkSoft }}>{s.label}</div>
               {s.diagnoses.map((d) => {
                 const open = !compact || !!q || openDx.has(d.id);
                 const count = d.items.length;
@@ -27292,7 +27377,7 @@ function ClassificationBrowser({ onOpenCondition, compact }) {
                   {compact && !q && (
                     <button type="button" onClick={() => toggleDx(d.id)} aria-expanded={open} className="w-full flex items-center justify-between gap-2 text-left py-2 active:opacity-70" style={{ minHeight: 48 }}>
                       <span className="min-w-0">
-                        <span className="block text-[15px] font-bold leading-snug" style={{ color: T.ink }}>{d.name}</span>
+                        <span className="block text-[15px] font-medium leading-snug" style={{ color: T.ink }}>{d.name}</span>
                         <span className="block text-[12px]" style={{ color: T.inkSoft }}>{count} {count === 1 ? "classification" : "classifications"}</span>
                       </span>
                       <ChevronRight size={16} color={T.inkSoft} style={{ flexShrink: 0, transform: open ? "rotate(90deg)" : "none", transition: "transform 0.2s" }} />
@@ -27300,7 +27385,7 @@ function ClassificationBrowser({ onOpenCondition, compact }) {
                   )}
                   {open && (<>
                   {!(compact && !q) ? (<div className="flex items-center justify-between gap-2 mb-1">
-                    <div className="text-[15px] font-bold" style={{ color: T.ink }}>{d.name}</div>
+                    <div className="text-[15px] font-medium" style={{ color: T.ink }}>{d.name}</div>
                     {onOpenCondition && d.condition && <button type="button" onClick={() => onOpenCondition(d.condition)} aria-label={`Open the ${d.name} template`} className="shrink-0 text-[13px] font-semibold px-2 inline-flex items-center gap-0.5" style={{ color: T.teal, minHeight: 44 }}>Template <ChevronRight size={14} /></button>}
                   </div>) : (onOpenCondition && d.condition && <div className="flex justify-end -mt-1"><button type="button" onClick={() => onOpenCondition(d.condition)} aria-label={`Open the ${d.name} template`} className="text-[13px] font-semibold px-2 inline-flex items-center gap-0.5" style={{ color: T.teal, minHeight: 44 }}>Template <ChevronRight size={14} /></button></div>)}
                   {d.items.map((it, i) => <ClassificationCard key={i} item={it} />)}
@@ -27400,7 +27485,7 @@ function NotesScreen({ notes, onBack }) {
   const header = (
     <div className="px-4 pt-5 pb-2">
       <button onClick={open && !wide ? () => setOpenId(null) : onBack} className="flex items-center gap-1.5 text-[14px] font-semibold mb-3 active:opacity-60" style={{ color: T.teal, minHeight: 44 }}><ArrowLeft size={16} /> {open && !wide ? "All notes" : "Back"}</button>
-      <h1 className="text-[22px] font-bold leading-tight" style={{ color: T.ink }}>{open && !wide ? open.title : "Notes"}</h1>
+      <h1 className="text-[22px] font-medium leading-tight" style={{ color: T.ink }}>{open && !wide ? open.title : "Notes"}</h1>
       {(!open || wide) && <p className="text-[13px] mt-1" style={{ color: T.inkSoft }}>Notes copied in this session (the last 12), kept until the app is closed.</p>}
     </div>
   );
@@ -27429,7 +27514,7 @@ function NotesScreen({ notes, onBack }) {
           <div className="px-4 flex gap-4 items-start">
             <div className="flex-1 min-w-0" aria-label="Open note">{viewer || <div className="rounded-2xl p-8 text-center text-[14px]" style={{ border: `1px dashed ${T.borderStrong}`, color: T.inkSoft }}>Choose a note on the right to read it here.</div>}</div>
             <aside aria-label="Other notes" className="shrink-0" style={{ width: 340, position: "sticky", top: "calc(56px + var(--ut-safe-top, 0px))" }}>
-              <div className="text-[12px] font-semibold uppercase tracking-wide mb-2" style={{ color: T.inkSoft }}>Notes in this session</div>
+              <div className="text-[13px] font-medium mb-2" style={{ color: T.inkSoft }}>Notes in this session</div>
               {chips}{cards(true)}
             </aside>
           </div>
@@ -27458,7 +27543,7 @@ function EvidenceScreen({ onBack, onOpenCondition }) {
     <div className="min-h-screen pb-6" style={{ background: T.bg }}>
       <div className="px-4 pt-5 pb-2 max-w-2xl lg:max-w-4xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-1.5 text-[14px] font-semibold mb-3 active:opacity-60" style={{ color: T.teal, minHeight: 44 }}><ArrowLeft size={16} /> Back</button>
-        <h1 className="text-[22px] font-bold leading-tight" style={{ color: T.ink }}>Evidence library</h1>
+        <h1 className="text-[22px] font-medium leading-tight" style={{ color: T.ink }}>Evidence library</h1>
         <p className="text-[13px] mt-1" style={{ color: T.inkSoft }}>{"The evidence behind each template\u2019s pathway, by region, with its sources."}</p>
       </div>
       <div className="px-4 max-w-2xl lg:max-w-4xl mx-auto">
@@ -27471,17 +27556,17 @@ function EvidenceScreen({ onBack, onOpenCondition }) {
         {shown.length === 0 && <div className="text-[14px] py-6 text-center" style={{ color: T.inkSoft }}>{`No evidence matches \u201c${query}\u201d.`}</div>}
         {shown.map((r) => (
           <div key={r.id}>
-            {q && <div className="text-[15px] font-bold mt-2 mb-1" style={{ color: T.ink }}>{r.label}</div>}
+            {q && <div className="text-[15px] font-medium mt-2 mb-1" style={{ color: T.ink }}>{r.label}</div>}
             {r.subsections.map((sub) => (
               <section key={sub.id} aria-label={`${r.label}: ${sub.label}`} className="mb-3">
-                <div className="text-[12px] font-semibold uppercase tracking-wide mt-2 mb-1.5" style={{ color: T.inkSoft }}>{sub.label}</div>
+                <div className="text-[13px] font-medium mt-2 mb-1.5" style={{ color: T.inkSoft }}>{sub.label}</div>
                 {sub.entries.map(({ c, ev }) => {
                   const reviewed = (ev.points || []).filter((pt) => /^Reviewed against/i.test(pt));
                   const points = (ev.points || []).filter((pt) => !/^Reviewed against/i.test(pt));
                   return (
                     <article key={c.id} aria-label={c.name} className="rounded-2xl px-3.5 pt-3 pb-3 mb-2" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <div className="text-[15px] font-bold" style={{ color: T.ink }}>{c.name}</div>
+                        <div className="text-[15px] font-medium" style={{ color: T.ink }}>{c.name}</div>
                         {onOpenCondition && <button type="button" onClick={() => onOpenCondition(c)} aria-label={`Open the ${c.name} template`} className="shrink-0 text-[13px] font-semibold px-2 inline-flex items-center gap-0.5" style={{ color: T.teal, minHeight: 44 }}>Template <ChevronRight size={14} /></button>}
                       </div>
                       <div className="text-[14px] leading-relaxed mb-2" style={{ color: T.ink }}>{ev.summary}</div>
@@ -27509,7 +27594,7 @@ function ClassificationsScreen({ onBack, onOpenCondition }) {
     <div className="min-h-screen pb-6" style={{ background: T.bg }}>
       <div className="px-4 pt-5 pb-2 max-w-2xl lg:max-w-4xl mx-auto">
         <button onClick={onBack} className="flex items-center gap-1.5 text-[14px] font-semibold mb-3 active:opacity-60" style={{ color: T.teal, minHeight: 44 }}><ArrowLeft size={16} /> Back</button>
-        <h1 className="text-[22px] font-bold leading-tight" style={{ color: T.ink }}>Classifications</h1>
+        <h1 className="text-[22px] font-medium leading-tight" style={{ color: T.ink }}>Classifications</h1>
         <p className="text-[13px] mt-1" style={{ color: T.inkSoft }}>Every classification in the templates, by region. Tap a grade to see what it means; coloured ladders run from mild to severe.</p>
       </div>
       <div className="px-4 max-w-2xl lg:max-w-4xl mx-auto"><ClassificationBrowser onOpenCondition={onOpenCondition} /></div>
@@ -27548,7 +27633,7 @@ function MeasuresScreen({ values, onChange, onClearOne, onClearAll, onBack, sele
         <button onClick={m ? () => setSel(null) : onBack} className="flex items-center gap-1.5 text-[14px] font-semibold mb-3 active:opacity-60" style={{ color: T.teal, minHeight: 44 }}>
           <ArrowLeft size={16} /> {m ? "All measures" : "Home"}
         </button>
-        <h1 className="text-[22px] font-bold leading-tight" style={{ color: T.ink }}>{m ? m.label : "Outcome measures"}</h1>
+        <h1 className="text-[22px] font-medium leading-tight" style={{ color: T.ink }}>{m ? m.label : "Outcome measures"}</h1>
         <p className="text-[13px] mt-1" style={{ color: T.inkSoft }}>{m ? m.full : "Calculate a score directly, without opening a diagnosis. Nothing here is saved to a patient record: copy the result into the note."}</p>
       </div>
       <div className="px-4 max-w-2xl lg:max-w-4xl mx-auto">
@@ -32880,6 +32965,25 @@ function opSelected(state) { return ((state && state.op__procedures) || []).map(
 function opOrderProcs(procs) {
   return procs.map((p, i) => ({ p, i })).sort((a, b) => (b.p.planPriority - a.p.planPriority) || (a.i - b.i)).map((x) => x.p);
 }
+// The order the procedures are written in. By default the primary first, as above; the surgeon can rearrange them (op__order, a
+// list of ids), which changes only the order they are written in. The primary procedure, which sets the plan and carries the
+// preparation and closure, stays the one opOrderProcs puts first, wherever it is written (7 December 2026).
+function opWrittenOrder(state, procs) {
+  const byPriority = opOrderProcs(procs);
+  const order = state && Array.isArray(state.op__order) ? state.op__order : null;
+  if (!order) return byPriority;
+  const rank = (p) => { const i = order.indexOf(p.id); return i < 0 ? order.length + byPriority.indexOf(p) : i; };
+  return byPriority.slice().sort((a, b) => rank(a) - rank(b));
+}
+function opPrimaryOf(state) { return opOrderProcs(opSelected(state))[0] || null; }
+// Move a procedure one place up (-1) or down (+1) in the written order.
+function opMoveProcedure(state, id, dir) {
+  const ids = opWrittenOrder(state, opSelected(state)).map((p) => p.id);
+  const i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return state;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  return { ...state, op__order: ids };
+}
 function opKey(procId, key) { return `${procId}__${key}`; }
 function opLocalView(state, procId) {
   const prefix = `${procId}__`;
@@ -33053,7 +33157,7 @@ function opNameWithDigits(proc, state) {
 function opLowerFirstName(name) { return String(name).replace(/^([A-Z])([a-z])/, (m, a, b) => a.toLowerCase() + b); }
 function opCap(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : text; }
 function opNoteHeadline(s) {
-  const procs = opOrderProcs(opSelected(s));
+  const procs = opWrittenOrder(s, opSelected(s));
   return opCap([opSideWord(s), opJoin(procs.map((p) => opNameWithDigits(p, s)))].filter(Boolean).join(" "));
 }
 
@@ -33069,8 +33173,9 @@ function opStepSegments(lines) {
 }
 
 function buildOperativeNote(s) {
-  const procs = opOrderProcs(opSelected(s));
+  const procs = opWrittenOrder(s, opSelected(s));
   if (!procs.length) return "";
+  const primary = opPrimaryOf(s);
   const out = [];
   const section = (lines) => { if (lines.length) { if (out.length) out.push(""); out.push(...lines); } };
   const side = opSideWord(s);
@@ -33082,8 +33187,9 @@ function buildOperativeNote(s) {
   const op = [];
   if (s.op__date) op.push(`Date of operation: ${formatDateDMY(s.op__date)}`);
   if (side) op.push(`Side: ${side}`);
-  op.push("Procedure" + (many ? "s" : "") + " performed:");
-  procs.forEach((p, i) => op.push(`\u2022 ${opProcedureLabel(p, s)}${many && i === 0 ? " (primary procedure)" : ""}`));
+  // one procedure on one line; several as a list, the primary first
+  if (!many) op.push(`Procedure performed: ${opProcedureLabel(procs[0], s)}`);
+  else { op.push("Procedures performed:"); procs.forEach((p) => op.push(`\u2022 ${opProcedureLabel(p, s)}${p === primary ? " (primary procedure)" : ""}`)); }
   if (opHasValue(s.op__planned)) op.push(`Planned procedure (different from the one performed): ${String(s.op__planned).trim()}`);
   if (opHasValue(s.op__preop)) op.push(`Pre-operative diagnosis: ${String(s.op__preop).trim()}`);
   if (s.op__postop === "Same as pre-operative diagnosis") op.push("Post-operative diagnosis: same as the pre-operative diagnosis");
@@ -33101,7 +33207,7 @@ function buildOperativeNote(s) {
   section(["OPERATION", ...op]);
 
   // The surgeon's steps, by origin. Only the primary procedure carries preparation and closure lines.
-  const stepSets = procs.map((p, idx) => ({ p, seg: opStepSegments(opEffectiveSteps(s, p, procs, idx === 0).filter((l) => l.on && opHasValue(l.text))) }));
+  const stepSets = procs.map((p) => ({ p, seg: opStepSegments(opEffectiveSteps(s, p, procs, p === primary).filter((l) => l.on && opHasValue(l.text))) }));
   const txt = (l) => String(l.text).trim();
 
   // 2. Anaesthesia, positioning, preparation and safety.
@@ -33128,7 +33234,8 @@ function buildOperativeNote(s) {
   const positions = uniq(procs.map((p) => s[opKey(p.id, "position")]).filter(opHasValue));
   if (positions.length) safe.push(`Position: ${positions.join("; ")}`);
   const prepLines = stepSets.flatMap((x) => x.seg.prep).map(txt);
-  if (prepLines.length) safe.push("Preparation:", ...prepLines.map((t) => `\u2022 ${t}`));
+  // the "Preparation" label only when the section holds more than the preparation
+  if (prepLines.length) safe.push(...(safe.length ? ["Preparation:"] : []), ...prepLines.map((t) => `\u2022 ${t}`));
   if (safe.length) section(["ANAESTHESIA, POSITIONING AND PREPARATION", ...safe]);
 
   // 3. Findings, per procedure when there are several.
@@ -33173,10 +33280,10 @@ function buildOperativeNote(s) {
 
   // Equipment is a theatre record, not part of the operative report: kept, but apart, after it.
   const equipment = uniq(procs.flatMap((p) => s[opKey(p.id, "equipment")] || []));
-  if (equipment.length) section(["EQUIPMENT (theatre record, not part of the operative report)", ...equipment.map((x) => `\u2022 ${x}`)]);
+  if (equipment.length) section(["Equipment (theatre record, not part of the operative report):", ...equipment.map((x) => `\u2022 ${x}`)]);
 
   out.push("", "---", OP_FOOTER);
-  return out.join("\n");
+  return tidyNoteText(out.join("\n"));
 }
 
 // ---- Combined operations: what the merged plan leaves out ------------------------------------------------------------------------
@@ -33327,7 +33434,7 @@ function opReadSummaryV3(raw, m) {
 }
 
 function buildOperationSummary(s) {
-  const procs = opOrderProcs(opSelected(s));
+  const procs = opWrittenOrder(s, opSelected(s));
   if (!procs.length) return "";
   const side = opSideWord(s);
   const when = s.op__date ? `${formatDateDMY(s.op__date)}, ` : "";
@@ -33354,12 +33461,12 @@ function parseOperationSummaryToken(text) {
 }
 
 function buildRehabNote(s) {
-  const procs = opOrderProcs(opSelected(s));
+  const procs = opWrittenOrder(s, opSelected(s));
   const lines = (s.op__rehabLines || []).filter((l) => l && l.on && opHasValue(l.text));
   if (!procs.length || !lines.length) return "";
   const side = opSideWord(s);
   const names = opJoin(procs.map((p) => opLowerFirstName(p.name)));
-  return [`POST-OPERATIVE REHABILITATION PROTOCOL \u2014 ${opCap([side, names].filter(Boolean).join(" "))}`, "", ...lines.map((l) => `\u2022 ${String(l.text).trim()}`), "", "---", OP_FOOTER].join("\n");
+  return tidyNoteText([`POST-OPERATIVE REHABILITATION PROTOCOL \u2014 ${opCap([side, names].filter(Boolean).join(" "))}`, "", ...lines.map((l) => `\u2022 ${String(l.text).trim()}`), "", "---", OP_FOOTER].join("\n"));
 }
 
 // ---- the operative steps: the surgeon's own lines, kept linked to the standard steps ---------------------------
@@ -34333,7 +34440,7 @@ function OpGroup({ title, children }) {
   return (
     <div className="mt-5 first:mt-0">
       <div className="h-px w-full mb-3" style={{ background: T.border }} aria-hidden="true" />
-      <div className="text-[12px] font-bold uppercase tracking-wide mb-2" style={{ color: T.tealDark }}>{title}</div>
+      <div className="text-[13px] font-medium mb-2" style={{ color: T.tealDark }}>{title}</div>
       {children}
     </div>
   );
@@ -34353,7 +34460,7 @@ function OpSelectedStrip({ selectedIds, onToggle }) {
   if (!selectedIds.length) return null;
   return (
     <div className="mb-4">
-      <div className="text-[12px] font-bold uppercase tracking-wide mb-2" style={{ color: T.tealDark }}>Selected</div>
+      <div className="text-[13px] font-medium mb-2" style={{ color: T.tealDark }}>Selected</div>
       <div className="flex flex-wrap gap-2">
         {selectedIds.map((id) => {
           const p = opProcedureById(id);
@@ -34429,23 +34536,37 @@ function OpProcedurePicker({ selectedIds, onToggle, region, onRegion }) {
           </button>
         </>
       ) : !region ? (
-        <div className="rounded-2xl overflow-hidden mx-auto w-full max-w-[400px] md:max-w-[560px]" style={{ background: "#FBF9F3", border: `1px solid ${T.border}`, boxShadow: T.shadowElevated }}>
-          <BodyMap onSelect={onRegion} counts={counts} unit="operations" uid="opm" />
-        </div>
+        <>
+          {/* the common short operations, one tap away, before the body map */}
+          <div className="mb-4">
+            <div className="text-[14px] font-medium mb-2" style={{ color: T.ink }}>Common short operations</div>
+            <div className="flex flex-wrap gap-1.5">
+              {OP_QUICK_PICKS.map(opProcedureById).filter(Boolean).map((p) => (
+                <button key={p.id} onClick={() => onToggle(p.id)} aria-pressed={selectedIds.includes(p.id)} className="rounded-full px-3.5 py-2 text-[14px] active:scale-95 transition" style={{ minHeight: 44, background: T.slateChip, color: T.ink, border: `1px solid ${T.border}` }}>
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="text-[14px] font-medium mb-2" style={{ color: T.ink }}>Or choose the region operated on</div>
+          <div className="rounded-2xl overflow-hidden mx-auto w-full max-w-[400px] md:max-w-[560px]" style={{ background: "#FBF9F3", border: `1px solid ${T.border}`, boxShadow: T.shadowElevated }}>
+            <BodyMap onSelect={onRegion} counts={counts} unit="operations" uid="opm" />
+          </div>
+        </>
       ) : (
         <>
           <button onClick={() => onRegion("")} className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 mb-3 active:scale-95 transition" style={{ background: T.tealTint, border: `1px solid ${T.teal}`, minHeight: 48 }}>
             <ArrowLeft size={17} color={T.tealDark} />
             <span className="flex-1 text-left min-w-0">
-              <span className="block text-[14px] font-bold truncate" style={{ color: T.tealDark }}>Choose a different region</span>
+              <span className="block text-[14px] font-medium truncate" style={{ color: T.tealDark }}>Choose a different region</span>
               <span className="block text-[12px] truncate" style={{ color: T.inkSoft }}>{`Showing ${regionInfo ? regionInfo.name : ""}${selectedIds.length ? ` \u00b7 ${selectedIds.length} selected so far (kept)` : ""}`}</span>
             </span>
           </button>
           <table className="w-full" style={{ borderCollapse: "collapse", tableLayout: "fixed" }}>
             <thead>
               <tr>
-                <th scope="col" className="text-left text-[12px] font-bold uppercase tracking-wide pb-2" style={{ width: "36%", color: T.ink, opacity: 0.72 }}>Operation</th>
-                <th scope="col" className="text-left text-[12px] font-bold uppercase tracking-wide pb-2" style={{ color: T.ink, opacity: 0.72 }}>Choose</th>
+                <th scope="col" className="text-left text-[13px] font-medium pb-2" style={{ width: "36%", color: T.ink, opacity: 0.72 }}>Operation</th>
+                <th scope="col" className="text-left text-[13px] font-medium pb-2" style={{ color: T.ink, opacity: 0.72 }}>Choose</th>
               </tr>
             </thead>
             <tbody>
@@ -34455,7 +34576,7 @@ function OpProcedurePicker({ selectedIds, onToggle, region, onRegion }) {
                     <th scope="colgroup" colSpan={2} className="text-left pt-4 pb-1.5">
                       <span className="flex items-center gap-2">
                         <span className="rounded-full shrink-0" style={{ width: 3, height: 14, background: accent.bar || T.teal }} aria-hidden="true" />
-                        <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: accent.ink || T.teal }}>{g.title}</span>
+                        <span className="text-[13px] font-medium" style={{ color: accent.ink || T.teal }}>{g.title}</span>
                       </span>
                     </th>
                   </tr>
@@ -34664,6 +34785,69 @@ function OpNoteChecks({ op }) {
   );
 }
 
+// ---- Rearranging the procedures (7 December 2026) -----------------------------------------------------------------------------------
+// With more than one procedure, the order they are written in can be changed. Only the written order moves: the primary procedure,
+// which sets the plan, is labelled and stays primary wherever it sits.
+function OpOrderList({ procs, primary, onMove }) {
+  if (procs.length < 2) return null;
+  const btn = (label, onClick, disabled, Icon) => (
+    <button onClick={onClick} disabled={disabled} aria-label={label} className="shrink-0 flex items-center justify-center rounded-xl active:scale-95 transition" style={{ minWidth: 44, minHeight: 44, background: disabled ? "transparent" : T.slateChip, border: `1px solid ${disabled ? "transparent" : T.border}`, opacity: disabled ? 0.35 : 1 }}>
+      <Icon size={18} color={T.ink} />
+    </button>
+  );
+  return (
+    <div className="mt-4 rounded-2xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
+      <div className="text-[14px] font-medium" style={{ color: T.ink }}>Order in the note</div>
+      <div className="text-[13px] mb-2" style={{ color: T.inkSoft }}>Rearrange to match the order performed. The primary procedure still sets the post-operative plan.</div>
+      <ol className="flex flex-col gap-1.5">
+        {procs.map((p, i) => (
+          <li key={p.id} className="flex items-center gap-2 rounded-xl px-2 py-1" style={{ background: T.bg }}>
+            <span className="text-[14px] w-5 text-center shrink-0" style={{ color: T.inkSoft }}>{i + 1}</span>
+            <span className="flex-1 min-w-0 text-[14px]" style={{ color: T.ink }}>{p.name}{p === primary ? <span style={{ color: T.tealDark }}> (primary)</span> : null}</span>
+            {btn(`Move ${p.name} up`, () => onMove(p.id, -1), i === 0, ChevronUp)}
+            {btn(`Move ${p.name} down`, () => onMove(p.id, 1), i === procs.length - 1, ChevronDown)}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+// ---- Quick standard note (7 December 2026) ------------------------------------------------------------------------------------------
+// For short cases (a carpal tunnel or trigger finger release, a ganglion excision): the side, the anaesthesia, the tourniquet and the
+// digit are asked in one place, and one tap writes the standard technique, closure and plan for every procedure chosen and opens the
+// note. It is the surgeon's choice, like loading the standard steps one procedure at a time; nothing is written that they did not
+// choose, and everything stays editable in its own section. Findings and details stay as recorded (none, if none were).
+const OP_QUICK_PICKS = ["ctr-open", "ctr-mini-open", "trigger-finger-open", "trigger-finger-percutaneous", "de-quervain-release", "ganglion-excision", "glomus-tumour-excision", "gctts-excision", "carpal-boss-excision", "cubital-tunnel-release", "felon-drainage", "paronychia-drainage", "nail-bed-repair"];
+function opQuickStandardNote(state) {
+  return opSelected(state).reduce((s, p) => (s[opKey(p.id, "stepsLoaded")] === true ? s : opLoadSteps(s, p.id)), state);
+}
+// The digit choice of a procedure, if it has one, so a digit operation can name its finger from the quick card.
+function opDigitFieldsOf(proc) {
+  const out = [];
+  const walk = (fs) => (fs || []).forEach((f) => { if (f.type === "conditional") return; if (OP_DIGIT_KEYS.includes(f.key)) out.push(f); });
+  walk(proc.findings); walk(proc.technique);
+  return out.slice(0, 1);
+}
+function OpQuickNote({ op, procs, setField, onWrite }) {
+  if (!procs.length) return null;
+  const quick = [OP_DETAIL_FIELDS.find((f) => f.key === "op__side"), OP_SAFETY_FIELDS.find((f) => f.key === "op__anaesthesia"), OP_SAFETY_FIELDS.find((f) => f.key === "op__tourniquet")];
+  const loaded = procs.every((p) => op[opKey(p.id, "stepsLoaded")] === true);
+  return (
+    <div role="group" aria-label="Quick standard note" className="mt-4 rounded-2xl p-3" style={{ background: T.tealTint, border: `1px solid ${T.teal}` }}>
+      <div className="text-[15px] font-medium" style={{ color: T.tealDark }}>Quick standard note</div>
+      <div className="text-[13px] mb-1" style={{ color: T.inkSoft }}>For short cases: choose these, then write the standard technique, closure and plan in one tap. Everything stays editable below.</div>
+      <OpFields fields={quick} op={op} setField={setField} />
+      {procs.map((p) => opDigitFieldsOf(p).map((f) => (
+        <OpFields key={`${p.id}-${f.key}`} fields={opNsFields(p.id, [{ ...f, label: procs.length > 1 ? `${f.label} (${p.name})` : f.label }])} op={op} setField={setField} region={p.region} />
+      )))}
+      <button onClick={onWrite} className="w-full mt-4 rounded-xl px-4 font-medium text-[15px] flex items-center justify-center gap-2 active:scale-95 transition" style={{ minHeight: 48, background: T.gradientTeal, color: "#fff" }}>
+        <FileText size={18} /> {loaded ? "Open the note" : "Write the standard note"}
+      </button>
+    </div>
+  );
+}
+
 function OpProcedureBody({ proc, op, procs, isPrimary, setField, onLoadSteps }) {
   const k = (key) => opKey(proc.id, key);
   const ref = proc.reference;
@@ -34711,7 +34895,8 @@ function OperativeNoteScreen({ op, onChange, onGoHome, onNewPatient, onNoteSaved
 
   const setField = useCallback((key, value) => onChange((s) => opSetValue(s, key, value)), [onChange]);
   const selectedIds = op.op__procedures || [];
-  const procs = useMemo(() => opOrderProcs(opSelected(op)), [op]);
+  const procs = useMemo(() => opWrittenOrder(op, opSelected(op)), [op]);
+  const primary = useMemo(() => opPrimaryOf(op), [op]);
   const note = useMemo(() => withAdditionalComments(buildOperativeNote(op), noteComments), [op, noteComments]);
   const summary = useMemo(() => buildOperationSummary(op), [op]);
   const rehab = useMemo(() => buildRehabNote(op), [op]);
@@ -34753,7 +34938,13 @@ function OperativeNoteScreen({ op, onChange, onGoHome, onNewPatient, onNoteSaved
       id: "procedures", title: "Procedures",
       subtitle: procs.length ? procs.map((p) => p.name).join(", ") : region ? "Choose the operation" : "Tap the region operated on",
       hasContent: procs.length > 0,
-      body: <OpProcedurePicker selectedIds={selectedIds} onToggle={(id) => onChange((s) => opToggleProcedure(s, id))} region={region} onRegion={(r) => setField("op__region", r)} />,
+      body: (
+        <>
+          <OpProcedurePicker selectedIds={selectedIds} onToggle={(id) => onChange((s) => opToggleProcedure(s, id))} region={region} onRegion={(r) => setField("op__region", r)} />
+          <OpOrderList procs={procs} primary={primary} onMove={(id, dir) => onChange((s) => opMoveProcedure(s, id, dir))} />
+          <OpQuickNote op={op} procs={procs} setField={setField} onWrite={() => { onChange((s) => opQuickStandardNote(s)); setTab("note"); setNoteOpen(true); }} />
+        </>
+      ),
     },
     {
       id: "details", title: "Operation details", subtitle: "Side, date, team and diagnosis",
@@ -34771,10 +34962,10 @@ function OperativeNoteScreen({ op, onChange, onGoHome, onNewPatient, onNoteSaved
       hasContent: opAnyValue(op, (key) => safetyKeys.has(key)),
       body: <OpFields fields={OP_SAFETY_FIELDS} op={op} setField={setField} />,
     },
-    ...procs.map((p, i) => ({
-      id: p.id, title: p.name, subtitle: i === 0 && procs.length > 1 ? "Primary procedure" : p.variantName,
+    ...procs.map((p) => ({
+      id: p.id, title: p.name, subtitle: p === primary && procs.length > 1 ? "Primary procedure" : p.variantName,
       hasContent: opAnyValue(op, (key) => key.startsWith(`${p.id}__`)),
-      body: <OpProcedureBody proc={p} op={op} procs={procs} isPrimary={i === 0} setField={setField} onLoadSteps={(id) => onChange((s) => opLoadSteps(s, id))} />,
+      body: <OpProcedureBody proc={p} op={op} procs={procs} isPrimary={p === primary} setField={setField} onLoadSteps={(id) => onChange((s) => opLoadSteps(s, id))} />,
     })),
     {
       id: "implants", title: "Implants", subtitle: "Implant, size, lot or serial number",
@@ -34839,7 +35030,7 @@ function OperativeNoteScreen({ op, onChange, onGoHome, onNewPatient, onNoteSaved
           <ArrowLeft size={22} color={T.ink} />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="font-bold text-[15px]" style={{ color: T.ink }}>Operative note</div>
+          <div className="font-medium text-[15px]" style={{ color: T.ink }}>Operative note</div>
           <div className="text-[12px] truncate" style={{ color: T.inkSoft }}>{subtitle}</div>
         </div>
       </div>
@@ -34876,7 +35067,7 @@ function OperativeNoteScreen({ op, onChange, onGoHome, onNewPatient, onNoteSaved
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(16,30,43,0.5)" }}>
           <div className="w-full max-w-sm rounded-2xl p-5" style={{ background: T.surface, boxShadow: T.shadowFloating }}>
-            <div className="font-bold text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
+            <div className="font-medium text-[15px] mb-1.5" style={{ color: T.ink }}>Start a new patient?</div>
             <HoldVisitOption onDone={() => setConfirmReset(false)} />
             <div className="text-[14px] mb-4" style={{ color: T.inkSoft }}>This clears the operative note and everything else entered in this session, and returns to the home screen ready for the next patient. This cannot be undone.</div>
             <div className="flex gap-2">
@@ -34891,7 +35082,7 @@ function OperativeNoteScreen({ op, onChange, onGoHome, onNewPatient, onNoteSaved
         <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.5)" }} onClick={() => setNoteOpen(false)}>
           <DragSheet quickRef onClose={() => setNoteOpen(false)} className="w-full sm:max-w-lg lg:max-w-2xl rounded-t-2xl sm:rounded-2xl" style={{ background: T.surface, display: "flex", flexDirection: "column", maxHeight: "88vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
             <div data-sheet-drag className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
-              <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Operative note</span>
+              <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Operative note</span>
               <button onClick={() => setNoteOpen(false)} aria-label="Close preview" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
                 <X size={20} color={T.inkSoft} />
               </button>
@@ -34967,7 +35158,7 @@ function OperationSearch({ selectedIds, onToggle, onClose, onContinue, continueN
                 <div key={g.region.id}>
                   <div className="flex items-center gap-2 mb-2 px-1">
                     <span className="rounded-full shrink-0" style={{ width: 3, height: 14, background: (REGION_ACCENT[g.region.id] || {}).bar || T.teal }} aria-hidden="true" />
-                    <span className="text-[12px] font-bold uppercase tracking-wide" style={{ color: (REGION_ACCENT[g.region.id] || {}).ink || T.teal }}>{g.region.name}</span>
+                    <span className="text-[13px] font-medium" style={{ color: (REGION_ACCENT[g.region.id] || {}).ink || T.teal }}>{g.region.name}</span>
                   </div>
                   <div className="flex flex-col gap-2.5">
                     {g.items.map(({ proc, where }) => {
@@ -35345,7 +35536,7 @@ function PostopProtocolCard({ condition, poState, set, setMany, intervalOptions 
       </div>
       {protocol && (
         <div className="rounded-xl p-3 mb-3" style={{ background: T.tealTint, border: `1px solid ${T.teal}` }}>
-          <div className="text-[12px] font-bold uppercase tracking-wide mb-1.5" style={{ color: T.tealDark }}>Protocol at this review: {protocol.primary.name}</div>
+          <div className="text-[13px] font-medium mb-1.5" style={{ color: T.tealDark }}>Protocol at this review: {protocol.primary.name}</div>
           <ul className="text-[13px] leading-relaxed" style={{ color: T.ink, listStyle: "none", paddingLeft: 0 }}>
             {protocol.phase && <li className="mb-1.5"><span className="font-semibold">Rehabilitation now:</span> {protocol.phase.text}</li>}
             {open && protocol.nextPhase && <li className="mb-1.5"><span className="font-semibold">Next phase:</span> {protocol.nextPhase.text}</li>}
@@ -35363,7 +35554,7 @@ function PostopProtocolCard({ condition, poState, set, setMany, intervalOptions 
       )}
       {nextReview && (
         <div className="rounded-xl p-3 mb-3" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
-          <div className="text-[12px] font-bold uppercase tracking-wide mb-1.5" style={{ color: T.tealDark }}>Next review in the protocol</div>
+          <div className="text-[13px] font-medium mb-1.5" style={{ color: T.tealDark }}>Next review in the protocol</div>
           {nextReview.final ? (
             <div className="text-[13px] mb-2" style={{ color: T.ink }}>The protocol has no review after this one for this operation. If recovery is as expected, this can be the final visit.</div>
           ) : (
@@ -35475,7 +35666,7 @@ function PostopSummaryStart({ onStart }) {
           <button type="button" onClick={() => setOpen(true)} className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-left active:scale-[0.99] transition" style={{ background: T.tealTint, border: `1px solid ${T.teal}`, minHeight: 52 }}>
             <FileText size={18} color={T.tealDark} />
             <span className="flex-1 min-w-0">
-              <span className="block text-[14px] font-bold" style={{ color: T.tealDark }}>Have the operation summary?</span>
+              <span className="block text-[14px] font-medium" style={{ color: T.tealDark }}>Have the operation summary?</span>
               <span className="block text-[12px]" style={{ color: T.inkSoft }}>Paste it to open the right template, filled in</span>
             </span>
             <ChevronRight size={16} color={T.tealDark} />
@@ -35485,7 +35676,7 @@ function PostopSummaryStart({ onStart }) {
       {open && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.45)" }} onClick={close}>
           <div role="dialog" aria-modal="true" aria-label="Start from an operation summary" className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-4 overflow-y-auto" style={{ background: T.surface, maxHeight: "88vh", paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))" }} onClick={(e) => e.stopPropagation()}>
-            <div className="font-bold text-[16px] mb-1" style={{ color: T.ink }}>Start from an operation summary</div>
+            <div className="font-medium text-[16px] mb-1" style={{ color: T.ink }}>Start from an operation summary</div>
             <div className="text-[13px] mb-2" style={{ color: T.inkSoft }}>Paste the summary copied from the operative note. The procedure decides which template opens.</div>
             <textarea value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} aria-label="Operation summary to start from" rows={5} className="w-full rounded-xl px-3 py-2 text-[14px]" style={{ border: `1px solid ${T.border}`, color: T.ink, background: T.bg }} placeholder={"Operation summary: \u2026\nUT-OP v3 | \u2026"} />
             {!result && <button type="button" onClick={read} disabled={!text.trim()} className="w-full mt-2 rounded-xl font-semibold text-[15px] active:scale-95" style={{ minHeight: 48, background: text.trim() ? T.gradientTeal : T.slateChip, color: text.trim() ? "#fff" : T.inkSoft }}>Read summary</button>}
@@ -35541,7 +35732,7 @@ function PostopOperationPicker({ selectedIds, onToggle, choice, onChoice, onCont
       <div className="flex items-center gap-2 px-3 py-3 sticky top-0" style={{ background: T.surface, borderBottom: `1px solid ${T.border}` }}>
         <button onClick={onBack} className="flex items-center justify-center p-2 -ml-1 active:opacity-60" style={{ minWidth: 44, minHeight: 44 }} aria-label="Back"><ArrowLeft size={22} color={T.ink} /></button>
         <div className="flex-1 min-w-0">
-          <div className="font-bold text-[15px]" style={{ color: T.ink }}>Post-operative Follow-up</div>
+          <div className="font-medium text-[15px]" style={{ color: T.ink }}>Post-operative Follow-up</div>
           <div className="text-[12px] truncate" style={{ color: T.inkSoft }}>{selectedIds.length ? `${selectedIds.length} operation${selectedIds.length === 1 ? "" : "s"} selected` : activeRegion ? "Choose the operation performed" : "Tap the region operated on"}</div>
         </div>
         <button onClick={onSwitch} className="shrink-0 rounded-xl px-3 text-[13px] font-semibold active:scale-95" style={{ background: T.slateChip, color: T.ink, border: `1px solid ${T.border}`, minHeight: 44 }}>By diagnosis</button>
@@ -36045,14 +36236,13 @@ const DESIGN_SYSTEM_CSS = `
       position: static !important;
       font-family: Georgia, "Times New Roman", serif !important;
       font-size: 11.5pt !important;
-      line-height: 1.5 !important;
+      line-height: 1.35 !important;
       color: #000 !important;
       white-space: pre-wrap !important;
       overflow: visible !important;
       max-height: none !important;
     }
     .ut-note span { orphans: 3; widows: 3; }
-    .ut-note span[style*="700"] { page-break-after: avoid; break-after: avoid; }
 
     /* Any container wrapping the note must not clip or scroll on paper. */
     .ut-print-root, .ut-print-root * {
@@ -36669,7 +36859,7 @@ export default function App() {
               icon would only reopen the list this note was opened from. */}
           <DragSheet quickRef={screen.view !== "visitType"} onClose={() => setViewNote(null)} className={screen.view === "visitType" ? "w-full rounded-t-2xl" : "w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl"} style={{ background: T.surface, display: "flex", flexDirection: "column", maxHeight: "88vh" }}>
             <div data-sheet-drag className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
-              <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>{viewNote.title}</span>
+              <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>{viewNote.title}</span>
               <button onClick={() => setViewNote(null)} aria-label="Close" className="p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
                 <X size={20} color={T.inkSoft} />
               </button>
@@ -36717,7 +36907,7 @@ export default function App() {
         <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.5)" }} onClick={() => setCombinedNoteOpen(false)}>
           <DragSheet quickRef onClose={() => setCombinedNoteOpen(false)} className="w-full sm:max-w-lg lg:max-w-2xl rounded-t-2xl sm:rounded-2xl" style={{ background: T.surface, display: "flex", flexDirection: "column", maxHeight: "88vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
             <div data-sheet-drag className="flex items-center gap-2 px-4 py-3" style={{ borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
-              <span className="font-bold text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Combined clinic note</span>
+              <span className="font-medium text-[15px] flex-1 min-w-0 truncate" style={{ color: T.ink }}>Combined clinic note</span>
               <button onClick={() => setCombinedNoteOpen(false)} aria-label="Close preview" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}>
                 <X size={20} color={T.inkSoft} />
               </button>
