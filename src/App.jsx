@@ -1,3 +1,10 @@
+/*! UpperTrack: upper extremity clinic and operative notes.
+ * Copyright (c) 2026 the author named in LICENSE.txt. All rights reserved.
+ * This software, including its code, templates, wording and arrangement, is the author's original work
+ * protected under Oman's Law on Copyright and Neighbouring Rights (Royal Decree 65/2008) and international
+ * copyright treaties. No part may be copied, modified, distributed or used to make derivative works
+ * without the author's prior written permission. See LICENSE.txt.
+ */
 import React, { useState, useMemo, useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import {
   ChevronDown,
@@ -16340,8 +16347,57 @@ function ensureOtherFreeText(condition) {
   (condition.sections || []).forEach((sec) => patch(sec.fields));
 }
 
-Object.values(REGIONS).forEach((r) => getRegionConditions(r).forEach(ensureOtherFreeText));
-Object.values(GENERAL_ASSESSMENTS).forEach(ensureOtherFreeText);
+// ---- An "Other" box shows once Other is chosen (7 December 2026) ----------------------------------------------------------------
+// ensureOtherFreeText (below) adds the box where a template has none. A template that wrote its "<key>Other" box as a plain field
+// beside the choice showed it all the time; here that box is shown only once Other is chosen, as everywhere else.
+const isOtherOption = (o) => CATCH_ALL_OPTION_RE.test(String(o));
+const otherChosen = (key) => (st) => { const v = (st || {})[key]; return Array.isArray(v) ? v.some(isOtherOption) : isOtherOption(v || ""); };
+function showOtherBoxOnlyWhenChosen(fields) {
+  (fields || []).forEach((f) => { if (f && f.type === "conditional") showOtherBoxOnlyWhenChosen(f.fields); });
+  for (let i = 0; i < (fields || []).length - 1; i++) {
+    const f = fields[i], next = fields[i + 1];
+    if (!f || !f.key || !["select", "checkbox"].includes(f.type) || !(f.options || []).some(isOtherOption)) continue;
+    if (next && (next.type === "text" || next.type === "textarea") && next.key === `${f.key}Other`) fields[i + 1] = { type: "conditional", when: otherChosen(f.key), fields: [next] };
+  }
+}
+
+// ---- The history always covers co-morbidities and previous treatment (7 December 2026) ------------------------------------------
+// Every template's history asks the relevant medical history (with Other, for co-morbidities not listed) and the previous treatment
+// with the response to it. A template that already asks them keeps its own lists, given an Other option where missing; one that
+// does not is given the standard fields here. Their keys are the ones the other templates use, so they are shared between
+// diagnoses and carried into follow-up visits like the rest.
+const STANDARD_MED_HISTORY = { type: "checkbox", key: "medHistory", label: "Relevant medical history", options: ["None", "Diabetes", "Hypertension", "Cardiac disease", "Inflammatory arthritis", "Thyroid disease", "Anticoagulation", "Smoking", "Other"] };
+const STANDARD_PREV_TREATMENT = { type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["None", "Analgesia", "Immobilisation (cast, splint or sling)", "Closed reduction", "Physiotherapy", "Injection", "Surgery", "Other"] };
+const STANDARD_TREATMENT_RESPONSE = { type: "select", key: "treatmentResponse", label: "Response to previous treatment", options: ["Good", "Partial", "None"], columns: 3, noteLabel: "Previous treatment response" };
+function ensureHistoryEssentials(c) {
+  const sections = c.sections || [];
+  const history = sections.find((sec) => sec.id === "history");
+  if (!history || !Array.isArray(history.fields)) return;
+  const all = [];
+  const walk = (fs) => (fs || []).forEach((f) => { if (!f) return; all.push(f); if (Array.isArray(f.fields)) walk(f.fields); });
+  sections.forEach((sec) => walk(sec.fields));
+  const find = (keys) => all.find((f) => keys.includes(f.key) && Array.isArray(f.options));
+  // previous treatment, then the response to it
+  let prev = find(["prevTreatment"]);
+  if (!prev) { prev = { ...STANDARD_PREV_TREATMENT, options: [...STANDARD_PREV_TREATMENT.options] }; history.fields.push(prev); }
+  if (!all.some((f) => f.key === "treatmentResponse") && !all.some((f) => f.key && /response/i.test(f.key) && f !== prev)) {
+    const host = [history.fields, ...sections.map((sec) => sec.fields)].find((fs) => fs.includes(prev)) || history.fields;
+    host.splice(host.indexOf(prev) + 1, 0, { ...STANDARD_TREATMENT_RESPONSE });
+  } else if (!all.some((f) => f.key === "treatmentResponse") && !all.some((f) => f.key && /^(injection|surgery)?response$/i.test(f.key))) {
+    history.fields.push({ ...STANDARD_TREATMENT_RESPONSE });
+  }
+  // relevant medical history, always with Other
+  const pmh = find(["medHistory", "relevantHistory"]);
+  if (!pmh) history.fields.push({ ...STANDARD_MED_HISTORY, options: [...STANDARD_MED_HISTORY.options] });
+  else if (!pmh.options.some(isOtherOption)) pmh.options = [...pmh.options, "Other"];
+}
+
+// The history essentials first (they add Other options), then every Other gets its box, shown once Other is chosen.
+[...Object.values(REGIONS).flatMap((r) => getRegionConditions(r)), ...Object.values(GENERAL_ASSESSMENTS)].forEach((c) => {
+  ensureHistoryEssentials(c);
+  (c.sections || []).forEach((sec) => showOtherBoxOnlyWhenChosen(sec.fields));
+  ensureOtherFreeText(c);
+});
 
 
 // Earlier review or escalation: written only when the clinician ticks it, so the note never states an escalation plan nobody chose.
@@ -20622,8 +20678,8 @@ function buildSummaryLine(condition, state, opts) {
 
 // ---- Note text layout ----------------------------------------------------
 // Every note is written as plain, condensed text for pasting into the record: headings in sentence case and never in capitals,
-// written inline when their section is one paragraph ("Review plan: Review in 6 weeks."), no blank lines between sections, and
-// no "Patient" heading (the patient line opens the note). The builders write their sections as before; tidyNoteText lays them
+// written inline when their section is one paragraph ("Review plan: Review in 6 weeks."), one blank line before each main
+// heading and none inside a section, and no "Patient" heading (the patient line opens the note). The builders write their sections as before; tidyNoteText lays them
 // out. Content lines are never changed, apart from a lead-in that only repeats the heading ("Clinical impression:").
 const NOTE_ACRONYMS = new Set(["AC", "SC", "CMC", "DRUJ", "TFCC", "ORIF", "PIP", "MCP", "DIP", "VAS", "ROM", "MRI", "CT", "UCL", "LCL", "MCL", "SLAP", "OCD", "ECU", "CRPS", "TEA", "II", "III", "IV"]);
 function noteHeadingCase(h) {
@@ -20632,17 +20688,24 @@ function noteHeadingCase(h) {
 }
 const isNoteCapsHeading = (line) => { const t = line.trim(); return t.length > 2 && t.length <= 70 && /^[A-Z][A-Z0-9 ,&/()'\u2014-]*[A-Z)]$/.test(t) && /[A-Z]{3}/.test(t); };
 const NOTE_REPEATED_LEADS = { Impression: /^Clinical impression:\s*/, Diagnosis: /^Clinical impression:\s*/, "Differential diagnosis": /^Differential diagnoses considered:\s*/ };
+const NOTE_GAP = "\u2063";
 function tidyNoteText(text) {
   const src = String(text).split("\n"), out = [];
   for (let i = 0; i < src.length; i++) {
     const line = src[i];
+    // a small space before each main heading (and the footer), none inside a section (7 December 2026); NOTE_GAP asks for one
+    // where a note has no headings (the post-operative note)
+    const gap = () => { if (out.length && out[out.length - 1] !== "") out.push(""); };
+    if (line === NOTE_GAP) { gap(); continue; }
     if (line.trim() === "") continue;
     // a title or a heading with a name after it: "OPERATIVE NOTE \u2014 Right ...", "MANAGEMENT & REVIEW PLAN \u2014 Rotator Cuff Disease"
     const titled = line.match(/^([A-Z][A-Z0-9 ,&/()'-]*[A-Z)]) \u2014 (.+)$/);
-    if (titled && /[A-Z]{3}/.test(titled[1])) { out.push(`${noteHeadingCase(titled[1])} \u2014 ${titled[2]}`); continue; }
+    if (titled && /[A-Z]{3}/.test(titled[1])) { gap(); out.push(`${noteHeadingCase(titled[1])} \u2014 ${titled[2]}`); continue; }
+    if (line.trim() === "---") { gap(); out.push(line); continue; }
     if (!isNoteCapsHeading(line)) { out.push(line); continue; }
     const h = noteHeadingCase(line);
     if (!out.length) { out.push(h); continue; }   // a title with nothing after it ("Physiotherapy referral")
+    if (h !== "Patient") gap();
     let j = i + 1;
     while (j < src.length && src[j].trim() === "") j++;
     if (h === "Patient") { i = j - 1; continue; }
@@ -21628,7 +21691,12 @@ function buildCombinedPostopNote(session, conditionIds) {
   order.sort((x, y) => rank(x) - rank(y));
   if (!order.length) lines.push(items.length === 1 ? "(No post-operative findings recorded for this diagnosis.)" : "(No post-operative findings recorded.)");
   const multiple = entries.length > 1;
+  // a small space between the parts of the note (operation; the patient's account; findings; assessment; plan), none within
+  const group = (h) => (["Procedure", "Operative Details"].includes(h) ? 0 : h === "Interval History" ? 1 : h === "Assessment" ? 3 : ["Plan", "Follow-up"].includes(h) ? 4 : 2);
+  let lastGroup = null;
   order.forEach((heading) => {
+    if (lastGroup !== null && group(heading) !== lastGroup) lines.push(NOTE_GAP);
+    lastGroup = group(heading);
     const present = heading === "Procedure" && multiple
       ? entries.map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) || { heading, text: "Procedure not recorded." } }))
       : entries.map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) })).filter((x) => x.part);
@@ -24748,12 +24816,13 @@ function NoteBody({ text }) {
             key={i}
             style={{
               display: isSummaryHeading ? "flex" : "block",
+              height: line === "" ? "0.6em" : undefined,   // the space between sections is a small one
               alignItems: isSummaryHeading ? "center" : undefined,
               justifyContent: isSummaryHeading ? "space-between" : undefined,
               fontWeight: 400,
             }}
           >
-            {line === "" ? "\u00a0" : line}
+            {line === "" ? null : line}
             {isSummaryHeading && (
               // Unselectable: if the note is selected by hand (the fallback when
               // Copy fails) this button's label must not end up in the record.
@@ -27780,7 +27849,7 @@ const OP_TENDONS_REPAIRED = { type: "checkbox", key: "tendons", label: "Tendons 
 
 const OP_ARTHRO_POSITIONS = ["Beach chair", "Lateral decubitus"];
 const OP_ARTHRO_PREP = [
-  "Patient positioned after successful regional block or induction of general anaesthesia",
+  "Patient positioned once anaesthesia was established",
   "All bony prominences padded; head secured in neutral position",
   "Shoulder prepped and draped in standard sterile fashion",
   "Bony landmarks marked: acromion, clavicle, coracoid and portal sites",
@@ -27850,7 +27919,7 @@ const OP_RCR_OPEN_BASE = {
   ],
   steps: [
     { t: "Diagnostic arthroscopy performed first via the posterior portal to confirm the tear pattern and address concomitant pathology", if: (v) => v.arthroscopyFirst === "Performed" },
-    { t: "Incision made and the deltoid split or retracted, preserving the axillary nerve (identified and protected, typically 5 cm distal to the acromion)" },
+    { t: "Incision made and the deltoid [[split|retracted]], preserving the axillary nerve (identified and protected, typically 5 cm distal to the acromion)" },
     { t: "Subacromial bursa excised for visualisation" },
     { t: "Rotator cuff tear identified; edges mobilised with releases as needed to achieve a tension-free repair" },
     { t: "Footprint prepared to bleeding bone" },
@@ -27861,7 +27930,7 @@ const OP_RCR_OPEN_BASE = {
   closureSteps: [
     "Deltoid repaired meticulously to bone and fascia with heavy non-absorbable suture to prevent post-operative deltoid dehiscence",
     "Subcutaneous layer and skin closed",
-    "Sterile dressing applied; arm placed in a sling or abduction pillow",
+    "Sterile dressing applied; arm placed in a [[sling|abduction pillow]]",
   ],
   plan: [
     { kind: "immobilisation", text: "Sling or abduction pillow immobilisation for 4\u20136 weeks" },
@@ -28045,7 +28114,7 @@ const OP_PROCS_SHOULDER_1 = [
     ],
     closure: [OP_FIELD_PORTAL_SUTURE],
     summary: () => null,
-    prep: ["Beach chair or lateral decubitus position", "Standard prep and drape; landmarks marked"],
+    prep: ["[[Beach chair|Lateral decubitus]] position", "Standard prep and drape; landmarks marked"],
     steps: [
       { t: "Diagnostic glenohumeral arthroscopy performed via the posterior portal, addressing any concomitant intra-articular pathology", if: (v, ctx) => !ctx.has("rcr-arthroscopic") },
       { t: "Scope redirected to the subacromial space via the same posterior portal", if: (v, ctx) => !ctx.has("rcr-arthroscopic") },
@@ -28127,7 +28196,7 @@ const OP_PROCS_SHOULDER_1 = [
       { t: "Dissection carried through the deltopectoral fascia to identify the biceps tendon in the bicipital groove, deep to the pectoralis major tendon" },
       { t: "Biceps tendon delivered into the wound and secured with a whipstitch suture" },
       { t: "Native attachment released proximally if not already done arthroscopically" },
-      { t: "Bone socket created in the humerus at the planned tenodesis site, approximately 1 cm proximal to the pectoralis major insertion, using a drill or reamer" },
+      { t: "Bone socket created in the humerus at the planned tenodesis site, approximately 1 cm proximal to the pectoralis major insertion, using a [[drill|reamer]]" },
       { t: "Tendon docked into the socket at appropriate tension (matching the contralateral resting cascade)" },
       { t: "Fixation completed to secure the tendon-bone construct" },
       { t: "Fixation strength confirmed with manual testing through range of motion" },
@@ -28200,7 +28269,7 @@ const OP_PROCS_SHOULDER_1 = [
       { t: "Biceps tendon pathology confirmed and the tendon pulled into the joint with a probe for full-length assessment", if: (v, ctx) => ctx.has("rcr-arthroscopic") },
       { t: "Biceps tendon released from the superior labral anchor with arthroscopic instruments" },
       { t: "Anterior working portal used to deliver and whipstitch the tendon" },
-      { t: "Bicipital groove and proximal humerus prepared at the top of pectoralis major (suprapectoral location) for anchor or interference screw placement" },
+      { t: "Bicipital groove and proximal humerus prepared at the top of pectoralis major (suprapectoral location) for [[anchor|interference screw]] placement" },
       { t: "Tendon secured with the chosen fixation at appropriate tension" },
       { t: "Fixation confirmed arthroscopically and with manual range of motion testing" },
     ],
@@ -28263,7 +28332,7 @@ const OP_PROCS_SHOULDER_1 = [
     steps: [
       { t: "Diagnostic arthroscopy via the posterior portal; biceps tendon assessed for tendinopathy, partial tearing or instability", if: (v, ctx) => !ctx.has("rcr-arthroscopic") },
       { t: "Biceps tendon assessed for tendinopathy, partial tearing or instability", if: (v, ctx) => ctx.has("rcr-arthroscopic") },
-      { t: "Biceps tendon released sharply at its origin from the superior labrum using arthroscopic scissors or a radiofrequency device" },
+      { t: "Biceps tendon released sharply at its origin from the superior labrum using [[arthroscopic scissors|a radiofrequency device]]" },
       { t: "Tendon confirmed to retract into the bicipital groove" },
       { t: "Remaining diagnostic and concomitant procedures completed as indicated" },
     ],
@@ -28351,13 +28420,13 @@ const OP_PROCS_SHOULDER_2 = [
     technique: [opN("anchors", "Number of suture anchors"), opT("anchorSize", "Anchor size and type", "e.g. 3.0 mm knotless")],
     closure: [OP_FIELD_PORTAL_SUTURE],
     summary: (v) => (v.anchors ? `${v.anchors} anchor${Number(v.anchors) === 1 ? "" : "s"}` : null),
-    prep: ["Patient positioned (beach chair, or lateral decubitus with traction)", "Landmarks marked; standard prep and drape"],
+    prep: ["Patient positioned [[in the beach chair position|in lateral decubitus with traction]]", "Landmarks marked; standard prep and drape"],
     steps: [
       st("Diagnostic arthroscopy via the posterior portal; glenoid bone loss quantified and the Hill-Sachs lesion assessed for engagement"),
       st("Anterosuperior and anteroinferior portals established"),
       { t: (v, c) => `Anterior labrum and capsule identified as detached from the glenoid rim (Bankart lesion) at the ${opClockRange("3", "6", c.side)} position` },
       st("Labrum and capsule mobilised off the glenoid neck to allow anatomic reduction"),
-      st("Glenoid rim prepared with a rasp or burr to bleeding bone"),
+      st("Glenoid rim prepared with a [[rasp|burr]] to bleeding bone"),
       { t: (v, c) => `Suture anchors placed along the anteroinferior glenoid rim from the ${opClockRange("5:30", "3:00", c.side)} position` },
       st("Sutures passed through the labrum and capsule in mattress fashion, capturing adequate capsular tissue for plication"),
       st("Sutures tied sequentially from inferior to superior, restoring the labral bumper and capsular tension"),
@@ -28387,7 +28456,7 @@ const OP_PROCS_SHOULDER_2 = [
       st("Coracoacromial ligament released and tagged for later use in capsular reconstruction"),
       st("Coracoid osteotomy performed at the knee of the coracoid with an oscillating saw, harvesting the graft with the conjoint tendon attached"),
       st("Undersurface of the coracoid decorticated to prepare for bony union"),
-      st("Subscapularis split (or taken down) in line with its fibres to access the glenohumeral joint"),
+      st("[[subscapularis:Subscapularis split in line with its fibres=Split|Subscapularis taken down from the lesser tuberosity=Takedown]] to access the glenohumeral joint"),
       st("Capsulotomy performed and the anterior glenoid neck exposed and prepared"),
       st("Glenoid neck decorticated at the planned graft site, flush with the articular surface"),
       { t: (v, c) => `Coracoid graft positioned flush to the glenoid rim (typically ${opClockRange("3", "5", c.side)}) in the bare area and provisionally fixed with a K-wire` },
@@ -28396,7 +28465,7 @@ const OP_PROCS_SHOULDER_2 = [
       st("Screw length and position confirmed on final fluoroscopic images"),
       st("Capsule repaired to the native glenoid and labral remnant"),
     ],
-    closureSteps: ["Subscapularis repaired if a takedown was performed; subscapularis split closed", "Standard layered closure of the deltopectoral interval", "Sterile dressing and sling applied"],
+    closureSteps: ["[[subscapularis:Subscapularis split closed=Split|Subscapularis repaired to the lesser tuberosity=Takedown]]", "Standard layered closure of the deltopectoral interval", "Sterile dressing and sling applied"],
     plan: opPlanLines({ imm: "Sling immobilisation for 4\u20136 weeks", restr: "Avoid external rotation past neutral for 6 weeks", wound: "Wound care: keep the dressing dry for 48\u201372 hours, then may shower with a waterproof cover", red: "Red flags: fever, wound drainage, numbness or tingling (musculocutaneous or axillary nerve), recurrent instability", follow: "Follow-up in 10\u201314 days; repeat imaging (CT) at 3 months to confirm graft union" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20136 weeks): sling immobilisation, avoid external rotation past neutral", "Phase 2 (Early mobilisation, 6\u201312 weeks): progressive range of motion once union is confirmed or expected", "Phase 3 (Strengthening, 12\u201320 weeks): progressive strengthening, dynamic stabilisation", "Phase 4 (Return to activity, 5\u20136 months): return to contact or collision sport once union is confirmed on CT"], "Return to driving 4\u20136 weeks; desk work 2\u20134 weeks; contact sport 5\u20136 months", "Red flags: recurrent instability, persistent pain suggesting non-union, hardware-related symptoms"),
   }),
@@ -28420,8 +28489,8 @@ const OP_PROCS_SHOULDER_2 = [
       st("Anterosuperior working portal established"),
       st("Superior labrum mobilised off the glenoid neck"),
       st("Glenoid neck at the biceps anchor prepared to bleeding bone"),
-      st("Suture anchors placed posterior and/or anterior to the biceps anchor"),
-      st("Sutures passed around or through the superior labrum and biceps anchor complex"),
+      st("Suture anchors placed [[posterior|anterior|posterior and anterior]] to the biceps anchor"),
+      st("Sutures passed [[around|through]] the superior labrum and biceps anchor complex"),
       st("Sutures tied, restoring the anchor to its native position"),
       st("Biceps stability confirmed with a probe; final range of motion testing performed"),
     ],
@@ -28452,13 +28521,13 @@ const OP_PROCS_SHOULDER_2 = [
       st("Humeral canal prepared with sequential reaming and broaching to the appropriate size"),
       st("Trial humeral component placed; attention turned to the glenoid"),
       st("Glenoid exposed with retractors, labrum excised, and the glenoid surface reamed to the correct version"),
-      st("Glenoid component site prepared (peg or keel holes drilled per component design)"),
+      st("Glenoid component site prepared ([[glenoidComponent:peg holes drilled=Peg|keel slot prepared=Keel]] per component design)"),
       st("Final glenoid component placed, with cement pressurised and cured if applicable"),
-      st("Final humeral component (stem, with cement if used, and head) impacted or cemented into position"),
+      st("Final humeral component (stem, with cement if used, and head) [[impacted|cemented]] into position"),
       st("Trial reduction performed; stability, range of motion and soft-tissue balance confirmed"),
       st("Final components placed and the joint reduced"),
     ],
-    closureSteps: ["Subscapularis repaired", "Layered closure of the deltopectoral interval", "Sterile dressing, sling or abduction pillow applied"],
+    closureSteps: ["Subscapularis repaired", "Layered closure of the deltopectoral interval", "Sterile dressing and [[sling|abduction pillow]] applied"],
     plan: opPlanLines({ imm: "Sling immobilisation for 4\u20136 weeks", restr: "Subscapularis precautions per protocol: avoid active internal rotation and resisted motion, limit external rotation", wound: "Wound care: keep the dressing dry for 48\u201372 hours, then may shower with a waterproof cover", red: "Red flags: fever, wound drainage, sudden loss of internal rotation strength (subscapularis failure), numbness", follow: "Follow-up in 10\u201314 days; repeat radiographs at 6 weeks, 3 months and 1 year" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20136 weeks): sling immobilisation, passive range of motion only, subscapularis protection (no active internal rotation against resistance)", "Phase 2 (Early mobilisation, 6\u201312 weeks): progress to active-assisted then active range of motion", "Phase 3 (Strengthening, 12\u201320 weeks): progressive rotator cuff and deltoid strengthening", "Phase 4 (Return to activity, 4\u20136 months): return to low-impact activity; avoid high-impact and heavy lifting indefinitely at the surgeon's discretion"], "Return to driving 4\u20136 weeks; desk work 4\u20136 weeks; light manual labour 3\u20134 months", "Red flags: sudden weakness in internal rotation (subscapularis rupture), instability sensation, signs of infection"),
   }),
@@ -28478,12 +28547,12 @@ const OP_PROCS_SHOULDER_2 = [
     prep: ["Beach chair position, arm free-draped in a positioner", "Standard prep and drape; landmarks marked"],
     steps: [
       st("Deltopectoral incision made and the cephalic vein retracted"),
-      st("Subscapularis identified and released (tenotomy, peel or takedown depending on tissue quality)"),
+      st("Subscapularis identified and released ([[subscapularisApproach:tenotomy=Tenotomy|peel=Peel|takedown=Takedown]], depending on tissue quality)"),
       st("Anterior capsulotomy performed and the humeral head dislocated"),
       st("Humeral head osteotomy performed at the angle appropriate to the implant system and templating (typically less inclination than anatomic)"),
       st("Remaining rotator cuff tissue assessed and preserved where possible"),
       st("Humeral canal prepared with sequential broaching"),
-      st("Trial humeral component or tray placed; attention turned to the glenoid"),
+      st("Trial humeral [[component|tray]] placed; attention turned to the glenoid"),
       st("Glenoid exposed, remaining labrum and cartilage removed, and the glenoid surface reamed concentrically"),
       st("Central guide pin placed in the glenoid at the appropriate version and inclination"),
       st("Baseplate reamed and prepared; baseplate impacted and secured with locking and non-locking screws in favourable bone (supero-inferior and antero-posterior trajectories)"),
@@ -28513,16 +28582,16 @@ const OP_PROCS_SHOULDER_2 = [
     steps: [
       st("Deltopectoral incision made and the cephalic vein retracted"),
       st("Fracture fragments and tuberosities identified and tagged with heavy sutures for later fixation", (v) => v.indication === "Fracture"),
-      st("Subscapularis released (tenotomy or peel), or the fracture through the lesser tuberosity used as the approach"),
-      st("Humeral head removed (or fracture fragments excised) and retained for sizing reference"),
+      st("[[Subscapularis released by tenotomy|Subscapularis released by peel|Fracture through the lesser tuberosity used as the approach]]"),
+      st("[[indication:Humeral head fracture fragments excised=Fracture|Humeral head removed=Avascular necrosis|Humeral head removed=Arthritis]] and retained for sizing reference"),
       st("Humeral canal prepared with sequential reaming and broaching to the appropriate size and version (matched to native anatomy or the contralateral side)"),
       st("Trial stem and head placed; height and version confirmed"),
-      st("Tuberosities reduced around the prosthesis and secured with heavy sutures or cerclage in an anatomic position, restoring cuff attachments", (v) => v.indication === "Fracture"),
+      st("Tuberosities reduced around the prosthesis and secured with [[heavy sutures|cerclage]] in an anatomic position, restoring cuff attachments", (v) => v.indication === "Fracture"),
       st("Trial reduction performed; stability and range of motion assessed"),
       st("Final stem and head impacted into position"),
-      st("Tuberosity fixation finalised with sutures passed through the prosthesis fins or fracture-specific holes", (v) => v.indication === "Fracture"),
+      st("Tuberosity fixation finalised with sutures passed through the [[prosthesis fins|fracture-specific holes]]", (v) => v.indication === "Fracture"),
     ],
-    closureSteps: ["Subscapularis repaired (or tuberosity and rotator cuff repair completed as above)", "Layered closure of the deltopectoral interval", "Sterile dressing, sling or abduction pillow applied"],
+    closureSteps: ["[[indication:Tuberosity and rotator cuff repair completed as above=Fracture|Subscapularis repaired=Avascular necrosis|Subscapularis repaired=Arthritis]]", "Layered closure of the deltopectoral interval", "Sterile dressing and [[sling|abduction pillow]] applied"],
     plan: opPlanLines({ imm: "Sling or abduction pillow immobilisation for 4\u20136 weeks, particularly protective if tuberosity fixation was performed", wound: "Wound care: keep the dressing dry for 48\u201372 hours, then may shower with a waterproof cover", red: "Red flags: fever, wound drainage, sudden weakness (tuberosity displacement), numbness", follow: "Follow-up in 10\u201314 days; repeat radiographs at 6 weeks and 3 months to monitor tuberosity healing" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20136 weeks): sling or abduction pillow, passive range of motion only, protect tuberosity healing if fracture", "Phase 2 (Early mobilisation, 6\u201312 weeks): progress to active-assisted range of motion once tuberosity healing is confirmed", "Phase 3 (Strengthening, 12\u201320 weeks): progressive rotator cuff and deltoid strengthening", "Phase 4 (Return to activity, 4\u20136 months): return to low-impact activity"], "Return to driving 4\u20136 weeks; desk work 4\u20136 weeks; light manual labour 4 months", "Red flags: sudden loss of motion or strength (tuberosity displacement), signs of infection"),
   }),
@@ -28539,13 +28608,13 @@ const OP_PROCS_SHOULDER_2 = [
     technique: [opS("plateSurface", "Plate position", ["Superior", "Anteroinferior"], 2), opT("plateDetail", "Plate type and length", "e.g. precontoured, 8 holes"), opT("screwDetail", "Screws", "e.g. locking and non-locking, number"), opN("incision", "Incision length", "cm")],
     closure: [OP_FIELD_SKIN_CLOSURE],
     summary: (v) => (v.plateSurface ? `${v.plateSurface.toLowerCase()} plate` : null),
-    prep: ["Beach chair or semi-recumbent position, head turned away from the operative side", "Standard prep and drape; bump between the scapulae if desired for reduction"],
+    prep: ["[[Beach chair|Semi-recumbent]] position, head turned away from the operative side", "Standard prep and drape; bump between the scapulae if desired for reduction"],
     steps: [
       st("Incision made along the long axis of the clavicle over the fracture"),
       st("Subcutaneous dissection carried to the fracture site, preserving supraclavicular nerve branches"),
       st("Fracture fragments identified and mobilised; haematoma evacuated"),
-      st("Fracture reduced anatomically with reduction clamps or forceps, confirmed directly and with fluoroscopy"),
-      st("Provisional fixation with a K-wire or reduction clamp maintained"),
+      st("Fracture reduced anatomically with [[reduction clamps|forceps]], confirmed directly and with fluoroscopy"),
+      st("Provisional fixation with a [[K-wire|reduction clamp]] maintained"),
       st("Precontoured plate selected and applied, contoured further as needed to match the patient's anatomy"),
       st("Plate secured with a combination of locking and non-locking screws bicortically, avoiding injury to the underlying neurovascular structures"),
       st("Reduction and hardware position confirmed with fluoroscopy in multiple planes"),
@@ -28575,10 +28644,10 @@ const OP_PROCS_SHOULDER_2 = [
       st("Deltotrapezial fascia incised and elevated for later repair"),
       st("Distal clavicle and coracoid process identified and confirmed"),
       st("Clavicle reduced to its anatomic position relative to the acromion and coracoid", (v) => v.acuity === "Acute"),
-      st("Drill tunnels created in the clavicle (and coracoid, if the tunnel technique is used) under direct vision or fluoroscopic guidance"),
+      st("Drill tunnels created in the clavicle (and coracoid, if the tunnel technique is used) under [[direct vision|fluoroscopic guidance]]"),
       st("Graft passed around the coracoid base and through or around the clavicular tunnels in the anatomic coracoclavicular ligament orientation, or the coracoclavicular button-suture device passed through the clavicular and coracoid tunnels"),
       st("Reduction of the AC joint confirmed with fluoroscopy"),
-      st("Graft or fixation device tensioned and secured (interference screw, button or suture tying)"),
+      st("[[method:Graft=Tendon graft|Fixation device=Button-suture device|Graft and fixation device=Graft and button-suture device]] tensioned and secured ([[interference screw|button|suture tying]])"),
       st("Distal clavicle excision performed for concomitant AC joint arthritis", (v) => v.distalClavicle === "Performed"),
       st("Deltotrapezial fascia repaired over the reconstruction"),
     ],
@@ -28608,12 +28677,12 @@ const OP_PROCS_SHOULDER_2 = [
       st("Reduction confirmed directly and with fluoroscopy (head-shaft angle, tuberosity height)"),
       st("Provisional fixation with K-wires"),
       st("Proximal humerus locking plate applied laterally, positioned relative to the bicipital groove and greater tuberosity to avoid impingement"),
-      st("Plate secured to the shaft with cortical or locking screws; proximal locking screws placed into the head fragment with fluoroscopic confirmation of length (avoiding articular penetration)"),
-      st("Tuberosity sutures passed through the plate suture holes or around the plate and tied to secure the tuberosities to the shaft and plate construct", (v) => v.tuberositySutures !== "Not used"),
+      st("Plate secured to the shaft with [[cortical|locking]] screws; proximal locking screws placed into the head fragment with fluoroscopic confirmation of length (avoiding articular penetration)"),
+      st("Tuberosity sutures passed [[through the plate suture holes|around the plate]] and tied to secure the tuberosities to the shaft and plate construct", (v) => v.tuberositySutures !== "Not used"),
       st("Final reduction, hardware position and screw lengths confirmed with fluoroscopy in multiple planes"),
       st("Range of motion tested intra-operatively to confirm no impingement and a stable construct"),
     ],
-    closureSteps: ["Deltopectoral interval closed in layers with absorbable suture", "Skin closed", "Sterile dressing, sling or abduction pillow applied"],
+    closureSteps: ["Deltopectoral interval closed in layers with absorbable suture", "Skin closed", "Sterile dressing and [[sling|abduction pillow]] applied"],
     plan: opPlanLines({ imm: "Sling or abduction pillow immobilisation for 4\u20136 weeks; passive range of motion only initially per protocol", wound: "Wound care: keep the dressing dry for 48\u201372 hours, then may shower with a waterproof cover", red: "Red flags: fever, wound drainage, sudden loss of motion or strength (fixation failure), numbness (axillary nerve)", follow: "Follow-up in 10\u201314 days; serial radiographs at 2, 6 and 12 weeks to monitor healing and hardware position" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20136 weeks): sling or abduction pillow, passive range of motion only, no active motion", "Phase 2 (Early mobilisation, 6\u201312 weeks): progress to active-assisted then active range of motion once healing is confirmed", "Phase 3 (Strengthening, 12\u201320 weeks): progressive rotator cuff and deltoid strengthening", "Phase 4 (Return to activity, 4\u20136 months): return to full activity once solid union is confirmed"], "Return to driving 4\u20136 weeks; desk work 4\u20136 weeks; manual labour 4\u20136 months", "Red flags: sudden loss of motion or pain (hardware failure or AVN), numbness, signs of infection"),
   }),
@@ -28635,7 +28704,7 @@ const OP_PROCS_SHOULDER_2 = [
       st("Gentle manipulation under anaesthesia performed first (forward flexion, external rotation, internal rotation, abduction), documenting improvement and any palpable release", (v) => v.manipulation === "Performed"),
       st("Diagnostic arthroscopy via the posterior portal; extent of capsular thickening and adhesions assessed"),
       st("Anterior working portal established"),
-      st("Rotator interval capsule released with electrocautery or arthroscopic scissors"),
+      st("Rotator interval capsule released with [[electrocautery|arthroscopic scissors]]"),
       { t: (v, c) => `Anterior capsule released along the glenoid from the ${opClockRange("12", "6", c.side)} position, protecting the subscapularis tendon` },
       st("Posterior capsule released as needed if posterior stiffness predominated, with care near the axillary nerve inferiorly"),
       st("Range of motion reassessed arthroscopically and clinically after each release stage"),
@@ -28704,10 +28773,10 @@ const OP_PROCS_ELBOW = [
       st("Native UCL assessed; attenuation or tear pattern confirmed"),
       st("Humeral tunnel(s) drilled at the anatomic origin of the anterior bundle and ulnar tunnel(s) at the sublime tubercle, avoiding tunnel convergence and articular penetration"),
       st("Graft passed through the tunnels, tensioned with the elbow at about 30 degrees of flexion and valgus stress applied"),
-      st("Graft secured (sutures tied over the bone bridge, or interference screw fixation per technique)"),
+      st("Graft secured ([[sutures tied over the bone bridge|interference screw fixation]])"),
       st("Native ligament tissue imbricated over the graft for reinforcement"),
       st("Valgus stability retested manually through range of motion to confirm restored stability"),
-      st("Ulnar nerve left in its anatomic position after decompression, or transposed anteriorly, as recorded"),
+      st("[[ulnarNerve:Ulnar nerve identified and protected, left in its anatomic position=Identified and protected|Ulnar nerve decompressed in situ=Decompressed in situ|Ulnar nerve transposed anteriorly (subcutaneous)=Transposed (subcutaneous)|Ulnar nerve transposed anteriorly (submuscular)=Transposed (submuscular)]]"),
     ],
     closureSteps: ["Flexor-pronator fascia repaired", "Layered subcutaneous and skin closure", "Sterile dressing and posterior splint applied"],
     plan: opPlanLines({ imm: "Posterior splint or brace immobilisation for 1\u20132 weeks, then hinged brace with progressive range of motion per protocol", red: "Red flags: fever, wound drainage, numbness or tingling in the ring and small fingers (ulnar nerve), uncontrolled pain" }),
@@ -28732,8 +28801,8 @@ const OP_PROCS_ELBOW = [
       st("Lacertus fibrosus identified and incised; ruptured biceps tendon identified and retrieved from surrounding haematoma and scar"),
       st("Tendon end debrided and whipstitched with heavy non-absorbable suture"),
       st("Radial tuberosity exposed with the forearm held in full supination to protect the posterior interosseous nerve, using a retractor placed carefully along the radial neck"),
-      st("Bone socket or trough created at the radial tuberosity footprint with a drill or burr"),
-      st("Tendon secured within the bone socket (cortical button passed through a bicortical drill hole and flipped, or interference screw technique)"),
+      st("Bone [[socket|trough]] created at the radial tuberosity footprint with a [[drill|burr]]"),
+      st("Tendon secured within the bone socket ([[fixation:cortical button passed through a bicortical drill hole and flipped=Cortical button|interference screw=Interference screw]])"),
       st("Tendon secured at appropriate tension; forearm rotation confirmed intra-operatively (full pronation and supination without impingement)"),
       st("Separate posterolateral incision made to expose the ulnar aspect of the radial tuberosity; tendon passed through the interosseous space and secured similarly", (v) => v.technique === "Two-incision"),
     ],
@@ -28760,7 +28829,7 @@ const OP_PROCS_ELBOW = [
       st("Ulnar nerve identified and protected throughout (mobilised with a vessel loop if dissection proximity warrants)"),
       st("Ruptured triceps tendon identified; retracted end debrided to healthy tissue and whipstitched with heavy non-absorbable suture"),
       st("Olecranon footprint prepared to bleeding bone"),
-      st("Suture anchors placed at the footprint, or transosseous tunnels drilled through the olecranon, for tendon fixation"),
+      st("[[fixation:Suture anchors placed at the footprint=Suture anchors|Transosseous tunnels drilled through the olecranon=Transosseous tunnels]] for tendon fixation"),
       st("Tendon secured to the footprint with sutures tied with the elbow in slight flexion to avoid over-constraining extension"),
       st("Repair integrity and tension confirmed through gentle range of motion testing"),
     ],
@@ -28813,7 +28882,7 @@ const OP_PROCS_ELBOW = [
       st("Radial neck prepared with sequential reaming and broaching; resection level confirmed at the annular ligament and lesser sigmoid notch"),
       st("Trial stem and head placed; radiocapitellar and proximal radioulnar joint congruency assessed, avoiding overstuffing (head diameter and thickness matched to the excised fragments and confirmed with fluoroscopy or direct vision)"),
       st("Elbow taken through full range of motion and forearm rotation to confirm no impingement and restored stability"),
-      st("Final implant impacted or cemented into position"),
+      st("Final implant [[stemFixation:impacted (press-fit)=Press-fit|cemented=Cemented]] into position"),
       st("LCL complex repaired to the lateral epicondyle with suture anchors", (v) => v.lcl === "Repaired with suture anchors"),
       st("MCL repaired", (v) => v.mcl === "Repaired"),
       st("Stability reassessed through full range of motion after all associated repairs"),
@@ -28835,17 +28904,17 @@ const OP_PROCS_ELBOW = [
     technique: [opS("implantType", "Implant", ["Linked (semi-constrained)", "Unlinked"], 2), opS("triceps", "Triceps approach", ["Sparing", "Splitting", "Reflecting (Bryan-Morrey)"], 1), opT("implantDetail", "Implant system and component sizes", "e.g. system, humeral and ulnar sizes"), opT("cementDetail", "Cement and restrictor", "e.g. antibiotic cement, restrictors placed")],
     closure: [opT("tricepsSuture", "Triceps repair suture (if taken down)", "e.g. heavy non-absorbable"), opT("splintAngle", "Splint position", "e.g. 70\u201390 degrees flexion"), OP_SKIN_SUTURE],
     summary: (v) => (v.implantType ? v.implantType.toLowerCase() : null),
-    prep: ["Arm positioned with the tourniquet applied (or avoided in inflammatory arthritis with fragile skin, per surgeon preference)", "Standard prep and drape"],
+    prep: ["Arm positioned [[op__tourniquet:with the tourniquet applied=Used|without a tourniquet (fragile skin in inflammatory arthritis)=Not used]]", "Standard prep and drape"],
     steps: [
       st("Posterior midline incision made; full-thickness flaps raised to protect skin viability"),
       st("Ulnar nerve identified, mobilised and protected throughout (transposed anteriorly at closure)"),
       st("Triceps approach performed to access the joint"),
-      st("Distal humerus and proximal ulna exposed; fracture fragments excised (trauma indication) or arthritic joint surfaces prepared"),
+      st("Distal humerus and proximal ulna exposed; [[fracture fragments excised|arthritic joint surfaces prepared]]"),
       st("Humeral canal prepared with sequential reaming and broaching, sized per templating"),
       st("Ulnar canal prepared with sequential reaming and broaching"),
-      st("Trial humeral and ulnar components placed, linked (semi-constrained system) or reduced (unlinked); range of motion and stability assessed"),
+      st("Trial humeral and ulnar components placed and [[implantType:linked (semi-constrained)=Linked (semi-constrained)|reduced (unlinked)=Unlinked]]; range of motion and stability assessed"),
       st("Final components cemented into the humeral and ulnar canals in turn, with cement restrictors placed to control the cement mantle"),
-      st("Components linked or reduced; final stability and range of motion confirmed"),
+      st("Components [[implantType:linked=Linked (semi-constrained)|reduced=Unlinked]]; final stability and range of motion confirmed"),
       st("Triceps mechanism repaired if a takedown was performed"),
       st("Ulnar nerve transposed anteriorly (subcutaneous) at closure"),
     ],
@@ -28872,11 +28941,11 @@ const OP_PROCS_ELBOW = [
       st("Interval between extensor carpi radialis longus and extensor digitorum communis identified", (v) => v.technique !== "Arthroscopic"),
       st("ECRB origin identified, appearing grey and degenerative compared with healthy tendon", (v) => v.technique !== "Arthroscopic"),
       st("Diseased tendon tissue sharply excised and debrided from its origin", (v) => v.technique !== "Arthroscopic"),
-      st("Lateral epicondyle decorticated with a rasp or burr to promote a healing response", (v) => v.technique !== "Arthroscopic"),
+      st("Lateral epicondyle decorticated with a [[rasp|burr]] to promote a healing response", (v) => v.technique !== "Arthroscopic"),
       st("Healthy extensor origin preserved and repaired to the epicondyle if significant detachment was created by the debridement", (v) => v.technique !== "Arthroscopic"),
-      st("Diagnostic arthroscopy performed via standard portals; the ECRB undersurface visualised from within the joint and released or debrided with a shaver or radiofrequency device from the capsular side, with evaluation of the joint for intra-articular pathology", (v) => v.technique === "Arthroscopic"),
+      st("Diagnostic arthroscopy performed via standard portals; the ECRB undersurface visualised from within the joint and [[released|debrided]] with a [[shaver|radiofrequency device]] from the capsular side, with evaluation of the joint for intra-articular pathology", (v) => v.technique === "Arthroscopic"),
     ],
-    closureSteps: ["Fascial layer closed with absorbable suture if applicable", "Layered subcutaneous and skin closure", "Sterile soft dressing or brief splint applied for comfort"],
+    closureSteps: ["Fascial layer closed with absorbable suture if applicable", "Layered subcutaneous and skin closure", "Sterile [[soft dressing|brief splint]] applied for comfort"],
     plan: opPlanLines({ imm: "Soft dressing or brief splint for comfort for 3\u20137 days; early motion encouraged", red: "Red flags: fever, wound drainage, uncontrolled pain" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing, early gentle motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive active range of motion, gentle stretching", "Phase 3 (Strengthening, 3\u20138 weeks): progressive eccentric strengthening programme", "Phase 4 (Return to activity, 3\u20134 months): return to sport and heavy grip activity"], "Return to driving 3\u20137 days; desk work 3\u20137 days; racquet sport or manual labour 3\u20134 months", "Red flags: new instability sensation (concern for LCL injury), persistent pain beyond the expected timeline"),
   }),
@@ -28898,10 +28967,10 @@ const OP_PROCS_ELBOW = [
       st("Ulnar nerve identified and protected posteriorly (marked and monitored throughout; transposition only if symptomatic ulnar neuropathy is present)"),
       st("Flexor-pronator origin (mainly pronator teres and FCR) identified; diseased, grey degenerative tissue distinguished from healthy tendon"),
       st("Diseased tissue sharply excised and debrided from its origin"),
-      st("Medial epicondyle decorticated with a rasp or burr to promote healing"),
+      st("Medial epicondyle decorticated with a [[rasp|burr]] to promote healing"),
       st("Healthy flexor-pronator origin repaired back to the epicondyle if significant detachment was created"),
     ],
-    closureSteps: ["Fascial layer closed with absorbable suture", "Layered subcutaneous and skin closure", "Sterile soft dressing or brief splint applied for comfort"],
+    closureSteps: ["Fascial layer closed with absorbable suture", "Layered subcutaneous and skin closure", "Sterile [[soft dressing|brief splint]] applied for comfort"],
     plan: opPlanLines({ imm: "Soft dressing or brief splint for comfort for 3\u20137 days; early motion encouraged", red: "Red flags: fever, wound drainage, numbness or tingling in the ring and small fingers (ulnar nerve)" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing, early gentle motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive active range of motion", "Phase 3 (Strengthening, 3\u20138 weeks): progressive eccentric strengthening programme", "Phase 4 (Return to activity, 3\u20134 months): return to sport and grip-intensive activity"], "Return to driving 3\u20137 days; desk work 3\u20137 days; throwing sport or manual labour 3\u20134 months", "Red flags: new or worsening ulnar nerve symptoms, new valgus instability sensation (throwing athletes)"),
   }),
@@ -28927,10 +28996,10 @@ const OP_PROCS_ELBOW = [
       st("Nerve followed distally through the two heads of flexor carpi ulnaris, releasing the deep flexor-pronator aponeurosis to ensure full decompression"),
       st("Nerve inspected for compression points and its tendency to subluxate assessed through flexion and extension"),
       st("Nerve left in its anatomic bed after confirming stability and no subluxation through range of motion; medial epicondyle left intact", (v) => v.technique === "In situ decompression"),
-      st("Nerve mobilised preserving its vascular branches; medial intermuscular septum excised or partly resected to prevent kinking; nerve transposed anterior to the medial epicondyle and secured in a subcutaneous fascial sling; elbow ranged to confirm no new kinking or tension", (v) => v.technique === "Anterior subcutaneous transposition"),
+      st("Nerve mobilised preserving its vascular branches; medial intermuscular septum [[excised|partly resected]] to prevent kinking; nerve transposed anterior to the medial epicondyle and secured in a subcutaneous fascial sling; elbow ranged to confirm no new kinking or tension", (v) => v.technique === "Anterior subcutaneous transposition"),
       st("Flexor-pronator mass elevated off the medial epicondyle; nerve transposed deep to the muscle mass; flexor-pronator origin repaired over the transposed nerve (Z-lengthening if needed for tension-free closure); elbow ranged to confirm adequate decompression and no impingement", (v) => v.technique === "Anterior submuscular transposition"),
     ],
-    closureSteps: ["Fascial sling or flexor-pronator repair completed as applicable", "Layered subcutaneous and skin closure", "Sterile dressing applied"],
+    closureSteps: ["[[technique:Fascial sling completed=Anterior subcutaneous transposition|Flexor-pronator repair completed=Anterior submuscular transposition|Wound irrigated=In situ decompression]]", "Layered subcutaneous and skin closure", "Sterile dressing applied"],
     plan: opPlanLines({ imm: "Soft dressing (in situ or subcutaneous transposition) or brief splint for 1\u20132 weeks (submuscular transposition); early gentle motion encouraged", red: "Red flags: fever, wound drainage, worsening numbness or weakness, new elbow flexion contracture" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): soft dressing or brief splint, early gentle motion", "Phase 2 (Early mobilisation, 1\u20134 weeks): progressive active range of motion", "Phase 3 (Strengthening, 4\u20138 weeks): progressive grip and intrinsic strengthening as nerve recovery allows", "Phase 4 (Return to activity, 6\u201312 weeks): return to full activity; sensory and motor recovery may continue for 6\u201312 months depending on preoperative severity"], "Return to driving 1\u20132 weeks; desk work 1 week; manual labour 4\u20138 weeks", "Red flags: worsening rather than improving numbness or weakness, new subluxation sensation (in situ cases), signs of infection"),
   }),
@@ -28954,7 +29023,7 @@ const OP_PROCS_ELBOW = [
       st("Ulnar nerve identified proximally and decompressed from the arcade of Struthers (if present) and medial intermuscular septum through the cubital tunnel (Osborne's ligament) to between the two heads of flexor carpi ulnaris, releasing the deep flexor-pronator aponeurosis"),
       st("Nerve gently mobilised, protected with a vessel loop, and its stability over the epicondyle assessed through full flexion and extension"),
       st("Flexor-pronator origin elevated subperiosteally from the posterior and medial surfaces of the epicondyle, leaving the anterior-inferior portion (origin of the anterior bundle of the MCL) undisturbed"),
-      st("Partial epicondylectomy performed with an osteotome or burr, resecting the posterior portion of the epicondyle flush with the humeral sulcus, with the nerve protected throughout"),
+      st("Partial epicondylectomy performed with [[an osteotome|a burr]], resecting the posterior portion of the epicondyle flush with the humeral sulcus, with the nerve protected throughout"),
       st("Cut surface smoothed with a rasp and sealed as recorded"),
       st("Flexor-pronator origin and periosteum repaired over the resected surface"),
       st("Nerve stability reassessed through full range of motion, confirming no subluxation and no kinking"),
@@ -28982,7 +29051,7 @@ const OP_PROCS_ELBOW = [
       st("Incision made posterior to the medial epicondyle over the cubital tunnel"),
       st("Dissection carried to the fascia; medial antebrachial cutaneous nerve branches, which may cross the field, identified and protected"),
       st("Roof of the cubital tunnel (Osborne's ligament) opened and the ulnar nerve identified; working space created along the nerve proximally and distally under direct vision with the system's instruments"),
-      st("Endoscope or lighted retractor introduced and the fascia over the nerve released under direct endoscopic view, including any proximal fascial band or septum and, distally, the deep flexor-pronator aponeurosis and flexor carpi ulnaris fascia"),
+      st("[[Endoscope|Lighted retractor]] introduced and the fascia over the nerve released under direct endoscopic view, including any proximal fascial band or septum and, distally, the deep flexor-pronator aponeurosis and flexor carpi ulnaris fascia"),
       st("Complete release confirmed endoscopically, with the nerve lying free along its course and no residual constricting band"),
       st("Nerve stability assessed through full flexion and extension"),
       st("Wound irrigated; haemostasis confirmed"),
@@ -29062,14 +29131,14 @@ const OP_PROCS_ELBOW = [
     summary: (v) => (v.technique ? v.technique.toLowerCase() : null),
     prep: ["Tourniquet applied", "Standard prep and drape"],
     steps: [
-      st("Combined medial and lateral, or posterior universal, incision made according to the contracture pattern and the need for nerve decompression", (v) => v.technique !== "Arthroscopic"),
-      st("Ulnar nerve identified and protected (decompressed, with or without transposition, if a medial release was performed or the nerve was at risk)", (v) => v.technique !== "Arthroscopic"),
+      st("[[Combined medial and lateral incisions|Posterior universal incision]] made according to the contracture pattern and the need for nerve decompression", (v) => v.technique !== "Arthroscopic"),
+      st("Ulnar nerve identified and protected, [[and decompressed in situ|and decompressed and transposed anteriorly|left undisturbed]]", (v) => v.technique !== "Arthroscopic"),
       st("Anterior capsule exposed through the interval anterior to the collateral ligaments; anterior capsulectomy performed, excising scarred capsule from the coronoid and radial fossae", (v) => v.technique !== "Arthroscopic"),
       st("Coronoid and radial fossae debrided of impinging osteophytes and heterotopic bone", (v) => v.technique !== "Arthroscopic"),
-      st("Heterotopic ossification excised with an osteotome or rongeur, identifying and protecting neurovascular structures embedded in or adjacent to the ectopic bone", (v) => v.procedures && v.procedures.includes("Heterotopic ossification excision")),
+      st("Heterotopic ossification excised with [[an osteotome|a rongeur]], identifying and protecting neurovascular structures embedded in or adjacent to the ectopic bone", (v) => v.procedures && v.procedures.includes("Heterotopic ossification excision")),
       st("Posterior compartment addressed similarly: posterior capsulectomy and clearance of impinging bone from the olecranon fossa and tip", (v) => v.technique !== "Arthroscopic"),
       st("Collateral ligaments assessed for contracture; the posterior bundle of the MCL released selectively if flexion remained limited, preserving the anterior bundle for stability", (v) => v.procedures && v.procedures.includes("Collateral ligament release (posterior bundle of the MCL)")),
-      st("Standard arthroscopic portals established with careful distension technique given the contracted capsule; anterior and posterior capsulectomy performed arthroscopically with a shaver or basket punch, staying superficial to brachialis and triceps to protect neurovascular structures", (v) => v.technique === "Arthroscopic"),
+      st("Standard arthroscopic portals established with careful distension technique given the contracted capsule; anterior and posterior capsulectomy performed arthroscopically with a [[shaver|basket punch]], staying superficial to brachialis and triceps to protect neurovascular structures", (v) => v.technique === "Arthroscopic"),
       st("Range of motion retested after each stage of release to confirm improvement and guide further release"),
     ],
     closureSteps: ["Ligament repair and ulnar nerve transposition secured if performed", "Layered subcutaneous and skin closure", "Sterile dressing applied"],
@@ -29122,7 +29191,7 @@ const OP_PROCS_WRIST = [
     summary: (v) => (v.portals ? v.portals.toLowerCase() : null),
     prep: ["Supine position, arm on a hand table with the wrist extended on a bump, tourniquet applied", "Standard prep and drape"],
     steps: [
-      st("Transverse or oblique incision made at the wrist flexion crease, between palmaris longus and flexor carpi ulnaris (or per device-specific landmarks)"),
+      st("[[Transverse|Oblique]] incision made at the wrist flexion crease, between palmaris longus and flexor carpi ulnaris (or per device-specific landmarks)"),
       st("Blunt dissection carried down to the transverse carpal ligament; synovial elevator used to create a plane superficial to the flexor tendons and deep to the ligament"),
       st("Endoscope introduced into the tunnel, confirming clear visualisation of the undersurface of the ligament and the absence of the median nerve and flexor tendons in the cutting path"),
       st("Ligament divided from the endoscopic device under direct visualisation, working proximal to distal (or per device technique)"),
@@ -29181,7 +29250,7 @@ const OP_PROCS_WRIST = [
       st("Fracture reduced under direct vision and fluoroscopic guidance, restoring radial length, inclination and volar tilt"),
       st("Provisional fixation with K-wires as needed to maintain reduction", (v) => v.kwires !== "Not used"),
       st("Volar locking plate selected and positioned along the volar surface, proximal to the watershed line to avoid flexor tendon irritation"),
-      st("Plate provisionally secured to the shaft; distal locking screws or pegs placed into the distal fragment(s) under fluoroscopic guidance, capturing subchondral bone for articular support"),
+      st("Plate provisionally secured to the shaft; distal locking [[screws|pegs]] placed into the distal fragment(s) under fluoroscopic guidance, capturing subchondral bone for articular support"),
       st("Proximal shaft screws placed to secure the plate"),
       st("Final reduction and hardware position (including screw lengths, to avoid dorsal cortex penetration and extensor tendon irritation) confirmed with fluoroscopy in multiple views including a tangential skyline view"),
       st("Wrist and forearm taken through range of motion to confirm no tendon impingement"),
@@ -29207,12 +29276,12 @@ const OP_PROCS_WRIST = [
       st("3-4 portal established between the third and fourth extensor compartments under direct palpation; scope introduced"),
       st("Diagnostic arthroscopy of the radiocarpal joint performed, evaluating the scapholunate and lunotriquetral ligaments, the TFCC and the articular cartilage"),
       st("Additional portals established as needed (4-5, 6R, 6U, midcarpal radial and ulnar) for complete visualisation and instrument access"),
-      st("Loose bodies and synovitis addressed with a grasper or shaver as indicated"),
+      st("Loose bodies and synovitis addressed with a [[grasper|shaver]]"),
       st("Midcarpal joint evaluated via the midcarpal portals for ligamentous instability not apparent from the radiocarpal view"),
       st("Chondral lesions graded and debrided as indicated"),
       st("Final assessment of joint stability and completion of the planned debridement or synovectomy confirmed"),
     ],
-    closureSteps: ["Portals closed with simple sutures", "Sterile dressing, soft dressing or splint for comfort applied", "Traction released and tourniquet deflated"],
+    closureSteps: ["Portals closed with simple sutures", "Sterile [[soft dressing|splint]] applied for comfort", "Traction released and tourniquet deflated"],
     plan: opPlanLines({ imm: "Soft dressing or splint for comfort for 3\u20137 days; early motion encouraged thereafter", pain: "Standard pain management", red: "Red flags: fever, wound drainage, uncontrolled swelling or pain" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing or splint for comfort, early gentle motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive active range of motion", "Phase 3 (Strengthening, 3\u20136 weeks): progressive strengthening", "Phase 4 (Return to activity, 6\u20138 weeks): full return to activity"], "Return to driving 3\u20137 days; desk work 3\u20137 days; manual labour 4\u20136 weeks", "Red flags: persistent mechanical symptoms, new numbness, signs of infection"),
   }),
@@ -29234,7 +29303,7 @@ const OP_PROCS_WRIST = [
       st("Radiocarpal joint distended, 3-4 portal established and diagnostic arthroscopy performed", (v, c) => !c.has("wrist-arthroscopy")),
       st("TFCC assessed with a probe (trampoline test), confirming the peripheral tear location and instability"),
       st("6R portal established for instrument access"),
-      st("Peripheral rim prepared with a rasp or shaver to promote a healing response"),
+      st("Peripheral rim prepared with a [[rasp|shaver]] to promote a healing response"),
       st("Spinal needles passed through the peripheral TFCC and capsule from outside; sutures shuttled and tied over the capsule", (v) => v.technique === "Outside-in"),
       st("Cannula and suture passer used to pass sutures through the TFCC from within the joint, retrieved through a separate incision and tied", (v) => v.technique === "Inside-out"),
       st("Specialised device used to pass and secure suture directly through the TFCC arthroscopically", (v) => v.technique === "All-inside"),
@@ -29242,7 +29311,7 @@ const OP_PROCS_WRIST = [
       st("Sutures tied; TFCC stability reassessed with a probe, confirming restored tension"),
       st("DRUJ stability assessed manually to confirm no residual instability"),
     ],
-    closureSteps: ["Portal and small-incision closure", "Sterile dressing and sugar-tong or long-arm splint applied for initial immobilisation"],
+    closureSteps: ["Portal and small-incision closure", "Sterile dressing and [[sugar-tong|long-arm]] splint applied for initial immobilisation"],
     plan: opPlanLines({ imm: "Splint or long-arm cast immobilisation for 4\u20136 weeks with the forearm in neutral rotation to protect the repair", red: "Red flags: fever, wound drainage, numbness (dorsal ulnar cutaneous nerve distribution), uncontrolled pain" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20136 weeks): splint or cast immobilisation, forearm rotation restricted", "Phase 2 (Early mobilisation, 6\u201310 weeks): progressive wrist and forearm range of motion", "Phase 3 (Strengthening, 10\u201316 weeks): progressive grip and forearm strengthening", "Phase 4 (Return to activity, 4\u20136 months): return to full activity and sport"], "Return to driving 4\u20136 weeks; desk work 3\u20134 weeks; manual labour 4\u20135 months", "Red flags: recurrent ulnar-sided pain or instability, new numbness, signs of infection"),
   }),
@@ -29293,13 +29362,13 @@ const OP_PROCS_WRIST = [
       st("Dorsal approach performed: incision centred over the SL interval, extensor tendons retracted, dorsal capsule incised (ligament-sparing capsulotomy per surgeon preference)"),
       st("Scapholunate joint exposed; ligament injury confirmed and characterised"),
       st("Scaphoid and lunate reduced into anatomic alignment under direct vision and fluoroscopic guidance"),
-      st("Native ligament remnant identified and repaired back to the scaphoid or lunate with suture anchors at the ligament origin", (v) => v.procedure !== "Reconstruction"),
-      st("Tendon graft harvested and passed through bone tunnels in the scaphoid and lunate in a figure-of-8 or similar pattern to recreate the stabilising function of the ligament", (v) => v.procedure === "Reconstruction"),
+      st("Native ligament remnant identified and repaired back to the [[scaphoid|lunate]] with suture anchors at the ligament origin", (v) => v.procedure !== "Reconstruction"),
+      st("Tendon graft harvested and passed through bone tunnels in the scaphoid and lunate in a [[figure-of-8|similar]] pattern to recreate the stabilising function of the ligament", (v) => v.procedure === "Reconstruction"),
       st("Provisional K-wire fixation placed across the scapholunate and scaphocapitate joints to maintain reduction during healing"),
       st("Reduction confirmed with fluoroscopy (normal SL gap and angle restored)"),
       st("Dorsal capsulodesis performed as an adjunct for additional stability", (v) => v.capsulodesis === "Performed"),
     ],
-    closureSteps: ["Capsule repaired with absorbable suture", "Layered subcutaneous and skin closure", "Sterile dressing and thumb spica or long-arm splint applied"],
+    closureSteps: ["Capsule repaired with absorbable suture", "Layered subcutaneous and skin closure", "Sterile dressing and [[thumb spica|long-arm]] splint applied"],
     plan: opPlanLines({ imm: "Splint or cast immobilisation for 6\u20138 weeks with K-wires in place", wound: "Wound care and pin site care: keep dry, then as instructed", red: "Red flags: fever, pin site drainage or infection, numbness, uncontrolled pain", follow: "Follow-up in 10\u201314 days; serial radiographs; K-wire removal typically at 8 weeks" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20138 weeks): splint or cast immobilisation with K-wires in place, no wrist motion", "Phase 2 (Early mobilisation, 8\u201312 weeks): K-wires removed, progressive wrist range of motion in a removable brace", "Phase 3 (Strengthening, 12\u201320 weeks): progressive grip and wrist strengthening", "Phase 4 (Return to activity, 4\u20136 months): return to full activity and sport"], "Return to driving 6\u20138 weeks; desk work 6\u20138 weeks; contact sport or manual labour 5\u20136 months", "Red flags: recurrent instability sensation, new numbness, pin site infection"),
   }),
@@ -29346,9 +29415,9 @@ const OP_PROCS_WRIST = [
     steps: [
       st("Dorsal longitudinal incision made centred over Lister's tubercle, from the distal radius to the base of the third metacarpal"),
       st("Third extensor compartment opened, EPL retracted, and the dorsal capsule incised and elevated as a flap for later repair"),
-      st("Remaining articular cartilage at the radiocarpal and midcarpal joints denuded to bleeding subchondral bone with osteotomes, rongeurs or a burr"),
+      st("Remaining articular cartilage at the radiocarpal and midcarpal joints denuded to bleeding subchondral bone with [[osteotomes|rongeurs|a burr]]"),
       st("Bone graft packed into the prepared joint surfaces to promote fusion"),
-      st("Wrist positioned for the fusion (or per the patient's functional needs) and provisionally held"),
+      st("Wrist positioned for the fusion [[in slight extension|per the patient's functional needs]] and provisionally held"),
       st("Dorsal plate contoured and applied spanning the radius to the third metacarpal and secured with screws proximally and distally", (v) => v.fixation !== "Intramedullary rod"),
       st("Intramedullary fusion rod passed retrograde through the third metacarpal, across the fusion mass and into the radial canal, secured per device-specific technique", (v) => v.fixation === "Intramedullary rod"),
       st("Final position and hardware placement confirmed with fluoroscopy in multiple planes"),
@@ -29379,7 +29448,7 @@ const OP_PROCS_WRIST = [
       st("Resection surface smoothed; soft-tissue stabilisation of the ulnar stump performed to reduce the risk of radioulnar convergence and instability"),
       st("Forearm rotation tested intra-operatively to confirm resolution of impingement and adequate stability of the ulnar stump"),
     ],
-    closureSteps: ["Soft-tissue stabilisation secured with absorbable suture", "Layered subcutaneous and skin closure", "Sterile dressing and sugar-tong or long-arm splint applied"],
+    closureSteps: ["Soft-tissue stabilisation secured with absorbable suture", "Layered subcutaneous and skin closure", "Sterile dressing and [[sugar-tong|long-arm]] splint applied"],
     plan: opPlanLines({ imm: "Splint immobilisation for 2\u20134 weeks, then progressive forearm rotation exercises", red: "Red flags: fever, wound drainage, numbness (dorsal ulnar cutaneous nerve), new instability or clunking at the ulnar stump", follow: "Follow-up in 10\u201314 days; serial radiographs to confirm a stable stump position" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 weeks): splint immobilisation", "Phase 2 (Early mobilisation, 4\u20138 weeks): progressive forearm rotation and wrist range of motion", "Phase 3 (Strengthening, 8\u201316 weeks): progressive grip and forearm strengthening", "Phase 4 (Return to activity, 3\u20134 months): return to full activity"], "Return to driving 2\u20133 weeks; desk work 1\u20132 weeks; manual labour 3\u20134 months", "Red flags: new clunking or instability, persistent pain, signs of infection"),
   }),
@@ -29401,13 +29470,13 @@ const OP_PROCS_WRIST = [
       st("Dorso-ulnar longitudinal incision made over the distal ulna and DRUJ, protecting the dorsal sensory branch of the ulnar nerve"),
       st("DRUJ exposed; articular cartilage denuded from the sigmoid notch and distal ulna to promote fusion"),
       st("DRUJ provisionally reduced and held with K-wires in the appropriate position"),
-      st("Fusion site fixed with screws or a plate, achieving compression across the DRUJ"),
+      st("Fusion site fixed with [[fixation:screws=Screws|a plate=Plate]], achieving compression across the DRUJ"),
       st("Segmental osteotomy of the ulna performed proximal to the fusion site to create the pseudarthrosis that allows continued forearm rotation"),
-      st("Soft tissue (pronator quadratus or other local tissue) interposed at the pseudarthrosis to prevent bony bridging"),
+      st("[[Pronator quadratus|Local soft tissue]] interposed at the pseudarthrosis to prevent bony bridging"),
       st("Fusion hardware position and pseudarthrosis gap confirmed with fluoroscopy"),
       st("Forearm rotation tested intra-operatively to confirm free rotation at the pseudarthrosis with a stable, fused DRUJ"),
     ],
-    closureSteps: ["Soft-tissue interposition secured with absorbable suture", "Layered subcutaneous and skin closure", "Sterile dressing and sugar-tong or long-arm splint applied"],
+    closureSteps: ["Soft-tissue interposition secured with absorbable suture", "Layered subcutaneous and skin closure", "Sterile dressing and [[sugar-tong|long-arm]] splint applied"],
     plan: opPlanLines({ imm: "Splint immobilisation for 2\u20134 weeks, then progressive forearm rotation exercises", red: "Red flags: fever, wound drainage, numbness (dorsal ulnar cutaneous nerve), new instability or clunking at the pseudarthrosis", follow: "Follow-up in 10\u201314 days; serial radiographs to confirm fusion progress" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 weeks): splint immobilisation", "Phase 2 (Early mobilisation, 4\u20138 weeks): progressive forearm rotation and wrist range of motion", "Phase 3 (Strengthening, 8\u201316 weeks): progressive grip and forearm strengthening", "Phase 4 (Return to activity, 3\u20134 months): return to full activity"], "Return to driving 2\u20133 weeks; desk work 1\u20132 weeks; manual labour 3\u20134 months", "Red flags: new clunking or instability, persistent pain, signs of infection"),
   }),
@@ -29423,7 +29492,7 @@ const OP_PROCS_WRIST = [
     findings: [opS("epb", "EPB subcompartment", ["Present and released", "Absent"], 2), OP_FIELD_OTHER_FINDINGS],
     technique: [opN("incision", "Incision length", "cm"), opS("incisionType", "Incision", ["Transverse", "Longitudinal"], 2), opS("tenosynovitis", "Tenosynovitis debrided", ["Yes", "No"], 2)],
     closure: [OP_SKIN_SUTURE],
-    prep: ["Supine position, arm on a hand table, tourniquet applied (or local anaesthesia with adrenaline, wide-awake technique)", "Standard prep and drape"],
+    prep: ["Supine position, arm on a hand table, [[op__tourniquet:tourniquet applied=Used|local anaesthesia with adrenaline, wide-awake technique, no tourniquet=Not used]]", "Standard prep and drape"],
     steps: [
       st("Incision made over the first dorsal compartment at the level of the radial styloid"),
       st("Superficial branch of the radial nerve identified and carefully protected throughout the dissection (multiple branches are often present in this region)"),
@@ -29432,7 +29501,7 @@ const OP_PROCS_WRIST = [
       st("Tendons inspected to confirm that both APL and EPB are free and gliding; a separate EPB subcompartment, if present, specifically released"),
       st("Tendons inspected for associated tenosynovitis and debrided as needed", (v) => v.tenosynovitis === "Yes"),
     ],
-    closureSteps: ["Skin closed; compartment roof left open (not repaired) to prevent recurrent stenosis", "Sterile dressing, soft dressing or thumb spica splint for comfort applied"],
+    closureSteps: ["Skin closed; compartment roof left open (not repaired) to prevent recurrent stenosis", "Sterile [[soft dressing|thumb spica splint]] applied for comfort"],
     plan: opPlanLines({ imm: "Soft dressing or splint for comfort for 3\u20137 days; early thumb and wrist motion encouraged thereafter", pain: "Standard pain management", red: "Red flags: fever, wound drainage, numbness (radial sensory nerve distribution), uncontrolled pain" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing or splint for comfort, early gentle motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive thumb and wrist range of motion", "Phase 3 (Strengthening, 3\u20136 weeks): progressive pinch and grip strengthening", "Phase 4 (Return to activity, 6 weeks): return to full activity"], "Return to driving 3\u20137 days; desk work 3\u20137 days; manual labour 3\u20134 weeks", "Red flags: persistent triggering or pain (incomplete release), new numbness, tendon subluxation with a snapping sensation"),
   }),
@@ -29460,7 +29529,7 @@ const OP_PROCS_WRIST = [
       st("Underlying joint and ligament inspected for additional pathology"),
       st("Wound irrigated and haemostasis confirmed"),
     ],
-    closureSteps: ["Layered subcutaneous and skin closure", "Sterile dressing, soft dressing or splint for comfort applied"],
+    closureSteps: ["Layered subcutaneous and skin closure", "Sterile [[soft dressing|splint]] applied for comfort"],
     plan: opPlanLines({ imm: "Soft dressing or splint for comfort for 3\u20137 days; early motion encouraged thereafter", pain: "Standard pain management", red: "Red flags: fever, wound drainage, numbness, uncontrolled pain" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing or splint for comfort, early gentle motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive wrist range of motion", "Phase 3 (Strengthening, 3\u20136 weeks): progressive grip strengthening", "Phase 4 (Return to activity, 6 weeks): return to full activity"], "Return to driving 3\u20137 days; desk work 3\u20137 days; manual labour 3\u20134 weeks", "Red flags: recurrent mass, new numbness, signs of infection"),
   }),
@@ -29481,10 +29550,10 @@ const OP_PROCS_WRIST = [
     steps: [
       st("Dorsal longitudinal incision made centred over Lister's tubercle"),
       st("Third extensor compartment opened, EPL retracted, and the dorsal capsule incised (ligament-sparing capsulotomy) to expose the carpus"),
-      st("Scaphoid identified and excised piecemeal or en bloc, preserving fragments for use as local bone graft"),
+      st("Scaphoid identified and excised [[piecemeal|en bloc]], preserving fragments for use as local bone graft"),
       st("Lunate, triquetrum, capitate and hamate articular surfaces denuded of remaining cartilage to bleeding subchondral bone at the four-corner junction"),
       st("Carpus reduced into corrected alignment (correcting any DISI deformity), confirmed with fluoroscopy"),
-      st("Local bone graft packed into the prepared fusion surfaces, supplemented with additional autograft or allograft as needed"),
+      st("Local bone graft packed into the prepared fusion surfaces, [[without additional graft|supplemented with additional autograft|supplemented with allograft]]"),
       st("Provisional fixation with K-wires placed across the four bones to maintain the corrected reduction"),
       st("Definitive fixation applied under fluoroscopic guidance"),
       st("Radiolunate joint inspected to confirm preserved cartilage and no impingement from hardware"),
@@ -29515,17 +29584,17 @@ const OP_PROCS_HAND = [
     summary: (v) => (v.zone ? v.zone.toLowerCase() : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("Existing laceration extended proximally and/or distally using Bruner-type zigzag incisions as needed for exposure"),
+      st("Existing laceration extended [[proximally|distally|proximally and distally]] using Bruner-type zigzag incisions for exposure"),
       st("Flexor sheath and pulley system identified; A2 and A4 pulleys preserved and protected as critical for tendon mechanics"),
-      st("Proximal and distal tendon stumps identified and retrieved (a retracted proximal stump retrieved with gentle milking of the forearm, or through a separate proximal incision)"),
+      st("Proximal and distal tendon stumps identified and retrieved (a retracted proximal stump retrieved [[with gentle milking of the forearm|through a separate proximal incision]])"),
       st("Tendon ends debrided minimally to healthy tissue"),
       st("Zone II injury with both FDS and FDP lacerated: FDP repaired first as the primary functional tendon, and FDS repaired preserving its decussation and chiasm where possible to maintain PIP stability", (v) => v.zone === "Zone II" && v.tendons && v.tendons.length === 2),
       st("Core suture repair performed with the recorded technique"),
       st("Epitendinous running suture placed circumferentially to smooth the repair surface and add strength"),
-      st("Pulley venting performed (partial release of A2 or A4) because repair bulk prevented smooth gliding, without compromising overall pulley function", (v) => v.venting === "Performed"),
+      st("Pulley venting performed (partial release of [[A2|A4]]) because repair bulk prevented smooth gliding, without compromising overall pulley function", (v) => v.venting === "Performed"),
       st("Tendon excursion and gliding at the repair tested through passive range of motion, confirming no gapping or triggering at the pulleys"),
     ],
-    closureSteps: ["Flexor sheath left open or loosely approximated per surgeon preference", "Skin closed", "Sterile dressing and dorsal blocking splint applied per the early motion protocol"],
+    closureSteps: ["Flexor sheath [[left open|loosely approximated]]", "Skin closed", "Sterile dressing and dorsal blocking splint applied per the early motion protocol"],
     plan: opPlanLines({ imm: "Dorsal blocking splint per protocol for 6\u20138 weeks; structured hand therapy within 3\u20135 days (early active or passive motion per surgeon and therapist preference)", red: "Red flags: fever, wound drainage, sudden loss of active motion (repair rupture), increasing swelling or pain", follow: "Follow-up in 5\u20137 days to start hand therapy, then regular therapy follow-up" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 weeks): dorsal blocking splint, controlled passive or early active motion per the surgeon and therapy programme (for example modified Duran, Kleinert or early active motion)", "Phase 2 (Early mobilisation, 4\u20136 weeks): progressive active range of motion, discontinue the blocking splint per protocol", "Phase 3 (Strengthening, 6\u201312 weeks): progressive strengthening once tendon healing is sufficiently advanced", "Phase 4 (Return to activity, 3\u20134 months): return to full unrestricted use and heavy gripping"], "Return to driving 2\u20133 weeks; desk work and light typing 2\u20133 weeks; manual labour 3\u20134 months", "Red flags: sudden loss of active flexion (rupture), increasing stiffness beyond the expected timeline (adhesions), signs of infection"),
   }),
@@ -29546,9 +29615,9 @@ const OP_PROCS_HAND = [
     steps: [
       st("Existing laceration extended as needed for adequate exposure of the tendon injury"),
       st("Tendon ends identified and mobilised; joint explored to rule out associated osteochondral injury"),
-      st("Figure-of-8 or modified running suture technique with fine suture, as the thin tendon in zones I\u2013IV makes flexor-type core sutures impractical", (v) => ["Zone I", "Zone II", "Zone III", "Zone IV"].includes(v.zone)),
+      st("[[Figure-of-8|Modified running]] suture technique with fine suture, as the thin tendon in zones I\u2013IV makes flexor-type core sutures impractical", (v) => ["Zone I", "Zone II", "Zone III", "Zone IV"].includes(v.zone)),
       st("Core suture technique (for example modified Kessler) performed with non-absorbable suture, as the tendon over the dorsal hand and wrist is thicker", (v) => ["Zone V", "Zone VI", "Zone VII", "Zone VIII"].includes(v.zone)),
-      st("Sagittal band repaired or reconstructed, restoring central tendon position over the MCP joint", (v) => v.sagittal === "Injured and repaired or reconstructed"),
+      st("Sagittal band [[repaired|reconstructed]], restoring central tendon position over the MCP joint", (v) => v.sagittal === "Injured and repaired or reconstructed"),
       st("Repair site tested through passive range of motion to confirm secure approximation without gapping"),
       st("K-wire placed across the DIP joint in slight extension to protect the repair", (v) => v.kwire === "Placed"),
     ],
@@ -29571,19 +29640,19 @@ const OP_PROCS_HAND = [
     summary: (v) => (v.zone ? v.zone.toLowerCase() : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("Existing laceration extended using a Bruner-type zigzag or mid-lateral incision over the thumb, extended into the thenar region if the proximal stump is retracted"),
+      st("Existing laceration extended using a [[Bruner-type zigzag|mid-lateral]] incision over the thumb, extended into the thenar region if the proximal stump is retracted"),
       st("Both digital nerves of the thumb identified and protected (the radial digital nerve crosses the field superficially)"),
       st("Flexor sheath and pulleys identified; A1 and oblique pulleys preserved as critical to thumb flexion mechanics"),
-      st("Distal stump identified; proximal stump retrieved (tendon retriever or feeding tube passed distal to proximal, gentle milking of the thenar eminence and forearm, or a separate incision at the thenar or carpal level)"),
+      st("Distal stump identified; proximal stump retrieved ([[tendon retriever|feeding tube passed distal to proximal|gentle milking of the thenar eminence and forearm|separate incision at the thenar or carpal level]])"),
       st("Tendon ends debrided minimally to healthy tissue"),
-      st("Tendon reattached to the distal phalanx with a suture anchor or pull-out button technique", (v) => v.zone === "Zone T-I"),
+      st("Tendon reattached to the distal phalanx with [[a suture anchor|a pull-out button technique]]", (v) => v.zone === "Zone T-I"),
       st("Core suture repair with a running epitendinous suture", (v) => v.zone !== "Zone T-I"),
       st("Tension set with the wrist and thumb positioned to match the resting posture of the contralateral thumb, avoiding over-shortening"),
       st("A1 pulley vented (preserving the oblique pulley) because bulk prevented smooth gliding", (v) => v.venting === "Performed"),
       st("Excursion and gliding tested through passive range of motion and wrist tenodesis, confirming no gapping or triggering"),
       st("Median nerve and recurrent motor branch identified and protected", (v) => ["Zone T-III", "Zone T-IV", "Zone T-V"].includes(v.zone)),
     ],
-    closureSteps: ["Sheath left open or loosely approximated per surgeon preference", "Skin closed", "Sterile dressing and dorsal blocking splint applied"],
+    closureSteps: ["Sheath [[left open|loosely approximated]]", "Skin closed", "Sterile dressing and dorsal blocking splint applied"],
     plan: opPlanLines({ imm: "Dorsal blocking splint for 4\u20136 weeks; hand therapy within 3\u20135 days (controlled passive or early active motion per surgeon and therapist protocol)", red: "Red flags: fever, wound drainage, sudden loss of IP flexion (rupture), increasing swelling or pain", follow: "Follow-up in 5\u20137 days to start hand therapy" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 weeks): dorsal blocking splint, controlled passive or early active motion per protocol", "Phase 2 (Early mobilisation, 4\u20136 weeks): progressive active range of motion, wean the splint per protocol", "Phase 3 (Strengthening, 6\u201312 weeks): progressive pinch and grip strengthening once healing is advanced", "Phase 4 (Return to activity, 3\u20134 months): return to full unrestricted use"], "Return to driving 3\u20134 weeks; desk work 2\u20133 weeks; manual labour 3\u20134 months", "Red flags: sudden loss of IP flexion (rupture), progressive stiffness (adhesions), signs of infection"),
   }),
@@ -29604,11 +29673,11 @@ const OP_PROCS_HAND = [
     steps: [
       st("Existing laceration extended as needed for exposure of the tendon injury"),
       st("Dorsal sensory branches of the radial nerve identified and protected"),
-      st("Tendon ends identified; the proximal end commonly retracts and is retrieved (tendon retriever, or proximal extension of the incision)"),
+      st("Tendon ends identified; the proximal end retrieved ([[tendon retriever|proximal extension of the incision]])"),
       st("Ends freshened to healthy tendon"),
-      st("Figure-of-8 or modified running suture technique with fine suture, as the tendon is thin over the thumb", (v) => ["Zone T-I", "Zone T-II", "Zone T-III"].includes(v.zone)),
+      st("[[Figure-of-8|Modified running]] suture technique with fine suture, as the tendon is thin over the thumb", (v) => ["Zone T-I", "Zone T-II", "Zone T-III"].includes(v.zone)),
       st("Core suture technique (for example modified Kessler) with non-absorbable suture, as the tendon is thicker over the metacarpal and wrist", (v) => ["Zone T-IV", "Zone T-V"].includes(v.zone)),
-      st("Retinaculum of the third compartment left open or only partly closed to avoid constricting the repair", (v) => v.zone === "Zone T-V"),
+      st("Retinaculum of the third compartment [[left open|only partly closed]] to avoid constricting the repair", (v) => v.zone === "Zone T-V"),
       st("Repair tested through passive range of motion, confirming secure approximation without gapping"),
       st("K-wire placed across the IP joint in extension to protect the repair", (v) => v.kwire === "Placed"),
     ],
@@ -29631,12 +29700,12 @@ const OP_PROCS_HAND = [
     summary: (v) => (v.reconstruction ? v.reconstruction.toLowerCase() : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("Dorsal longitudinal or curvilinear incision made over the PIP joint"),
+      st("Dorsal [[longitudinal|curvilinear]] incision made over the PIP joint"),
       st("Extensor mechanism exposed; central slip attenuation or discontinuity and the volarly subluxated lateral bands identified and confirmed"),
-      st("Central slip repaired primarily to its insertion at the base of the middle phalanx with a suture anchor or transosseous suture", (v) => v.injury === "Acute central slip injury" || v.reconstruction === "Central slip repair to bone"),
-      st("Chronic deformity reconstructed using local tendon advancement, or the lateral bands mobilised and relocated dorsally to re-establish the central extensor mechanism (for example a modified Matev technique)", (v) => v.injury === "Chronic deformity"),
+      st("Central slip repaired primarily to its insertion at the base of the middle phalanx with [[a suture anchor|a transosseous suture]]", (v) => v.injury === "Acute central slip injury" || v.reconstruction === "Central slip repair to bone"),
+      st("Chronic deformity reconstructed [[using local tendon advancement|with the lateral bands mobilised and relocated dorsally to re-establish the central extensor mechanism (modified Matev technique)]]", (v) => v.injury === "Chronic deformity"),
       st("Lateral bands repositioned dorsal to the PIP joint axis of rotation to restore their extensor function"),
-      st("Triangular ligament (if attenuated) repaired or reefed to maintain the relocated lateral bands in their corrected dorsal position"),
+      st("Triangular ligament [[repaired|reefed]] to maintain the relocated lateral bands in their corrected dorsal position"),
       st("Associated PIP contracture addressed with capsular and checkrein release to allow full passive extension", (v) => v.contracture === "Performed"),
       st("PIP stability and extensor mechanism function tested through range of motion"),
       st("K-wire placed across the PIP joint in extension to protect the repair during early healing", (v) => v.kwire === "Placed in extension"),
@@ -29665,7 +29734,7 @@ const OP_PROCS_HAND = [
       st("Reduction of both the articular fragment and the DIP subluxation confirmed with fluoroscopy in multiple planes"),
       st("DIP stability and fragment fixation confirmed with gentle range of motion testing (if not otherwise pinned in extension)"),
     ],
-    closureSteps: ["K-wires left percutaneous, bent and capped, or standard layered closure if the open technique was used", "Sterile dressing and splint applied for additional protection"],
+    closureSteps: ["[[method:K-wires left percutaneous, bent and capped=Extension block pinning|Standard layered closure=ORIF of the bony fragment]]", "Sterile dressing and splint applied for additional protection"],
     plan: opPlanLines({ imm: "Splint or pin protection for 4\u20136 weeks, keeping the DIP joint in extension throughout", wound: "Wound and pin site care: keep dry, then as instructed", pain: "Standard pain management", red: "Red flags: fever, pin site drainage, numbness, loss of reduction", follow: "Follow-up in 10\u201314 days; serial radiographs; K-wire removal typically at 4\u20136 weeks" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 to 6 weeks): splint or pin immobilisation with the DIP in extension continuously", "Phase 2 (Early mobilisation, 4\u20136 to 8 weeks): pins removed, progressive active DIP flexion introduced gradually, often with continued night extension splinting", "Phase 3 (Strengthening, 8\u201312 weeks): progressive strengthening", "Phase 4 (Return to activity, 3 months): return to full activity"], "Return to driving 1\u20132 weeks; desk work 1 week; manual labour 8\u201310 weeks", "Red flags: recurrent extensor lag, pin site infection, new deformity"),
   }),
@@ -29683,7 +29752,7 @@ const OP_PROCS_HAND = [
     closure: [OP_SKIN_SUTURE],
     prep: ["Supine position, arm on a hand table", "Standard prep and drape"],
     steps: [
-      st("Transverse incision made at the level of the distal palmar crease (or over the MCP joint) overlying the A1 pulley"),
+      st("Transverse incision made [[at the level of the distal palmar crease|over the MCP joint]] overlying the A1 pulley"),
       st("Dissection carried through subcutaneous tissue, protecting the neurovascular bundles on either side (particular care with the radial digital nerve for thumb triggers)"),
       st("A1 pulley identified overlying the flexor tendon sheath"),
       st("A1 pulley incised longitudinally in its entirety under direct vision, preserving the more distal A2 pulley"),
@@ -29706,7 +29775,7 @@ const OP_PROCS_HAND = [
     findings: [opC("digits", "Digit(s)", ["Index", "Middle", "Ring", "Little"]), OP_FIELD_OTHER_FINDINGS],
     technique: [opT("device", "Needle or device", "e.g. 18-gauge needle"), opS("triggering", "Triggering after release", ["Resolved", "Residual"], 2), opS("nerve", "Digital nerve function", ["Intact", "Altered"], 2)],
     closure: [],
-    prep: ["Seated or supine position, hand supported on a flat surface with the finger held in extension", "Standard skin prep"],
+    prep: ["[[Seated|Supine]] position, hand supported on a flat surface with the finger held in extension", "Standard skin prep"],
     steps: [
       st("A1 pulley location identified by palpation at the level of the MCP joint and distal palmar crease, at the point of maximal tenderness or the palpable nodule"),
       st("Local anaesthetic infiltrated at the planned needle entry site and along the course of the A1 pulley"),
@@ -29734,14 +29803,14 @@ const OP_PROCS_HAND = [
     closure: [OP_SKIN_SUTURE, opT("splint", "Splint", "e.g. static extension splint for night use")],
     prep: OP_PREP_HAND,
     steps: [
-      st("Zigzag (Bruner-type) or Y-V incisions planned and made along the affected ray(s), designed to allow adequate exposure with tension-free closure or Z-plasty as needed"),
+      st("[[incision:Zigzag (Bruner-type) incisions=Zigzag (Bruner-type)|Y-V incisions=Y-V]] planned and made along the affected ray(s), designed to allow adequate exposure with tension-free closure or Z-plasty as needed"),
       st("Skin flaps elevated carefully, as the diseased cords are frequently adherent to the overlying dermis, particularly at the digital creases"),
       st("Neurovascular bundles identified and protected throughout, noting that Dupuytren's disease commonly displaces them (centrally, superficially or spirally around the cord); identified before proceeding with cord excision"),
-      st("Diseased palmar and/or digital cords identified and excised (partial or selective fasciectomy), removing the pathologic tissue while preserving normal fascial and neurovascular structures"),
+      st("Diseased [[palmar|digital|palmar and digital]] cords identified and excised ([[partial|selective]] fasciectomy), removing the pathologic tissue while preserving normal fascial and neurovascular structures"),
       st("Joint contracture reassessed after cord excision; checkrein ligament and volar plate released at the PIP joint because a fixed flexion contracture persisted", (v) => v.pipRelease && v.pipRelease !== "Not required"),
       st("Digit passively extended to confirm improved correction and adequate skin coverage for closure"),
     ],
-    closureSteps: ["Skin closed (with Z-plasty, or leaving portions open to heal by secondary intention) as recorded", "Sterile bulky soft dressing applied with the digit in extension"],
+    closureSteps: ["[[skin:Skin closed with Z-plasty=Direct closure with Z-plasty|Skin closed, leaving the palm open to heal by secondary intention=Open palm (secondary intention)|Skin defect covered with a skin graft=Skin graft]]", "Sterile bulky soft dressing applied with the digit in extension"],
     plan: opPlanLines({ imm: "Bulky dressing, transitioning to a static extension splint (typically night use, with daytime use per surgeon and therapist protocol) for several months to maintain correction", wound: "Wound care as instructed; open palm wounds need more involved dressing changes", red: "Red flags: fever, wound drainage, numbness or vascular compromise of the digit, uncontrolled pain", follow: "Follow-up in 10\u201314 days; hand therapy typically within 1\u20132 weeks" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): bulky dressing transitioning to an extension splint, oedema control", "Phase 2 (Early mobilisation, 2\u20136 weeks): progressive active range of motion with continued night extension splinting", "Phase 3 (Strengthening, 6\u201312 weeks): progressive grip strengthening", "Phase 4 (Return to activity, 3 months): return to full activity; night splinting often continued for 3\u20136 months or longer to minimise recurrence"], "Return to driving 1\u20132 weeks; desk work 1\u20132 weeks; manual labour 6\u20138 weeks", "Red flags: vascular compromise of the digit, wound healing complications, progressive loss of correction (recurrence)"),
   }),
@@ -29764,8 +29833,8 @@ const OP_PROCS_HAND = [
       st("Fracture site identified, haematoma evacuated, fragments mobilised", (v) => v.fixation !== "K-wires"),
       st("Fracture reduced anatomically, correcting angulation, rotation (confirmed by fingernail alignment and the tenodesis effect with passive wrist motion) and length, under direct vision and fluoroscopic guidance"),
       st("Provisional fixation with K-wires as needed to maintain reduction", (v) => v.fixation === "Plate and screws"),
-      st("Plate contoured to the dorsal or lateral surface of the metacarpal and secured with screws proximal and distal to the fracture", (v) => v.fixation === "Plate and screws"),
-      st("K-wires or an intramedullary implant passed in antegrade or retrograde fashion across the fracture under fluoroscopic guidance, achieving stable fixation", (v) => v.fixation === "K-wires" || v.fixation === "Intramedullary implant"),
+      st("Plate contoured to the [[dorsal|lateral]] surface of the metacarpal and secured with screws proximal and distal to the fracture", (v) => v.fixation === "Plate and screws"),
+      st("[[K-wires|An intramedullary implant]] passed in [[antegrade|retrograde]] fashion across the fracture under fluoroscopic guidance, achieving stable fixation", (v) => v.fixation === "K-wires" || v.fixation === "Intramedullary implant"),
       st("Reduction and hardware position confirmed with fluoroscopy in multiple planes"),
       st("Rotational alignment reconfirmed with full active and passive finger flexion, ensuring no digit crossover (scissoring)"),
     ],
@@ -29788,12 +29857,12 @@ const OP_PROCS_HAND = [
     summary: (v) => (v.fixation ? v.fixation.toLowerCase() : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("Dorsal (mid-lateral, or dorsal midline with extensor tendon splitting) approach performed over the affected phalanx", (v) => v.approach !== "Percutaneous"),
+      st("[[approach:Dorsal midline approach with extensor tendon splitting=Dorsal midline (tendon splitting)|Mid-lateral approach=Mid-lateral|Percutaneous approach=Percutaneous]] performed over the affected phalanx", (v) => v.approach !== "Percutaneous"),
       st("Fracture site identified, haematoma evacuated, fragments mobilised", (v) => v.approach !== "Percutaneous"),
       st("Fracture reduced anatomically, correcting angulation and rotation (fingernail alignment and passive tenodesis with wrist motion), under direct vision and fluoroscopic guidance"),
       st("Provisional fixation with K-wires as needed", (v) => v.fixation === "Plate and screws"),
-      st("Low-profile mini-fragment plate contoured and applied to the lateral or dorsal surface, secured with screws proximal and distal to the fracture", (v) => v.fixation === "Plate and screws"),
-      st("K-wires passed in crossed or intramedullary fashion under fluoroscopic guidance", (v) => v.fixation === "K-wires"),
+      st("Low-profile mini-fragment plate contoured and applied to the [[lateral|dorsal]] surface, secured with screws proximal and distal to the fracture", (v) => v.fixation === "Plate and screws"),
+      st("K-wires passed in [[crossed|intramedullary]] fashion under fluoroscopic guidance", (v) => v.fixation === "K-wires"),
       st("Reduction and hardware position confirmed with fluoroscopy in multiple planes"),
       st("Adjacent joint (PIP and DIP) motion tested intra-operatively to confirm no tendon tethering or hardware impingement"),
       st("Rotational alignment reconfirmed with active and passive finger flexion"),
@@ -29822,7 +29891,7 @@ const OP_PROCS_HAND = [
       st("Nerve ends trimmed minimally under magnification to healthy fascicular tissue with a sharp blade, confirming a clean cross-sectional surface"),
       st("Nerve ends approximated without tension; gap assessed to confirm the feasibility of direct repair against the need for a graft or conduit"),
       st("Epineural repair performed under magnification, placing sutures to achieve a tension-free, rotationally aligned coaptation and matching the fascicular pattern or vessel landmarks between the stumps where visible"),
-      st("Nerve conduit or graft interposed and secured with fine suture at both coaptation sites because a segmental gap precluded tension-free repair", (v) => v.repair === "Conduit" || v.repair === "Nerve graft"),
+      st("Nerve [[conduit|graft]] interposed and secured with fine suture at both coaptation sites because a segmental gap precluded tension-free repair", (v) => v.repair === "Conduit" || v.repair === "Nerve graft"),
       st("Repair site inspected to confirm no kinking or tension through a full range of digital motion"),
     ],
     closureSteps: ["Skin closed", "Sterile dressing and splint applied to protect the repair from tension (typically with the adjacent joint(s) in slight flexion)"],
@@ -29874,9 +29943,9 @@ const OP_PROCS_HAND = [
     prep: OP_PREP_HAND,
     steps: [
       st("Dorsal approach performed over the affected joint"),
-      st("Joint capsule incised; collateral ligaments released or tagged as needed for exposure and later repair"),
+      st("Joint capsule incised; collateral ligaments [[released|tagged]] for exposure and later repair"),
       st("Diseased articular surfaces of both sides of the joint resected and prepared per the implant system requirements"),
-      st("Medullary canals of both sides prepared with sequential reaming or broaching to the appropriate size for the trial implant"),
+      st("Medullary canals of both sides prepared with sequential [[reaming|broaching]] to the appropriate size for the trial implant"),
       st("Trial implant placed, joint reduced, and range of motion and stability assessed, including collateral ligament tension and tracking"),
       st("Final implant (size determined by trialling) placed on both sides of the joint"),
       st("Collateral ligaments and joint capsule repaired to provide stability and appropriate soft-tissue tensioning"),
@@ -29910,7 +29979,7 @@ const OP_PROCS_HAND = [
       st("Wound copiously irrigated"),
       st("Remaining necrotic or non-viable tissue debrided as indicated"),
     ],
-    closureSteps: ["Volar flap advanced over the bone end and secured, ensuring a tension-free, well-padded closure", "Sterile dressing, soft dressing or splint applied"],
+    closureSteps: ["Volar flap advanced over the bone end and secured, ensuring a tension-free, well-padded closure", "Sterile [[soft dressing|splint]] applied"],
     plan: opPlanLines({ imm: "Soft dressing or splint; elevation to control swelling", pain: "Standard multimodal pain management; counsel about phantom sensation and pain, which is common after digit amputation", red: "Red flags: fever, wound drainage or dehiscence, uncontrolled pain, signs of stump infection" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): soft dressing or splint, elevation, oedema control", "Phase 2 (Early mobilisation, 2\u20134 weeks): desensitisation programme for the stump, progressive use of the hand", "Phase 3 (Strengthening, 4\u20138 weeks): progressive grip and hand strengthening, adaptation to altered hand mechanics", "Phase 4 (Return to activity, 8\u201312 weeks): return to full activity with adaptation to the digit loss"], "Return to driving 1\u20132 weeks; desk work 1\u20132 weeks; manual labour 6\u20138 weeks", "Red flags: symptomatic neuroma (focal hypersensitivity or pain at the stump), wound healing complications, persistent significant phantom pain warranting further evaluation"),
   }),
@@ -29961,20 +30030,20 @@ const OP_PROCS_NERVE = [
     technique: [opS("level", "Decompression", ["Lacertus fibrosus release", "Lacertus release with pronator teres and FDS arch release", "Anterior interosseous nerve decompression"], 1), opN("incision", "Incision length", "cm"), opS("neurolysis", "Internal neurolysis", ["Performed", "Not performed"], 2)],
     closure: [OP_SKIN_SUTURE],
     summary: (v) => (v.level ? v.level.toLowerCase() : null),
-    prep: ["Supine position, arm on a hand table in supination, tourniquet applied (or WALANT)", "Standard prep and drape"],
+    prep: ["Supine position, arm on a hand table in supination, [[op__tourniquet:tourniquet applied=Used|wide-awake (WALANT) technique, no tourniquet=Not used]]", "Standard prep and drape"],
     steps: [
       st("Incision made over the anterior elbow and proximal forearm, crossing the flexion crease obliquely"),
       st("Superficial veins and the lateral antebrachial cutaneous nerve identified and protected"),
       st("Lacertus fibrosus identified and divided along its length over the median nerve and brachial artery"),
       st("Median nerve identified proximally, medial to the brachial artery, and followed distally into the pronator teres"),
       st("Fibrous edge of the superficial head and fibrous bands of the deep head of pronator teres released; proximal edge of the FDS arch divided", (v) => v.level && v.level !== "Lacertus fibrosus release"),
-      st("Crossing vessels, accessory muscle (for example an accessory head of FPL) and fibrous bands identified; vessels ligated or divided and bands released"),
+      st("Crossing vessels, accessory muscle (for example an accessory head of FPL) and fibrous bands identified; vessels [[ligated|divided]] and bands released"),
       st("Anterior interosseous nerve identified arising from the posterolateral median nerve and followed distally; all sites of constriction released", (v) => v.level === "Anterior interosseous nerve decompression"),
       st("Internal neurolysis performed under magnification because a constriction or hourglass deformity was found", (v) => v.neurolysis === "Performed"),
       st("Nerve inspected for constriction, swelling or mass; free gliding confirmed through full elbow and forearm range of motion"),
       st("Haemostasis confirmed"),
     ],
-    closureSteps: ["Layered subcutaneous and skin closure", "Sterile dressing, soft dressing or brief splint applied"],
+    closureSteps: ["Layered subcutaneous and skin closure", "Sterile [[soft dressing|brief splint]] applied"],
     plan: opPlanLines({ imm: "Soft dressing or brief splint for up to 1 week; early gentle motion encouraged", red: "Red flags: fever, wound drainage, expanding haematoma (brachial artery), worsening numbness or weakness", follow: "Follow-up in 10\u201314 days; for anterior interosseous nerve syndrome, clinical and electrodiagnostic review at 3 and 6 months and a decision on tendon transfer if there is no recovery by 6\u201312 months" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing or brief splint, early gentle motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive active range of motion, scar care", "Phase 3 (Strengthening, 3\u20138 weeks): progressive strengthening as nerve recovery allows", "Phase 4 (Return to activity, 6\u201312 weeks): return to full activity; recovery after AIN decompression may take 6\u201312 months"], "Return to driving 1\u20132 weeks; desk work 1 week; manual labour 4\u20138 weeks", "Red flags: worsening numbness or weakness, no motor recovery by the expected milestones, signs of infection"),
   }),
@@ -29993,7 +30062,7 @@ const OP_PROCS_NERVE = [
     summary: (v) => (v.technique ? v.technique.toLowerCase() : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("Curvilinear or zigzag incision made on the ulnar side of the distal forearm and palm, crossing the wrist crease obliquely and running radial to the pisiform and flexor carpi ulnaris", (v) => v.technique !== "Endoscopic"),
+      st("[[Curvilinear|Zigzag]] incision made on the ulnar side of the distal forearm and palm, crossing the wrist crease obliquely and running radial to the pisiform and flexor carpi ulnaris", (v) => v.technique !== "Endoscopic"),
       st("Subcutaneous dissection carried down, protecting cutaneous nerve branches", (v) => v.technique !== "Endoscopic"),
       st("Roof of the canal (volar carpal ligament and palmaris brevis) divided under direct vision", (v) => v.technique !== "Endoscopic"),
       st("Small incision made at the wrist crease; endoscope introduced into the canal and the roof divided under visualisation", (v) => v.technique === "Endoscopic"),
@@ -30003,7 +30072,7 @@ const OP_PROCS_NERVE = [
       st("Concomitant carpal tunnel release performed", (v) => v.ctr === "Performed"),
       st("Tourniquet released and perfusion of the hand confirmed, particularly through the ulnar artery; haemostasis confirmed"),
     ],
-    closureSteps: ["Skin closed", "Sterile bulky soft dressing (or volar wrist splint for comfort) applied"],
+    closureSteps: ["Skin closed", "Sterile [[bulky soft dressing|bulky dressing and volar wrist splint for comfort]] applied"],
     plan: opPlanLines({ imm: "Soft dressing; early finger motion encouraged", red: "Red flags: fever, wound drainage, vascular compromise of the hand, worsening numbness or weakness" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20131 week): soft dressing or splint for comfort, early finger motion", "Phase 2 (Early mobilisation, 1\u20133 weeks): progressive wrist range of motion, scar care", "Phase 3 (Strengthening, 3\u20136 weeks): progressive grip and intrinsic strengthening", "Phase 4 (Return to activity, 6\u201312 weeks): return to full activity; recovery may continue for 6\u201312 months"], "Return to driving 3\u20137 days; desk work 3\u20137 days; manual labour 4\u20138 weeks", "Red flags: worsening numbness or weakness, vascular compromise, signs of infection"),
   }),
@@ -30024,7 +30093,7 @@ const OP_PROCS_NERVE = [
     steps: [
       st("Incision made over the lateral elbow and proximal forearm and the working interval developed"),
       st("Lateral antebrachial cutaneous nerve and the superficial radial nerve identified and protected"),
-      st("Radial recurrent vessels (the leash of Henry) identified and ligated or coagulated"),
+      st("Radial recurrent vessels (the leash of Henry) identified and [[ligated|coagulated]]"),
       st("Radial nerve identified proximally between brachialis and brachioradialis and followed distally to its division into the superficial radial nerve and posterior interosseous nerve"),
       st("Potential sites of compression inspected and released in turn: fibrous bands anterior to the radial head and capsule, the radial recurrent vessels, the tendinous medial edge of ECRB, the arcade of Frohse, and the distal edge of supinator"),
       st("Supinator opened in line with the nerve along its course to decompress the posterior interosseous nerve fully"),
@@ -30048,7 +30117,7 @@ const OP_PROCS_NERVE = [
     findings: [opS("nerve", "Nerve", ["Compressed by fascia", "Neuroma in continuity", "Normal"], 3), OP_FIELD_OTHER_FINDINGS],
     technique: [opN("incision", "Incision length", "cm"), opN("distance", "Distance of the emergence proximal to the radial styloid", "cm"), opS("management", "Nerve management", ["External neurolysis", "Neuroma excised and stump relocated into muscle"], 1)],
     closure: [OP_SKIN_SUTURE],
-    prep: ["Supine position, arm on a hand table in neutral rotation, tourniquet applied (or WALANT)", "Standard prep and drape"],
+    prep: ["Supine position, arm on a hand table in neutral rotation, [[op__tourniquet:tourniquet applied=Used|wide-awake (WALANT) technique, no tourniquet=Not used]]", "Standard prep and drape"],
     steps: [
       st("Longitudinal incision made over the distal radial forearm at the interval between brachioradialis and ECRL"),
       st("Subcutaneous dissection carried down, protecting the lateral antebrachial cutaneous nerve branches"),
@@ -30077,11 +30146,11 @@ const OP_PROCS_NERVE = [
     prep: ["Standard prep and drape; landmarks marked"],
     steps: [
       st("Diagnostic arthroscopy of the glenohumeral joint via the posterior portal; labrum assessed, in particular for a posterosuperior tear associated with a paralabral cyst"),
-      st("Cyst decompressed from within the joint through the labral tear by debridement or aspiration", (v) => v.procedures && v.procedures.includes("Spinoglenoid cyst decompression")),
+      st("Cyst decompressed from within the joint through the labral tear by [[debridement|aspiration]]", (v) => v.procedures && v.procedures.includes("Spinoglenoid cyst decompression")),
       st("Labral tear repaired with suture anchors", (v) => v.procedures && v.procedures.includes("Labral repair")),
       st("Scope directed to the supraspinatus fossa and working portals established; supraspinatus muscle mobilised to expose the suprascapular notch", (v) => v.procedures && v.procedures.includes("Suprascapular notch release (transverse scapular ligament division)")),
       st("Suprascapular artery and vein identified (they pass over the transverse scapular ligament) and protected; the nerve lies beneath the ligament", (v) => v.procedures && v.procedures.includes("Suprascapular notch release (transverse scapular ligament division)")),
-      st("Transverse scapular ligament divided with arthroscopic scissors or a hook knife, protecting the nerve beneath it, until the nerve is seen to be free", (v) => v.procedures && v.procedures.includes("Suprascapular notch release (transverse scapular ligament division)")),
+      st("Transverse scapular ligament divided with [[arthroscopic scissors|a hook knife]], protecting the nerve beneath it, until the nerve is seen to be free", (v) => v.procedures && v.procedures.includes("Suprascapular notch release (transverse scapular ligament division)")),
       st("Decompression confirmed arthroscopically; haemostasis confirmed"),
     ],
     closureSteps: ["Portals closed with simple sutures", "Sterile dressing applied; sling for comfort"],
@@ -30101,15 +30170,15 @@ const OP_PROCS_NERVE = [
     technique: [opS("approach", "Approach", ["Supraclavicular", "Transaxillary"], 2), opC("procedures", "Procedures performed", ["Anterior scalenectomy", "Middle scalenectomy", "First rib resection", "Cervical rib or band excision", "Neurolysis of the plexus"]), opS("pleura", "Pleura", ["Intact", "Breached"], 2), opS("drain", "Chest drain", ["Placed", "Not placed"], 2)],
     closure: [opT("drainDetail", "Wound drain", "e.g. suction drain, removal plan"), OP_FIELD_SKIN_CLOSURE],
     summary: (v) => (v.approach ? v.approach.toLowerCase() : null),
-    prep: ["Supine with the neck extended and the head turned away and a bolster between the scapulae (supraclavicular), or lateral decubitus with the arm suspended (transaxillary)", "Arm and neck prepped and draped; vascular back-up and chest drain available"],
+    prep: ["[[approach:Supine with the neck extended, the head turned away and a bolster between the scapulae (supraclavicular approach)=Supraclavicular|Lateral decubitus with the arm suspended (transaxillary approach)=Transaxillary]]", "Arm and neck prepped and draped; vascular back-up and chest drain available"],
     steps: [
       st("Transverse incision made above the clavicle; platysma divided", (v) => v.approach !== "Transaxillary"),
-      st("Supraclavicular fat pad mobilised and the omohyoid divided or retracted", (v) => v.approach !== "Transaxillary"),
+      st("Supraclavicular fat pad mobilised and the omohyoid [[divided|retracted]]", (v) => v.approach !== "Transaxillary"),
       st("Phrenic nerve identified on the anterior scalene and protected throughout; long thoracic nerve identified and protected behind the middle scalene"),
       st("Anterior scalene divided at its insertion on the first rib and resected; subclavian artery and the brachial plexus (C8, T1 and the lower trunk) identified", (v) => !v.procedures || v.procedures.includes("Anterior scalenectomy")),
       st("Cervical rib, fibrous bands and abnormal muscle identified and excised", (v) => v.procedures && v.procedures.includes("Cervical rib or band excision")),
       st("Middle scalene resected", (v) => v.procedures && v.procedures.includes("Middle scalenectomy")),
-      st("First rib freed by subperiosteal dissection with the plexus, subclavian vessels and pleura protected; rib divided and removed with rib shears or a rongeur including the posterior portion, and sharp edges smoothed", (v) => v.procedures && v.procedures.includes("First rib resection")),
+      st("First rib freed by subperiosteal dissection with the plexus, subclavian vessels and pleura protected; rib divided and removed with [[rib shears|a rongeur]] including the posterior portion, and sharp edges smoothed", (v) => v.procedures && v.procedures.includes("First rib resection")),
       st("Neurolysis of the plexus performed as indicated", (v) => v.procedures && v.procedures.includes("Neurolysis of the plexus")),
       st("Pleura checked for violation (water test) and a chest drain placed if breached; haemostasis confirmed"),
     ],
@@ -30136,7 +30205,7 @@ const OP_PROCS_NERVE = [
       st("Brachioradialis released from its insertion and freed from its fascial attachments to gain excursion; superficial radial nerve protected", (v) => v.palsy === "AIN palsy"),
       st("Flexor pollicis longus identified in the distal volar forearm; brachioradialis passed to the recipient tendon and woven to flexor pollicis longus with a Pulvertaft weave", (v) => v.palsy === "AIN palsy"),
       st("Extensor carpi radialis longus released at the base of the second metacarpal, withdrawn proximally, passed around the radial border of the forearm to the volar forearm and sutured to the flexor digitorum profundus tendons of the index and middle fingers", (v) => v.palsy === "AIN palsy"),
-      st("Flexor carpi radialis harvested through a volar distal forearm incision, passed around the radial border (or through the interosseous membrane) to the dorsal forearm and woven to the extensor digitorum communis tendons with a Pulvertaft weave", (v) => v.palsy === "PIN palsy"),
+      st("Flexor carpi radialis harvested through a volar distal forearm incision, passed [[around the radial border|through the interosseous membrane]] to the dorsal forearm and woven to the extensor digitorum communis tendons with a Pulvertaft weave", (v) => v.palsy === "PIN palsy"),
       st("Palmaris longus harvested and woven to extensor pollicis longus, which was transposed out of the third compartment", (v) => v.palsy === "PIN palsy" && v.eplTransposition === "Performed"),
       st("Palmaris longus harvested and woven to extensor pollicis longus", (v) => v.palsy === "PIN palsy" && v.eplTransposition !== "Performed"),
       st("Tension set using the tenodesis effect: fingers and thumb resting in an appropriate cascade, with full passive range of motion preserved"),
@@ -30177,8 +30246,8 @@ OP_FAMILIES.push(
   { id: "hand-joint-ligament", region: "hand", name: "Hand joint and ligament" },
   { id: "hand-infection-fingertip", region: "hand", name: "Fingertip injury and hand infection" },
 );
-const OP_PREP_SHOULDER = ["Beach chair or lateral decubitus position with bony prominences padded", "Standard prep and drape with the arm free or in a holder"];
-const OP_PREP_ELBOW = ["Supine with the arm on a hand table or lateral decubitus with the arm over a support, tourniquet applied", "Standard prep and drape"];
+const OP_PREP_SHOULDER = ["[[Beach chair|Lateral decubitus]] position with bony prominences padded", "Standard prep and drape with the arm [[free|in a holder]]"];
+const OP_PREP_ELBOW = ["[[Supine with the arm on a hand table|Lateral decubitus with the arm over a support]], tourniquet applied", "Standard prep and drape"];
 const OP_PORTALS = ["Portals closed with nylon sutures", "Sterile dressings applied"];
 const OP_RED_GENERAL = "Red flags: fever, wound drainage, increasing pain, calf swelling, numbness";
 
@@ -30301,7 +30370,7 @@ const OP_PROCS_MORE_1 = [
     positioning: ["Supine", "Beach chair"],
     findings: [opG("romBefore", "Passive range before manipulation", ["Forward flexion", "Abduction", "External rotation at the side", "Internal rotation"], "\u00b0"), opG("romAfter", "Passive range after manipulation", ["Forward flexion", "Abduction", "External rotation at the side", "Internal rotation"], "\u00b0"), OP_FIELD_OTHER_FINDINGS],
     technique: [opS("injection", "Intra-articular injection", ["Local anaesthetic and corticosteroid given", "Not given"], 1)],
-    closure: [], prep: ["Supine or beach chair position under general anaesthesia, with or without an interscalene block", "Patient fully relaxed before manipulation"],
+    closure: [], prep: ["[[Supine|Beach chair]] position under general anaesthesia, [[with an interscalene block|without a regional block]]", "Patient fully relaxed before manipulation"],
     steps: [
       st("Passive range of motion recorded under anaesthesia before manipulation"),
       st("Scapula stabilised and the arm gently manipulated in forward flexion with a short lever arm until the capsule released"),
@@ -30310,7 +30379,7 @@ const OP_PROCS_MORE_1 = [
       st("Passive range of motion recorded after manipulation"),
       st("Local anaesthetic and corticosteroid injected into the glenohumeral joint", (v) => v.injection === "Local anaesthetic and corticosteroid given"),
     ],
-    closureSteps: ["Arm placed in a sling for comfort only", "Physiotherapy arranged for the same or the next day"],
+    closureSteps: ["Arm placed in a sling for comfort only", "Physiotherapy arranged for [[the same day|the next day]]"],
     plan: opPlanLines({ imm: "Sling for comfort only for 24 hours: no immobilisation", extra: ["Start physiotherapy the same or the next day and exercise little and often"], pain: "Regular analgesia for 1\u20132 weeks to allow exercises", wound: null, red: "Red flags: severe unrelenting pain, new weakness or deformity, numbness", follow: "Follow-up in 1\u20132 weeks to review motion" }),
     rehab: opRehab(["Phase 1 (Immediate motion, 0\u20131 week): frequent range of motion exercises from the day of manipulation", "Phase 2 (Maintain the gain, 1\u20136 weeks): daily stretching, supervised physiotherapy", "Phase 3 (Strengthening, 6\u201312 weeks): cuff and scapular strengthening", "Phase 4 (Return to activity, 3 months): return to full activity"], "Return to driving and desk work as comfortable, within days; manual work 6\u201312 weeks", "Red flags: severe unrelenting pain, new weakness or deformity, loss of the motion gained"),
   }),
@@ -30415,13 +30484,13 @@ const OP_PROCS_MORE_1 = [
       st("Triceps reflected from the olecranon in continuity with the forearm fascia to expose the distal humerus", (v) => v.approach === "Triceps-reflecting"),
       st("Distal humerus exposed on both sides of the triceps without detaching it", (v) => v.approach === "Triceps-on (paratricipital)"),
       st("Fracture haematoma and interposed tissue cleared and the articular fragments reduced and provisionally pinned"),
-      st("Articular surface fixed with lag screws or a transverse screw, restoring the trochlea"),
+      st("Articular surface fixed with [[lag screws|a transverse screw]], restoring the trochlea"),
       st("Parallel medial and lateral locking plates applied and the articular block fixed to the columns", (v) => v.plates !== "Orthogonal"),
       st("Orthogonal posterolateral and medial plates applied and the articular block fixed to the columns", (v) => v.plates === "Orthogonal"),
       st("Fixation confirmed on imaging and the elbow taken through a range of motion"),
-      st("Olecranon osteotomy fixed with a tension band construct or a plate", (v) => v.approach === "Olecranon osteotomy" || !v.approach),
+      st("Olecranon osteotomy fixed with [[a tension band construct|a plate]]", (v) => v.approach === "Olecranon osteotomy" || !v.approach),
     ],
-    closureSteps: ["Ulnar nerve checked and left free or transposed as decided", "Layered closure over a drain if used and a sterile dressing and posterior splint applied"],
+    closureSteps: ["Ulnar nerve checked and [[ulnar:left in place=Identified and protected, left in place|transposed anteriorly=Transposed anteriorly]]", "Layered closure over a drain if used and a sterile dressing and posterior splint applied"],
     plan: opPlanLines({ imm: "Posterior long-arm splint for 1\u20132 weeks, then protected early motion", restr: "No lifting or weight-bearing through the arm until union, typically 10\u201312 weeks", red: "Red flags: fever, wound drainage, numbness in the ring and small fingers, loss of motion, increasing pain", follow: "Follow-up in 10\u201314 days; serial radiographs to confirm healing and hardware position" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): splint, hand and shoulder motion", "Phase 2 (Early mobilisation, 2\u20136 weeks): active and active-assisted elbow motion", "Phase 3 (Strengthening, 6\u201312 weeks): once radiographic healing is seen, progressive strengthening", "Phase 4 (Return to activity, 3\u20134 months): return to full activity"], "Return to driving 6\u20138 weeks; desk work 2\u20134 weeks; manual labour 4\u20136 months", "Red flags: fever, wound drainage, ulnar nerve symptoms, loss of fixation"),
   }),
@@ -30439,7 +30508,7 @@ const OP_PROCS_MORE_1 = [
     technique: [opS("technique", "Technique", ["Open", "Endoscopic"], 2)],
     closure: [OP_SKIN_SUTURE], prep: OP_PREP_ELBOW,
     steps: [
-      st("Longitudinal or curved incision made over the bursa, away from the tip of the olecranon", (v) => v.technique !== "Endoscopic"),
+      st("[[Longitudinal|Curved]] incision made over the bursa, away from the tip of the olecranon", (v) => v.technique !== "Endoscopic"),
       st("Bursa dissected from the overlying skin and from the triceps and olecranon, and excised in full", (v) => v.technique !== "Endoscopic"),
       st("Two small portals made over the bursa and the cavity distended with fluid", (v) => v.technique === "Endoscopic"),
       st("Bursa resected with the shaver under direct vision, protecting the skin", (v) => v.technique === "Endoscopic"),
@@ -30465,7 +30534,7 @@ const OP_PROCS_MORE_1 = [
     closure: [OP_SKIN_SUTURE], prep: OP_PREP_ELBOW,
     steps: [
       st("Posterior midline incision made and the triceps split in the midline to expose the joint"),
-      st("Ulnar nerve identified and decompressed or transposed as decided", (v) => v.nerve && v.nerve !== "Not exposed"),
+      st("[[nerve:Ulnar nerve not exposed=Not exposed|Ulnar nerve identified and decompressed=Decompressed|Ulnar nerve identified and transposed=Transposed]]", (v) => v.nerve && v.nerve !== "Not exposed"),
       st("Olecranon tip osteophytes excised and the posterior olecranon fossa cleared"),
       st("Olecranon fossa fenestrated with a trephine, opening the joint to the anterior compartment"),
       st("Anterior capsule and osteophytes of the coronoid and radial fossa excised through the fenestration"),
@@ -30491,14 +30560,14 @@ const OP_PROCS_MORE_1 = [
     closure: [OP_SKIN_SUTURE], prep: OP_PREP_ELBOW,
     steps: [
       st("Medial incision made centred over the medial epicondyle, with the medial antebrachial cutaneous nerve identified and protected"),
-      st("Ulnar nerve identified and protected, and decompressed or transposed if indicated", (v) => v.nerve && v.nerve !== "Not exposed"),
+      st("[[nerve:Ulnar nerve not exposed=Not exposed|Ulnar nerve identified, protected and decompressed=Decompressed|Ulnar nerve identified, protected and transposed=Transposed]]", (v) => v.nerve && v.nerve !== "Not exposed"),
       st("Flexor-pronator mass split in line with its fibres to expose the ulnar collateral ligament"),
       st("Ligament inspected, with the site and quality of the tear confirmed"),
       st("Anchor placed at the humeral origin and the ligament repaired to bone"),
       st("Second anchor placed at the sublime tubercle and the internal brace tape tensioned with the elbow in about 30 degrees of flexion"),
       st("Stability confirmed with valgus stress and the elbow taken through a range of motion"),
     ],
-    closureSteps: ["Flexor-pronator split closed and layered skin closure", "Sterile dressing applied and a hinged brace or posterior splint fitted"],
+    closureSteps: ["Flexor-pronator split closed and layered skin closure", "Sterile dressing applied and a [[hinged brace|posterior splint]] fitted"],
     plan: opPlanLines({ imm: "Hinged elbow brace for 6 weeks with early protected motion", restr: "No valgus stress, throwing or resisted activity for 12 weeks", red: "Red flags: fever, wound drainage, numbness in the ring and small fingers, instability", follow: "Follow-up in 10\u201314 days" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): brace, early protected range of motion", "Phase 2 (Early mobilisation, 2\u20136 weeks): progressive motion, wean the brace", "Phase 3 (Strengthening, 6\u201312 weeks): progressive strengthening and neuromuscular control", "Phase 4 (Return to activity, 4\u20136 months): interval throwing programme"], "Return to driving 2\u20134 weeks; desk work 1\u20132 weeks; throwing 4\u20136 months; competition 6\u20139 months", "Red flags: fever, wound drainage, ulnar nerve symptoms, recurrent instability"),
   }),
@@ -30521,10 +30590,10 @@ const OP_PROCS_MORE_1 = [
       st("Capsule opened and the trapezium exposed"),
       st("Trapezium excised, in pieces if needed, and the space inspected for residual fragments"),
       st("Slip of flexor carpi radialis harvested and passed through a drill hole in the metacarpal base to reconstruct the ligament, and rolled as an interposition", (v) => /LRTI/.test(v.technique || "")),
-      st("Abductor pollicis longus or flexor carpi radialis slip passed through the metacarpal base and secured to suspend the thumb", (v) => v.technique === "With suspensionplasty"),
+      st("[[Abductor pollicis longus|Flexor carpi radialis]] slip passed through the metacarpal base and secured to suspend the thumb", (v) => v.technique === "With suspensionplasty"),
       st("Thumb metacarpal suspended from the index metacarpal with a suture button and tape and the construct tensioned", (v) => v.technique === "Suture suspensionplasty"),
       st("Trapezial space left empty and the thumb held out of the collapse position", (v) => v.technique === "Trapeziectomy alone" || !v.technique),
-      st("Metacarpophalangeal hyperextension corrected by a pin or volar capsulodesis if present", (v) => v.mcp === "Hyperextension"),
+      st("Metacarpophalangeal hyperextension corrected by [[a pin|volar capsulodesis]]", (v) => v.mcp === "Hyperextension"),
       st("Thumb stability and position checked, and the capsule repaired"),
     ],
     closureSteps: ["Skin closed and a sterile dressing applied", "Thumb spica splint applied"],
@@ -30575,10 +30644,10 @@ const OP_PROCS_MORE_1 = [
       st("TFCC central tear debrided and the ulnar head dome exposed", (v) => v.technique !== "Open"),
       st("Dorsoulnar incision made, protecting the dorsal sensory branch of the ulnar nerve, and the distal radioulnar joint exposed", (v) => v.technique === "Open"),
       st("Distal ulnar dome resected with a burr to the planned depth, with forearm rotation to expose the whole dome"),
-      st("Resection checked with the image intensifier or direct view and the distal radioulnar joint inspected for stability"),
+      st("Resection checked with [[the image intensifier|direct view]] and the distal radioulnar joint inspected for stability"),
       st("Joint irrigated and debris removed"),
     ],
-    closureSteps: ["Portals or incision closed", "Sterile dressing applied and a soft splint fitted for comfort"],
+    closureSteps: ["[[Portals|Incision]] closed", "Sterile dressing applied and a soft splint fitted for comfort"],
     plan: opPlanLines({ imm: "Splint for comfort for 1\u20132 weeks; early motion encouraged", red: "Red flags: fever, wound drainage, numbness, ulnar-sided instability", follow: "Follow-up in 10\u201314 days" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): splint for comfort, early motion", "Phase 2 (Early mobilisation, 2\u20136 weeks): wrist and forearm motion", "Phase 3 (Strengthening, 6\u201312 weeks): progressive strengthening", "Phase 4 (Return to activity, 3 months): return to full activity"], "Return to driving 2 weeks; desk work 1 week; manual labour 6\u201312 weeks", "Red flags: fever, wound drainage, instability of the distal radioulnar joint"),
   }),
@@ -30596,7 +30665,7 @@ const OP_PROCS_MORE_1 = [
     technique: [opS("tendons", "Extensor tendons", ["Protected, insertions intact", "Insertion partly released and repaired"], 1)],
     closure: [OP_SKIN_SUTURE], prep: OP_PREP_HAND,
     steps: [
-      st("Transverse or longitudinal incision made over the dorsal prominence at the base of the second and third metacarpals"),
+      st("[[Transverse|Longitudinal]] incision made over the dorsal prominence at the base of the second and third metacarpals"),
       st("Dissection through the subcutaneous tissue, protecting the dorsal sensory nerve branches"),
       st("Overlying ganglion, if present, excised"),
       st("Boss exposed and the extensor carpi radialis tendon insertions identified and protected"),
@@ -30654,7 +30723,7 @@ const OP_PROCS_MORE_1 = [
       st("Cannulated drill used over the wire and the headless compression screw inserted to bury the threads"),
       st("Fracture reduction, screw position and length confirmed on imaging, with a check that the screw does not protrude"),
     ],
-    closureSteps: ["Skin closed with a suture or adhesive strips", "Dressing applied and a splint fitted"],
+    closureSteps: ["Skin closed with [[a suture|adhesive strips]]", "Dressing applied and a splint fitted"],
     plan: opPlanLines({ imm: "Thumb spica or wrist splint for 1\u20132 weeks; protected use thereafter", restr: "No heavy lifting or contact activity until union confirmed, typically 8\u201312 weeks", red: "Red flags: fever, wound drainage, numbness, increasing pain", follow: "Follow-up in 10\u201314 days; serial radiographs and CT to confirm union" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): splint, finger motion", "Phase 2 (Early mobilisation, 2\u20136 weeks): wrist motion in a removable splint", "Phase 3 (Strengthening, 6\u201312 weeks): progressive strengthening once union is seen", "Phase 4 (Return to activity, 3\u20134 months): return to full activity and contact sport once solid union is confirmed"], "Return to driving 2\u20134 weeks; desk work 1\u20132 weeks; manual labour 3\u20134 months", "Red flags: fever, wound drainage, persistent pain, nonunion"),
   }),
@@ -30732,7 +30801,7 @@ const OP_PROCS_MORE_1 = [
       st("Nail bed repaired with fine absorbable sutures, matching the edges accurately"),
       st("Tuft or distal phalanx fracture reduced and stabilised if displaced", (v) => v.fracture === "Displaced fracture"),
       st("Nail replaced beneath the eponychium to act as a stent", (v) => v.nail === "Replaced as a stent"),
-      st("Foil or non-adherent dressing placed beneath the eponychium as a stent", (v) => v.nail === "Replaced with foil"),
+      st("[[Foil|Non-adherent dressing]] placed beneath the eponychium as a stent", (v) => v.nail === "Replaced with foil"),
       st("Nail fold sutured loosely to hold the stent in place"),
     ],
     closureSteps: ["Tourniquet released and perfusion of the fingertip checked", "Non-adherent dressing applied with a protective splint"],
@@ -30759,7 +30828,7 @@ const OP_PROCS_MORE_1 = [
       st("Fibrous septa divided with fine scissors to open all loculi"),
       st("Cavity irrigated thoroughly and debrided"),
       st("Distal phalanx inspected for exposed bone", (v) => v.bone === "Osteomyelitis suspected"),
-      st("Wound left open and a wick or loose dressing applied for drainage"),
+      st("Wound left open and [[a wick|a loose dressing]] applied for drainage"),
     ],
     closureSteps: ["Tourniquet released and perfusion checked", "Loose dressing applied with the hand elevated"],
     plan: opPlanLines({ imm: "Elevate the hand and keep the digit dressed", extra: ["Antibiotics as per culture and local guidance"], wound: "Wound care: change the dressing daily, soak as instructed", red: "Red flags: spreading redness, fever, increasing pain, loss of finger movement", follow: "Follow-up in 2\u20133 days for wound review" }),
@@ -30782,7 +30851,7 @@ const OP_PROCS_MORE_1 = [
       st("Blade passed along the nail fold to release the abscess, taking care to avoid the nail matrix"),
       st("Nail fold elevated from the nail plate and the pus drained, with culture sent"),
       st("Portion of the nail plate removed where pus extended beneath it", (v) => v.nail === "Partly removed" || v.nail === "Removed"),
-      st("Cavity irrigated and a small wick or non-adherent dressing placed for drainage"),
+      st("Cavity irrigated and [[a small wick|a non-adherent dressing]] placed for drainage"),
     ],
     closureSteps: ["Loose dressing applied"],
     plan: opPlanLines({ imm: "Keep the digit dressed and elevate", extra: ["Warm soaks and antibiotics as per culture and local guidance"], wound: "Wound care: change the dressing daily", red: "Red flags: spreading redness, fever, pulp swelling, recurrence", follow: "Follow-up in 3\u20135 days for wound review" }),
@@ -30807,7 +30876,7 @@ const OP_PROCS_MORE_1 = [
       st("Cavity explored with a blunt instrument to open loculi and remove necrotic tissue"),
       st("Joint, flexor sheath and bone inspected for involvement"),
       st("Wound irrigated thoroughly"),
-      st("Wound left open with a wick or drain for continued drainage", (v) => v.drain === "Wick or drain placed"),
+      st("Wound left open with a [[wick|drain]] for continued drainage", (v) => v.drain === "Wick or drain placed"),
     ],
     closureSteps: ["Loose dressing applied with the hand elevated"],
     plan: opPlanLines({ imm: "Elevate the hand and splint in a position of function", extra: ["Antibiotics as per culture and local guidance"], wound: "Wound care: change the dressing daily", red: "Red flags: spreading redness, fever, increasing pain, loss of finger movement", follow: "Follow-up in 2\u20133 days for wound review" }),
@@ -30832,9 +30901,9 @@ const OP_PROCS_MORE_1 = [
       st("Additional wire placed from the dorsoulnar side across the fracture", (v) => v.wireSite === "Radial styloid and dorsoulnar"),
       st("Intrafocal wires placed through the fracture and levered to hold the reduction, then driven into the proximal cortex", (v) => v.wireSite === "Intrafocal (Kapandji)"),
       st("Reduction and wire position confirmed in several views and the distal radioulnar joint checked"),
-      st("Wires cut and bent beneath the skin or left outside as decided, and protected with a pin dressing"),
+      st("Wires [[cut and bent beneath the skin|left outside the skin and protected with a pin dressing]]"),
     ],
-    closureSteps: ["Pin sites dressed", "Cast or splint applied in a neutral wrist position"],
+    closureSteps: ["Pin sites dressed", "[[Cast|Splint]] applied in a neutral wrist position"],
     plan: opPlanLines({ imm: "Below-elbow cast or splint for about 6 weeks with the wires in place", restr: "No lifting or weight-bearing until the wires are removed and union is seen", wound: "Pin site care: keep the dressing dry and clean", red: "Red flags: pin site drainage, fever, numbness, increasing pain, loss of reduction", follow: "Follow-up in 10\u201314 days; serial radiographs to confirm maintained reduction; wire removal at about 6 weeks" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20136 weeks): cast, finger, elbow and shoulder motion", "Phase 2 (Early mobilisation, 6\u20138 weeks): wire removal, wrist range of motion", "Phase 3 (Strengthening, 8\u201312 weeks): progressive strengthening", "Phase 4 (Return to activity, 3\u20134 months): return to full activity"], "Return to driving 6\u20138 weeks; desk work 1\u20132 weeks; manual labour 3\u20134 months", "Red flags: pin site infection, loss of reduction, complex regional pain, median nerve symptoms"),
   }),
@@ -30853,13 +30922,13 @@ const OP_PROCS_MORE_1 = [
     closure: [OP_SKIN_SUTURE], prep: OP_PREP_HAND,
     steps: [
       st("Fracture reduced by traction, pronation and pressure over the metacarpal base, with the reduction confirmed on imaging", (v) => v.fixation !== "Open reduction and internal fixation"),
-      st("Metacarpal pinned to the trapezium or to the second metacarpal with K-wires, and a wire placed across the reduced fragment", (v) => v.fixation !== "Open reduction and internal fixation"),
+      st("Metacarpal pinned to [[the trapezium|the second metacarpal]] with K-wires, and a wire placed across the reduced fragment", (v) => v.fixation !== "Open reduction and internal fixation"),
       st("Curved incision made over the thumb carpometacarpal joint, protecting the superficial radial nerve branches and the radial artery", (v) => v.fixation === "Open reduction and internal fixation"),
       st("Capsule opened, the fracture exposed and the articular fragments reduced under direct vision", (v) => v.fixation === "Open reduction and internal fixation"),
-      st("Fragments fixed with lag screws, K-wires or a mini-plate to restore the joint surface", (v) => v.fixation === "Open reduction and internal fixation"),
+      st("Fragments fixed with [[lag screws|K-wires|a mini-plate]] to restore the joint surface", (v) => v.fixation === "Open reduction and internal fixation"),
       st("Joint congruity, alignment and implant position confirmed on imaging"),
     ],
-    closureSteps: ["Skin closed or wires dressed", "Thumb spica cast or splint applied"],
+    closureSteps: ["[[Skin closed|Wires dressed]]", "Thumb spica [[cast|splint]] applied"],
     plan: opPlanLines({ imm: "Thumb spica cast or splint for 4\u20136 weeks", restr: "No pinch or forceful use until union, typically 8\u201312 weeks", wound: "Wound and pin site care: keep the dressing dry and clean", red: "Red flags: fever, pin site drainage, numbness, loss of reduction", follow: "Follow-up in 10\u201314 days; serial radiographs; wire removal at about 4\u20136 weeks" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 weeks): thumb spica, finger motion", "Phase 2 (Early mobilisation, 4\u20136 weeks): wire removal, protected thumb motion", "Phase 3 (Strengthening, 6\u201312 weeks): progressive pinch strengthening", "Phase 4 (Return to activity, 3 months): return to full activity"], "Return to driving 6 weeks; desk work 1\u20132 weeks; manual labour 3 months", "Red flags: pin site infection, loss of reduction, carpometacarpal subluxation, early arthritis"),
   }),
@@ -30877,7 +30946,7 @@ const OP_PROCS_MORE_1 = [
     technique: [opN("angle", "Fusion angle", "\u00b0"), opS("fixation", "Fixation", ["Headless compression screw", "Tension band wire", "K-wires"], 3)],
     closure: [OP_SKIN_SUTURE], prep: OP_PREP_HAND,
     steps: [
-      st("Dorsal incision made over the joint, with the extensor mechanism split or elevated"),
+      st("Dorsal incision made over the joint, with the extensor mechanism [[split|elevated]]"),
       st("Collateral ligaments released and the joint hyperflexed to expose the articular surfaces"),
       st("Articular cartilage and subchondral bone removed, with flat cuts made at the planned angle"),
       st("Bone ends opposed and held at the planned fusion angle"),
@@ -30909,8 +30978,8 @@ const OP_PROCS_MORE_1 = [
       st("Dissection carried down, with the ulnar nerve and its motor branch identified and protected"),
       st("Hook exposed by retracting the flexor tendons of the little finger radially"),
       st("Hook fragment dissected free and excised at its base with an osteotome"),
-      st("Base of the excision smoothed with a rongeur or burr to leave no sharp edges"),
-      st("Flexor tendons inspected for fraying or rupture, with debridement or repair as needed", (v) => v.flexors && v.flexors !== "Intact"),
+      st("Base of the excision smoothed with a [[rongeur|burr]] to leave no sharp edges"),
+      st("Flexor tendons inspected for fraying or rupture, [[intact|with debridement|with repair]]", (v) => v.flexors && v.flexors !== "Intact"),
     ],
     closureSteps: ["Skin closed in a layer", "Sterile dressing applied and a soft splint fitted for comfort"],
     plan: opPlanLines({ imm: "Soft splint for comfort for 1\u20132 weeks; early motion encouraged", restr: "No heavy gripping or contact use for 4\u20136 weeks", red: "Red flags: fever, wound drainage, numbness in the ring and small fingers, weakness of grip", follow: "Follow-up in 10\u201314 days for wound check and suture removal" }),
@@ -30937,7 +31006,7 @@ const OP_PROCS_MORE_2 = [
     tech: [opS("procedure", "Procedure", ["Component exchange", "Conversion to reverse arthroplasty", "Full revision of both components"], 1), opS("humerus", "Humeral stem", ["Retained", "Revised, cemented", "Revised, uncemented"], 1), opS("cultures", "Deep cultures", ["Taken", "Not taken"], 2)],
     steps: ["Previous deltopectoral incision used and the deltopectoral interval developed through scar", "Soft tissues released and the axillary nerve identified and protected",
       ["At least five deep tissue samples taken for culture and histology before antibiotics", (v) => v.cultures !== "Not taken"],
-      "Existing components assessed for loosening, wear and position", "Humeral head or stem removed, using a cortical window or osteotomes for a well-fixed stem",
+      "Existing components assessed for loosening, wear and position", "[[Humeral head removed|Humeral stem removed]], using [[a cortical window|osteotomes]] for a well-fixed stem",
       "Glenoid component removed and the glenoid vault assessed", ["Glenoid bone deficiency reconstructed with bone graft", (v) => v.bone === "Deficient, needs graft"],
       ["Humeral and glenoid components exchanged, retaining well-fixed parts where possible", (v) => v.procedure === "Component exchange"],
       ["Reverse arthroplasty implanted with a baseplate and glenosphere and a reverse humeral component", (v) => v.procedure === "Conversion to reverse arthroplasty"],
@@ -31056,7 +31125,7 @@ const OP_PROCS_MORE_2 = [
     tech: [opS("fixation", "Fixation", ["Distal locking plate", "Locking plate with coracoclavicular augmentation", "Hook plate"], 1)],
     steps: ["Incision made over the distal clavicle and the fracture exposed", "Fracture reduced and the coracoclavicular relationship restored",
       ["Locking plate applied to the distal fragment and fixed with screws", (v) => v.fixation !== "Hook plate"],
-      ["Suture button or tape passed around the coracoid and through the clavicle to augment the plate", (v) => v.fixation === "Locking plate with coracoclavicular augmentation"],
+      ["[[Suture button|Tape]] passed around the coracoid and through the clavicle to augment the plate", (v) => v.fixation === "Locking plate with coracoclavicular augmentation"],
       ["Hook plate applied with the hook placed under the acromion and the plate fixed to the clavicle", (v) => v.fixation === "Hook plate"],
       "Reduction and implant position confirmed on imaging", "Deltotrapezial fascia repaired and the wound closed"],
     imm: "Sling for 4–6 weeks", restr: "No lifting or overhead activity until union, typically 12 weeks", red: "Red flags: fever, wound drainage, loss of reduction, impingement pain with a hook plate", follow: "Follow-up in 10–14 days; serial radiographs; hook plate removal after union",
@@ -31093,7 +31162,7 @@ const OP_PROCS_MORE_2 = [
     find: [opS("direction", "Dislocation", ["Posterior", "Anterior"], 2), opS("mediastinum", "Mediastinal structures on CT", ["Not compressed", "Compressed"], 2)],
     tech: [opS("reduction", "Reduction", ["Achieved and stable", "Achieved but unstable", "Not achieved"], 3)],
     steps: ["Patient anaesthetised and positioned supine with a bolster between the shoulder blades", "Arm abducted and extended with traction to disimpact the clavicle", "Towel clip applied around the medial clavicle and lifted anteriorly while traction was applied", "Reduction confirmed by palpation and imaging", "Stability tested through a range of motion"],
-    close: ["Arm placed in a sling or figure-of-eight bandage", "Neurovascular status and breathing checked"],
+    close: ["Arm placed in a [[sling|figure-of-eight bandage]]", "Neurovascular status and breathing checked"],
     imm: "Sling for 4–6 weeks", restr: "No lifting or pushing for 6–12 weeks", wound: null, red: "Red flags: difficulty breathing or swallowing, neck swelling, arm numbness or colour change, recurrent deformity", follow: "Follow-up in 1 week with imaging",
     phases: [["Protection", "0–6 weeks", "sling, elbow and hand motion"], ["Early mobilisation", "6–12 weeks", "active-assisted then active motion"], ["Strengthening", "3–4 months", "progressive strengthening"], ["Return to activity", "4–6 months", "return to sport and heavy lifting"]],
     ret: "Return to driving 6 weeks; desk work 1–2 weeks; manual labour and contact sport 4–6 months", rf: "Red flags: breathing or swallowing problems, vascular signs, recurrent dislocation",
@@ -31145,7 +31214,7 @@ const OP_PROCS_MORE_2 = [
     pos: ["Supine with a bolster between the scapulae"],
     find: [opS("collection", "Collection", ["Joint only", "Extends to the chest wall", "Bone involved"], 3)],
     tech: [opS("debridement", "Debridement", ["Joint washout and synovectomy", "With bone debridement"], 2)],
-    steps: ["Incision made over the sternoclavicular joint", "Joint opened and pus drained, with samples sent for culture and histology", "Synovitis and necrotic tissue debrided", "Joint and wound irrigated with pulse lavage", "Wound left open or closed over a drain as decided"],
+    steps: ["Incision made over the sternoclavicular joint", "Joint opened and pus drained, with samples sent for culture and histology", "Synovitis and necrotic tissue debrided", "Joint and wound irrigated with pulse lavage", "Wound [[left open|closed over a drain]]"],
     imm: "Sling for comfort", extra: ["Culture-directed antibiotics under the infection team"], red: "Red flags: fever, spreading infection, breathing difficulty, wound drainage", follow: "Follow-up in 2–3 days for wound and blood results",
     phases: [["Infection control", "0–2 weeks", "antibiotics, dressings, sling for comfort"], ["Early mobilisation", "2–6 weeks", "active motion as comfortable"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "3 months", "return to full activity"]],
     ret: "Return to desk work 1–2 weeks; manual labour 6–12 weeks, once infection is resolved", rf: "Red flags: persistent infection, osteomyelitis, mediastinal extension",
@@ -31163,7 +31232,7 @@ const OP_PROCS_MORE_2 = [
     find: [OP_SINGLE_DIGIT, opS("site", "Tumour", ["Subungual", "Pulp", "Lateral, near the phalanx"], 3), opS("capsule", "Capsule", ["Intact, excised in one piece", "Fragmented"], 2)],
     tech: [opS("approach", "Approach", ["Transungual (nail bed)", "Lateral subperiosteal", "Pulp or soft tissue"], 1)],
     steps: ["Digital block given and the tourniquet applied", ["Nail plate removed and the nail bed incised longitudinally over the lesion", (v) => v.approach === "Transungual (nail bed)" || !v.approach], ["Lateral midaxial incision made and the lesion approached subperiosteally, protecting the neurovascular bundle", (v) => v.approach === "Lateral subperiosteal"], ["Incision made directly over the pulp lesion", (v) => v.approach === "Pulp or soft tissue"],
-      "Tumour identified as a blue-red nodule and excised completely with its capsule", "Bone bed inspected for erosion and curetted if involved", ["Nail bed repaired with fine absorbable sutures and the nail or foil replaced as a stent", (v) => v.approach === "Transungual (nail bed)" || !v.approach], "Specimen sent for histology"],
+      "Tumour identified as a blue-red nodule and excised completely with its capsule", "Bone bed inspected for erosion and curetted if involved", ["Nail bed repaired with fine absorbable sutures and [[the nail|foil]] replaced as a stent", (v) => v.approach === "Transungual (nail bed)" || !v.approach], "Specimen sent for histology"],
     imm: "Protective digit dressing for 1–2 weeks", red: "Red flags: fever, wound drainage, recurrent pain, nail deformity", follow: "Follow-up in 10–14 days; review histology",
     phases: [["Protection", "0–2 weeks", "dressing, keep dry, finger motion"], ["Early mobilisation", "2–4 weeks", "gentle use, scar care"], ["Recovery", "4–8 weeks", "desensitisation and progressive use"], ["Return to activity", "3 months", "full activity as nail regrowth proceeds"]],
     ret: "Return to driving 1–2 weeks; desk work 1 week; manual labour 3–4 weeks", rf: "Red flags: recurrent pain or cold sensitivity, nail deformity, infection",
@@ -31195,7 +31264,7 @@ const OP_PROCS_MORE_2 = [
     pos: ["Supine with the hand on a table"],
     find: [OP_SINGLE_DIGIT, opS("bone", "Bone", ["Proximal phalanx", "Middle phalanx", "Metacarpal", "Distal phalanx"], 2), opS("cortex", "Cortex", ["Thinned", "Intact"], 2)],
     tech: [opS("filling", "Cavity filled with", ["Autograft", "Allograft", "Bone substitute"], 3)],
-    steps: ["Incision made over the lesion with the extensor mechanism or tendons protected", "Cortical window made over the lesion", "Cavity curetted completely, with a burr or adjuncts used as decided and samples sent for histology", "Cavity irrigated", ["Cavity packed with autograft or allograft", (v) => v.filling !== "Bone substitute"], ["Cavity filled with bone substitute", (v) => v.filling === "Bone substitute"], "Window and cortical integrity checked on imaging"],
+    steps: ["Incision made over the lesion with the [[extensor mechanism|tendons]] protected", "Cortical window made over the lesion", "Cavity curetted completely, [[with a burr|with adjuncts|without adjuncts]], and samples sent for histology", "Cavity irrigated", ["Cavity [[filling:packed with autograft=Autograft|packed with allograft=Allograft|filled with bone substitute=Bone substitute]]", (v) => v.filling !== "Bone substitute"], ["Cavity filled with bone substitute", (v) => v.filling === "Bone substitute"], "Window and cortical integrity checked on imaging"],
     imm: "Splint for 3–4 weeks", restr: "No forceful grip or impact until the graft consolidates, typically 6–12 weeks", red: "Red flags: fever, wound drainage, increasing pain, fracture", follow: "Follow-up in 10–14 days; radiographs; review histology",
     phases: [["Protection", "0–3 weeks", "splint, motion of the uninvolved joints"], ["Early mobilisation", "3–6 weeks", "active motion"], ["Strengthening", "6–12 weeks", "progressive grip as the graft consolidates"], ["Return to activity", "3 months", "return to full activity"]],
     ret: "Return to driving 3–4 weeks; desk work 1–2 weeks; manual labour 3 months", rf: "Red flags: pathological fracture, recurrence, infection",
@@ -31227,7 +31296,7 @@ const OP_PROCS_MORE_2 = [
     pos: ["Supine with the hand on a table"],
     find: [OP_SINGLE_DIGIT, opS("bone", "Lesion", ["Phalanx", "Metacarpal", "Carpus"], 3)],
     tech: [opS("method", "Method", ["Open", "Needle"], 2)],
-    steps: ["Incision or needle track planned along the line of a possible later excision", "Lesion approached and a representative sample taken", "Sample sent for histology and culture as indicated", "Haemostasis confirmed"],
+    steps: ["[[Incision|Needle track]] planned along the line of a possible later excision", "Lesion approached and a representative sample taken", "Sample sent for histology and culture as indicated", "Haemostasis confirmed"],
     imm: "Soft dressing for comfort", red: "Red flags: fever, wound drainage, increasing pain, fracture", follow: "Follow-up in 10–14 days for the histology result",
     phases: [["Protection", "0–1 week", "soft dressing, keep dry"], ["Early mobilisation", "1–2 weeks", "gentle motion"], ["Recovery", "2–6 weeks", "progressive use"], ["Return to activity", "6 weeks", "return to full activity, pending the histology"]],
     ret: "Return to driving and desk work within days; manual labour 2–4 weeks", rf: "Red flags: infection, fracture through the biopsy site",
@@ -31259,7 +31328,7 @@ const OP_PROCS_MORE_2 = [
     pos: ["Supine with the hand on a table"],
     find: [OP_DIGIT_FIELD, opS("bed", "Wound bed", ["Vascularised soft tissue", "Bone partly exposed"], 2)],
     tech: [opS("graft", "Graft", ["Full-thickness", "Split-thickness"], 2), opT("donor", "Donor site", "e.g. hypothenar or forearm")],
-    steps: ["Wound debrided and the bed prepared", "Graft harvested from the donor site and defatted if full thickness", "Graft sutured to the defect margins with fine sutures", "Graft held in place with a tie-over dressing or a gentle compressive dressing", "Donor site dressed"],
+    steps: ["Wound debrided and the bed prepared", "Graft harvested from the donor site and defatted if full thickness", "Graft sutured to the defect margins with fine sutures", "Graft held in place with a [[tie-over|gentle compressive]] dressing", "Donor site dressed"],
     imm: "Dressing and splint for 5–7 days, protecting the graft", red: "Red flags: graft loss, fever, drainage, severe pain", follow: "Follow-up in 5–7 days for the first dressing change",
     phases: [["Protection", "0–1 week", "dressing and splint, graft protection"], ["Early mobilisation", "1–3 weeks", "gentle motion, scar massage once healed"], ["Recovery", "3–8 weeks", "desensitisation and progressive use"], ["Return to activity", "3 months", "full activity"]],
     ret: "Return to driving 1–2 weeks; desk work 1 week; manual labour 4–6 weeks", rf: "Red flags: graft failure, infection, hypersensitivity",
@@ -31275,7 +31344,7 @@ const OP_PROCS_MORE_2 = [
     pos: ["Supine with the hand on a table"],
     find: [OP_SINGLE_DIGIT, opS("nerve", "Nerve", ["Radial digital", "Ulnar digital", "Common digital", "Other"], 2), opS("neuroma", "Neuroma", ["End neuroma", "In continuity"], 2)],
     tech: [opS("management", "Nerve end", ["Buried in muscle", "Buried in bone", "Reconstructed with a graft or conduit"], 3)],
-    steps: ["Incision made over the neuroma and the nerve identified proximal to it", "Neuroma dissected free and resected back to healthy fascicles", ["Nerve end buried in adjacent muscle and fixed with a fine suture", (v) => v.management === "Buried in muscle" || !v.management], ["Nerve end buried in a drill hole in the proximal bone", (v) => v.management === "Buried in bone"], ["Gap bridged with a nerve graft or conduit", (v) => v.management === "Reconstructed with a graft or conduit"], "Haemostasis confirmed and the wound closed without tension"],
+    steps: ["Incision made over the neuroma and the nerve identified proximal to it", "Neuroma dissected free and resected back to healthy fascicles", ["Nerve end buried in adjacent muscle and fixed with a fine suture", (v) => v.management === "Buried in muscle" || !v.management], ["Nerve end buried in a drill hole in the proximal bone", (v) => v.management === "Buried in bone"], ["Gap bridged with a nerve [[graft|conduit]]", (v) => v.management === "Reconstructed with a graft or conduit"], "Haemostasis confirmed and the wound closed without tension"],
     imm: "Soft dressing and splint for comfort for 1–2 weeks", red: "Red flags: fever, wound drainage, severe or increasing pain, numbness", follow: "Follow-up in 10–14 days for wound check and suture removal",
     phases: [["Protection", "0–2 weeks", "dressing, splint for comfort, early motion"], ["Early mobilisation", "2–6 weeks", "desensitisation and gentle use"], ["Strengthening", "6–12 weeks", "progressive use"], ["Return to activity", "3–6 months", "full activity as pain settles"]],
     ret: "Return to driving 2 weeks; desk work 1–2 weeks; manual labour 6–12 weeks", rf: "Red flags: recurrent neuroma pain, infection, complex regional pain",
@@ -31299,7 +31368,7 @@ const OP_PROCS_MORE_3 = [
     pit: ["Decompress the lunate through a small cortical window without damaging the articular surface", "Keep to the dorsal approach and protect the extensor tendons"],
     find: [opS("stage", "Lichtman stage", ["I", "II", "IIIA"], 3), opN("variance", "Ulnar variance", "mm")],
     tech: [opS("graft", "Cavity", ["Left open", "Grafted"], 2)],
-    steps: ["Dorsal incision made over the lunate and the extensor tendons retracted", "Wrist capsule opened and the lunate exposed", "Cortical window made in the lunate under imaging", "Lunate decompressed with a curette or drill, avoiding the articular surface", ["Cavity packed with cancellous graft", (v) => v.graft === "Grafted"], "Capsule closed and the wound closed in layers"],
+    steps: ["Dorsal incision made over the lunate and the extensor tendons retracted", "Wrist capsule opened and the lunate exposed", "Cortical window made in the lunate under imaging", "Lunate decompressed with a [[curette|drill]], avoiding the articular surface", ["Cavity packed with cancellous graft", (v) => v.graft === "Grafted"], "Capsule closed and the wound closed in layers"],
     imm: "Below-elbow splint for 4–6 weeks", restr: "No heavy loading of the wrist for 12 weeks", red: "Red flags: fever, wound drainage, increasing pain, loss of motion", follow: "Follow-up in 10–14 days; MRI or radiographs at 3–6 months",
     phases: [["Protection", "0–4 weeks", "splint, finger motion"], ["Early mobilisation", "4–6 weeks", "wrist range of motion"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "3–6 months", "return to full activity as symptoms allow"]],
     ret: "Return to driving 4–6 weeks; desk work 2 weeks; manual labour 3–6 months", rf: "Red flags: progressive lunate collapse, persistent pain, infection",
@@ -31331,7 +31400,7 @@ const OP_PROCS_MORE_3 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("stage", "Lichtman stage", ["II", "IIIA"], 2)],
     tech: [opS("graft", "Vascularised graft", ["Distal radius pedicled graft", "Vascular bundle implantation"], 2)],
-    steps: ["Dorsal approach made and the extensor retinaculum opened", "Lunate exposed and its viability assessed", "Necrotic bone debrided and the cavity prepared", "Vascularised graft or vascular bundle prepared on its pedicle", "Graft or bundle inserted into the lunate and fixed, with the pedicle kept free of tension", "Wrist immobilised with wires or a temporary fixator", "Wound closed in layers"],
+    steps: ["Dorsal approach made and the extensor retinaculum opened", "Lunate exposed and its viability assessed", "Necrotic bone debrided and the cavity prepared", "[[graft:Vascularised graft=Distal radius pedicled graft|Vascular bundle=Vascular bundle implantation]] prepared on its pedicle", "[[graft:Graft=Distal radius pedicled graft|Bundle=Vascular bundle implantation]] inserted into the lunate and fixed, with the pedicle kept free of tension", "Wrist immobilised with [[wires|a temporary fixator]]", "Wound closed in layers"],
     imm: "Below-elbow cast or fixator for 6–8 weeks", restr: "No loading of the wrist for 3 months", red: "Red flags: fever, wound drainage, pin site problems, increasing pain", follow: "Follow-up in 10–14 days; MRI at 3–6 months",
     phases: [["Protection", "0–6 weeks", "cast or fixator, finger motion"], ["Early mobilisation", "6–12 weeks", "wrist motion once the wires or fixator are removed"], ["Strengthening", "3–6 months", "progressive strengthening"], ["Return to activity", "6–12 months", "return to full activity, as revascularisation proceeds"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 6–12 months", rf: "Red flags: persistent pain, lunate collapse, infection",
@@ -31379,7 +31448,7 @@ const OP_PROCS_MORE_3 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("subsheath", "Subsheath", ["Intact", "Torn", "Absent"], 3), opS("tendon", "Tendon", ["Normal", "Tendinopathy", "Partial tear"], 3), opS("groove", "Ulnar groove", ["Normal", "Shallow"], 2)],
     tech: [opS("procedure", "Procedure", ["Tendon debridement", "Subsheath repair", "Subsheath reconstruction", "Subsheath reconstruction with groove deepening"], 1)],
-    steps: ["Incision made over the sixth dorsal compartment, protecting the dorsal sensory branch of the ulnar nerve", "ECU sheath opened and the tendon and subsheath inspected", ["Tendinopathic tendon debrided and any partial tear repaired", (v) => v.procedure === "Tendon debridement"], ["Subsheath repaired to the ulnar groove edge", (v) => v.procedure === "Subsheath repair"], ["Subsheath reconstructed with a retinacular flap or slip", (v) => v.procedure === "Subsheath reconstruction" || v.procedure === "Subsheath reconstruction with groove deepening"], ["Ulnar groove deepened with a burr", (v) => v.procedure === "Subsheath reconstruction with groove deepening"], "Tendon stability checked through full forearm rotation", "Wound closed in layers"],
+    steps: ["Incision made over the sixth dorsal compartment, protecting the dorsal sensory branch of the ulnar nerve", "ECU sheath opened and the tendon and subsheath inspected", ["Tendinopathic tendon debrided and any partial tear repaired", (v) => v.procedure === "Tendon debridement"], ["Subsheath repaired to the ulnar groove edge", (v) => v.procedure === "Subsheath repair"], ["Subsheath reconstructed with a retinacular [[flap|slip]]", (v) => v.procedure === "Subsheath reconstruction" || v.procedure === "Subsheath reconstruction with groove deepening"], ["Ulnar groove deepened with a burr", (v) => v.procedure === "Subsheath reconstruction with groove deepening"], "Tendon stability checked through full forearm rotation", "Wound closed in layers"],
     imm: "Above-elbow splint for 2 weeks then a below-elbow splint for 2–4 weeks", restr: "No resisted rotation or loaded wrist extension for 8–12 weeks", red: "Red flags: fever, wound drainage, recurrent subluxation, ulnar-sided numbness", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–4 weeks", "splint, finger motion"], ["Early mobilisation", "4–6 weeks", "wrist and forearm motion"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "3 months", "return to sport and heavy work"]],
     ret: "Return to driving 4–6 weeks; desk work 2 weeks; manual labour and racquet sport 3 months", rf: "Red flags: recurrent subluxation, persistent ulnar-sided pain",
@@ -31395,7 +31464,7 @@ const OP_PROCS_MORE_3 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("tear", "Ligament", ["Acute tear", "Chronic tear", "Attenuated"], 3), opS("cartilage", "Cartilage", ["Preserved", "Chondromalacia"], 2)],
     tech: [opS("procedure", "Procedure", ["Repair", "Reconstruction with tendon graft"], 2), opS("pinning", "Temporary pinning", ["Used", "Not used"], 2)],
-    steps: ["Wrist arthroscopy performed or the joint exposed through a dorsal approach", "Lunotriquetral interval inspected and the instability confirmed", ["Ligament repaired to bone with suture anchors", (v) => v.procedure !== "Reconstruction with tendon graft"], ["Tendon graft passed through tunnels in the lunate and triquetrum to reconstruct the ligament", (v) => v.procedure === "Reconstruction with tendon graft"], ["Lunotriquetral joint held reduced with K-wires", (v) => v.pinning !== "Not used"], "Reduction checked on imaging", "Wound closed in layers"],
+    steps: ["[[Wrist arthroscopy performed|Joint exposed through a dorsal approach]]", "Lunotriquetral interval inspected and the instability confirmed", ["Ligament repaired to bone with suture anchors", (v) => v.procedure !== "Reconstruction with tendon graft"], ["Tendon graft passed through tunnels in the lunate and triquetrum to reconstruct the ligament", (v) => v.procedure === "Reconstruction with tendon graft"], ["Lunotriquetral joint held reduced with K-wires", (v) => v.pinning !== "Not used"], "Reduction checked on imaging", "Wound closed in layers"],
     imm: "Cast for 6–8 weeks with pins in place if used", restr: "No loading of the wrist for 12 weeks", red: "Red flags: fever, wound or pin site drainage, increasing pain", follow: "Follow-up in 10–14 days; wire removal at about 8 weeks",
     phases: [["Protection", "0–8 weeks", "cast, finger motion"], ["Early mobilisation", "8–12 weeks", "pin removal, wrist and forearm motion"], ["Strengthening", "3–6 months", "progressive strengthening"], ["Return to activity", "6 months", "return to full activity and sport"]],
     ret: "Return to driving 8 weeks; desk work 2–4 weeks; manual labour 5–6 months", rf: "Red flags: recurrent instability, persistent ulnar-sided pain, infection",
@@ -31443,7 +31512,7 @@ const OP_PROCS_MORE_3 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("cartilage", "Joint", ["Arthritic", "Unstable"], 2)],
     tech: [opS("implant", "Implant", ["Ulnar head replacement", "Total distal radioulnar joint arthroplasty"], 2)],
-    steps: ["Dorsoulnar incision made, protecting the dorsal sensory branch of the ulnar nerve", "Joint exposed and the diseased ulnar head resected", "Sigmoid notch and ulnar canal prepared for the implant", "Trial components placed and the stability and rotation checked", "Final components implanted", "Soft tissue stabilisers repaired or reconstructed", "Wound closed in layers"],
+    steps: ["Dorsoulnar incision made, protecting the dorsal sensory branch of the ulnar nerve", "Joint exposed and the diseased ulnar head resected", "Sigmoid notch and ulnar canal prepared for the implant", "Trial components placed and the stability and rotation checked", "Final components implanted", "Soft tissue stabilisers [[repaired|reconstructed]]", "Wound closed in layers"],
     imm: "Above-elbow splint for 2 weeks then a below-elbow splint for 2–4 weeks", restr: "No loaded or forceful rotation for 12 weeks", red: "Red flags: fever, wound drainage, instability, loosening symptoms", follow: "Follow-up in 10–14 days; radiographs at 6 weeks, 3 months and 1 year",
     phases: [["Protection", "0–4 weeks", "splint, finger motion"], ["Early mobilisation", "4–8 weeks", "forearm rotation and wrist motion"], ["Strengthening", "8–12 weeks", "progressive strengthening"], ["Return to activity", "3–4 months", "return to light activity, avoiding heavy loading"]],
     ret: "Return to driving 6 weeks; desk work 2–4 weeks; light manual work 3–4 months; heavy loading avoided", rf: "Red flags: loosening, instability, infection",
@@ -31459,7 +31528,7 @@ const OP_PROCS_MORE_3 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("tear", "Tear", ["Peripheral (Palmer 1B)", "Foveal", "Both"], 3), opS("druj", "Distal radioulnar joint", ["Stable", "Unstable"], 2)],
     tech: [opS("fixation", "Repair", ["Suture anchor", "Transosseous suture"], 2)],
-    steps: ["Dorsoulnar incision made with the dorsal sensory branch of the ulnar nerve protected", "Fifth and sixth compartments retracted and the capsule opened to expose the TFCC", "Tear identified and the edges debrided", ["TFCC repaired to the ulnar fovea or capsule with a suture anchor", (v) => v.fixation !== "Transosseous suture"], ["TFCC repaired through transosseous sutures tied over the ulnar cortex", (v) => v.fixation === "Transosseous suture"], "Distal radioulnar joint stability checked through forearm rotation", "Wound closed in layers"],
+    steps: ["Dorsoulnar incision made with the dorsal sensory branch of the ulnar nerve protected", "Fifth and sixth compartments retracted and the capsule opened to expose the TFCC", "Tear identified and the edges debrided", ["TFCC repaired to the [[ulnar fovea|capsule]] with a suture anchor", (v) => v.fixation !== "Transosseous suture"], ["TFCC repaired through transosseous sutures tied over the ulnar cortex", (v) => v.fixation === "Transosseous suture"], "Distal radioulnar joint stability checked through forearm rotation", "Wound closed in layers"],
     imm: "Above-elbow splint for 4–6 weeks with the forearm in neutral rotation", restr: "No loaded rotation for 12 weeks", red: "Red flags: fever, wound drainage, ulnar-sided instability, numbness", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–6 weeks", "cast in neutral rotation, finger motion"], ["Early mobilisation", "6–12 weeks", "forearm rotation and wrist motion"], ["Strengthening", "3–4 months", "progressive strengthening"], ["Return to activity", "4–6 months", "return to sport and heavy work"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour and sport 4–6 months", rf: "Red flags: recurrent instability, persistent ulnar-sided pain",
@@ -31539,7 +31608,7 @@ const OP_PROCS_MORE_3 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("stt", "Scaphotrapeziotrapezoid joint", ["Arthritic", "Unstable"], 2), opS("cmc", "Thumb carpometacarpal joint", ["Normal", "Arthritic"], 2)],
     tech: [opS("procedure", "Procedure", ["Distal scaphoid excision", "With interposition arthroplasty", "With trapeziectomy"], 1)],
-    steps: ["Dorsoradial incision made, protecting the superficial radial nerve branches and the radial artery", "Scaphotrapeziotrapezoid joint exposed", "Distal scaphoid resected, about 4 mm, parallel to the joint", ["Trapezium excised through the same approach", (v) => v.procedure === "With trapeziectomy"], ["Soft tissue or tendon interposed into the space", (v) => v.procedure === "With interposition arthroplasty"], "Stability of the scaphoid and the thumb checked", "Wound closed in layers"],
+    steps: ["Dorsoradial incision made, protecting the superficial radial nerve branches and the radial artery", "Scaphotrapeziotrapezoid joint exposed", "Distal scaphoid resected, about 4 mm, parallel to the joint", ["Trapezium excised through the same approach", (v) => v.procedure === "With trapeziectomy"], ["[[Soft tissue|Tendon]] interposed into the space", (v) => v.procedure === "With interposition arthroplasty"], "Stability of the scaphoid and the thumb checked", "Wound closed in layers"],
     imm: "Thumb spica splint for 3–4 weeks", restr: "No pinch or lifting for 6 weeks", red: "Red flags: fever, wound drainage, numbness, increasing pain", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–4 weeks", "thumb spica, finger motion"], ["Early mobilisation", "4–6 weeks", "wrist and thumb motion"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "3 months", "return to full activity"]],
     ret: "Return to driving 4–6 weeks; desk work 2 weeks; manual labour 3 months", rf: "Red flags: scaphoid instability, persistent pain, infection",
@@ -31608,7 +31677,7 @@ const OP_PROCS_MORE_4 = [
     pos: ["Supine with the arm on a table"],
     find: [opS("side", "Side", ["Lateral", "Medial"], 2), opS("tendon", "Tendon on ultrasound", ["Tendinopathy", "Partial tear", "Calcification"], 3)],
     tech: [opS("method", "Method", ["Needle tenotomy", "Blade tenotomy"], 2)],
-    steps: ["Origin marked and the area prepared and draped under ultrasound", "Local anaesthetic infiltrated to the skin and the tendon origin", "Needle or blade passed through the diseased tendon at multiple points under imaging", "Tendon origin debrided and the abnormal tissue fenestrated", "Needle withdrawn and a small dressing applied"],
+    steps: ["Origin marked and the area prepared and draped under ultrasound", "Local anaesthetic infiltrated to the skin and the tendon origin", "[[Needle|Blade]] passed through the diseased tendon at multiple points under imaging", "Tendon origin debrided and the abnormal tissue fenestrated", "Needle withdrawn and a small dressing applied"],
     close: ["Small dressing applied", "Aftercare and progressive loading advised"],
     imm: "No immobilisation; relative rest for 1–2 weeks", wound: null, red: "Red flags: fever, increasing redness or swelling, severe pain, nerve symptoms", follow: "Follow-up in 4–6 weeks",
     phases: [["Rest", "0–1 week", "relative rest, simple analgesia"], ["Early loading", "1–3 weeks", "stretching and isometric exercises"], ["Strengthening", "3–8 weeks", "progressive eccentric strengthening"], ["Return to activity", "3 months", "return to full activity and sport"]],
@@ -31625,7 +31694,7 @@ const OP_PROCS_MORE_4 = [
     pos: ["Lateral decubitus", "Prone"],
     find: [opS("tendon", "Tendon", ["Retracted, scarred", "Absent"], 2), opS("muscle", "Muscle", ["Good quality", "Atrophic"], 2)],
     tech: [opS("graft", "Graft", ["Achilles allograft", "Autograft", "Anconeus slide"], 3), opS("ulnar", "Ulnar nerve", ["Identified and protected", "Transposed"], 2)],
-    steps: ["Posterior midline incision made and the ulnar nerve identified and protected", "Triceps and the olecranon footprint exposed and scar excised", "Olecranon prepared with tunnels or anchors for the graft", "Graft prepared and woven into the residual triceps tendon and muscle", "Graft fixed to the olecranon and tensioned with the elbow in about 30 to 45 degrees of flexion", "Construct stability checked through a protected range of motion", "Wound closed in layers"],
+    steps: ["Posterior midline incision made and the ulnar nerve identified and protected", "Triceps and the olecranon footprint exposed and scar excised", "Olecranon prepared with [[tunnels|anchors]] for the graft", "Graft prepared and woven into the residual triceps tendon and muscle", "Graft fixed to the olecranon and tensioned with the elbow in about 30 to 45 degrees of flexion", "Construct stability checked through a protected range of motion", "Wound closed in layers"],
     imm: "Splint in about 30 to 45 degrees of flexion for 2 weeks, then a hinged brace", restr: "No active extension against resistance for 12 weeks", red: "Red flags: fever, wound drainage, ulnar nerve symptoms, loss of extension, a gap in the triceps", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–4 weeks", "splint then hinged brace limiting flexion, hand and shoulder motion"], ["Early mobilisation", "4–8 weeks", "progressive passive then active-assisted motion"], ["Strengthening", "8–16 weeks", "progressive active extension, then resisted work"], ["Return to activity", "6 months", "return to heavy lifting and sport"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 6 months", rf: "Red flags: re-rupture, wound problems, ulnar nerve symptoms",
@@ -31689,7 +31758,7 @@ const OP_PROCS_MORE_4 = [
     pos: ["Supine with the arm across the chest", "Lateral decubitus"],
     find: [opS("fragment", "Coronoid fragment", ["Tip only", "Anteromedial facet", "Basal"], 3), opS("comminution", "Fragment", ["Single piece", "Comminuted"], 2)],
     tech: [opS("fixation", "Fixation", ["Independent lag screws", "Buttress plate", "Arthroscopically assisted fixation"], 1)],
-    steps: ["Approach made to the coronoid, through the radial head fracture or the medial flexor-pronator interval", "Fracture exposed and the fragments reduced", ["Fragments fixed with independent lag screws from the posterior ulna", (v) => v.fixation === "Independent lag screws" || !v.fixation], ["Buttress plate applied over the coronoid and fixed to the ulna", (v) => v.fixation === "Buttress plate"], ["Coronoid tip reduced under arthroscopic vision and fixed with a suture lasso or screws", (v) => v.fixation === "Arthroscopically assisted fixation"], "Reduction and fixation confirmed on imaging", "Associated collateral ligament and radial head injuries addressed", "Wound closed in layers"],
+    steps: ["Approach made to the coronoid [[through the radial head fracture|through the medial flexor-pronator interval]]", "Fracture exposed and the fragments reduced", ["Fragments fixed with independent lag screws from the posterior ulna", (v) => v.fixation === "Independent lag screws" || !v.fixation], ["Buttress plate applied over the coronoid and fixed to the ulna", (v) => v.fixation === "Buttress plate"], ["Coronoid tip reduced under arthroscopic vision and fixed with [[a suture lasso|screws]]", (v) => v.fixation === "Arthroscopically assisted fixation"], "Reduction and fixation confirmed on imaging", "Associated collateral ligament and radial head injuries addressed", "Wound closed in layers"],
     imm: "Splint for 1–2 weeks then protected motion in a hinged brace", restr: "No lifting or weight-bearing until union, typically 10–12 weeks", red: "Red flags: fever, wound drainage, instability, ulnar nerve symptoms", follow: "Follow-up in 10–14 days; serial radiographs",
     phases: [["Protection", "0–2 weeks", "splint, hand and shoulder motion"], ["Early mobilisation", "2–6 weeks", "protected active-assisted motion"], ["Strengthening", "6–12 weeks", "progressive strengthening as union is seen"], ["Return to activity", "3–4 months", "return to full activity"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 4–6 months", rf: "Red flags: recurrent instability, loss of fixation, stiffness, heterotopic ossification",
@@ -31705,7 +31774,7 @@ const OP_PROCS_MORE_4 = [
     pos: ["Supine with the arm across the chest", "Lateral decubitus"],
     find: [opS("side", "Ligament", ["Lateral collateral", "Medial collateral", "Both"], 3), opS("tissue", "Tissue quality", ["Good, repairable", "Poor, needs graft"], 2)],
     tech: [opS("procedure", "Procedure", ["Repair to bone", "Graft reconstruction"], 2), opS("ulnar", "Ulnar nerve", ["Not exposed", "Protected", "Transposed"], 3)],
-    steps: ["Lateral and/or medial approach made to expose the collateral ligament origins", ["Ulnar nerve identified and protected on the medial side", (v) => v.side !== "Lateral collateral" && v.ulnar && v.ulnar !== "Not exposed"], ["Ligament avulsed from the epicondyle identified and the footprint prepared", (v) => v.procedure !== "Graft reconstruction"], ["Ligament repaired to the epicondyle with suture anchors or transosseous sutures", (v) => v.procedure !== "Graft reconstruction"], ["Tunnels prepared at the isometric origin and insertion and a graft passed and fixed to reconstruct the ligament", (v) => v.procedure === "Graft reconstruction"], "Stability checked through a range of motion with the forearm in pronation or supination as appropriate", "Wound closed in layers"],
+    steps: ["[[side:Lateral approach=Lateral collateral|Medial approach=Medial collateral|Lateral and medial approaches=Both]] made to expose the collateral ligament origins", ["Ulnar nerve identified and protected on the medial side", (v) => v.side !== "Lateral collateral" && v.ulnar && v.ulnar !== "Not exposed"], ["Ligament avulsed from the epicondyle identified and the footprint prepared", (v) => v.procedure !== "Graft reconstruction"], ["Ligament repaired to the epicondyle with [[suture anchors|transosseous sutures]]", (v) => v.procedure !== "Graft reconstruction"], ["Tunnels prepared at the isometric origin and insertion and a graft passed and fixed to reconstruct the ligament", (v) => v.procedure === "Graft reconstruction"], "Stability checked through a range of motion with the forearm in [[pronation|supination]]", "Wound closed in layers"],
     imm: "Splint for 1–2 weeks then a hinged brace for 6 weeks", restr: "No varus or valgus stress for 12 weeks", red: "Red flags: fever, wound drainage, recurrent instability, nerve symptoms", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–2 weeks", "splint, hand and shoulder motion"], ["Early mobilisation", "2–6 weeks", "hinged brace with protected active motion"], ["Strengthening", "6–12 weeks", "progressive strengthening and neuromuscular control"], ["Return to activity", "4–6 months", "return to sport and heavy work"]],
     ret: "Return to driving 4–6 weeks; desk work 2 weeks; manual labour 3–4 months; sport 4–6 months", rf: "Red flags: recurrent instability, stiffness, ulnar nerve symptoms",
@@ -31754,7 +31823,7 @@ const OP_PROCS_MORE_4 = [
     pos: ["Lateral decubitus", "Prone"],
     find: [opS("failure", "Failure mode", ["Aseptic loosening", "Bushing wear", "Instability", "Triceps insufficiency"], 2), opS("bone", "Bone", ["Adequate", "Deficient, needs grafting"], 2)],
     tech: [opS("procedure", "Procedure", ["Bushing exchange", "Component revision", "Triceps reconstruction"], 1)],
-    steps: ["Posterior midline incision made through the previous scar, with the ulnar nerve identified and protected", "Triceps handled by a triceps-on or reflecting approach and the joint exposed", "At least five deep samples taken for culture and histology", ["Bushings exchanged and the hinge reassembled, with the stable components retained", (v) => v.procedure === "Bushing exchange"], ["Loose components extracted, bone deficiency reconstructed and the new components cemented", (v) => v.procedure === "Component revision"], ["Triceps reconstructed with graft or local tissue and fixed to the olecranon", (v) => v.procedure === "Triceps reconstruction"], "Stability and range of motion checked", "Approach repaired and the wound closed in layers"],
+    steps: ["Posterior midline incision made through the previous scar, with the ulnar nerve identified and protected", "Triceps handled by a [[triceps-on|triceps-reflecting]] approach and the joint exposed", "At least five deep samples taken for culture and histology", ["Bushings exchanged and the hinge reassembled, with the stable components retained", (v) => v.procedure === "Bushing exchange"], ["Loose components extracted, bone deficiency reconstructed and the new components cemented", (v) => v.procedure === "Component revision"], ["Triceps reconstructed with [[graft|local tissue]] and fixed to the olecranon", (v) => v.procedure === "Triceps reconstruction"], "Stability and range of motion checked", "Approach repaired and the wound closed in layers"],
     imm: "Splint in extension for 2 weeks then protected motion", restr: "No lifting above about 2 kg for life", red: "Red flags: fever, wound drainage, instability, ulnar nerve symptoms, loosening", follow: "Follow-up in 10–14 days; radiographs at 6 weeks, 3 months and 1 year",
     phases: [["Protection", "0–2 weeks", "splint, hand and shoulder motion"], ["Early mobilisation", "2–6 weeks", "protected active-assisted motion"], ["Strengthening", "6–12 weeks", "gentle strengthening"], ["Return to activity", "3–6 months", "return to light daily activities"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; light manual work 3–6 months; heavy loading restricted", rf: "Red flags: loosening, instability, infection, triceps failure",
@@ -31823,7 +31892,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Beach chair", "Lateral decubitus"],
     find: [opN("defectAP", "Anteroposterior defect", "mm"), opN("defectML", "Mediolateral defect", "mm"), opS("subscap", "Subscapularis", ["Intact", "Partial tear"], 2)],
     tech: [opS("graft", "Graft", ["Fascia lata autograft", "Dermal allograft"], 2), opN("anchors", "Anchors", "anchors")],
-    steps: ["Diagnostic glenohumeral arthroscopy performed and the irreparable tear confirmed", "Glenoid and greater tuberosity prepared and the superior defect measured", "Graft harvested or prepared to the measured dimensions", "Glenoid anchors placed superiorly and the graft secured medially", "Greater tuberosity anchors placed and the graft tensioned and fixed laterally", "Graft edges sewn to the remaining cuff (margin convergence) and the construct checked for tension and congruency", "Biceps managed as needed"],
+    steps: ["Diagnostic glenohumeral arthroscopy performed and the irreparable tear confirmed", "Glenoid and greater tuberosity prepared and the superior defect measured", "Graft [[harvested|prepared]] to the measured dimensions", "Glenoid anchors placed superiorly and the graft secured medially", "Greater tuberosity anchors placed and the graft tensioned and fixed laterally", "Graft edges sewn to the remaining cuff (margin convergence) and the construct checked for tension and congruency", "Biceps managed as needed"],
     close: ["Portals closed with nylon sutures", "Sterile dressings applied and an abduction brace fitted"],
     imm: "Abduction brace for 6 weeks", restr: "No active elevation or lifting for 12 weeks", red: "Red flags: fever, wound drainage, loss of motion, graft failure, donor site problems", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–6 weeks", "abduction brace, pendulum and passive motion"], ["Early mobilisation", "6–12 weeks", "active-assisted then active motion"], ["Strengthening", "12–24 weeks", "progressive strengthening"], ["Return to activity", "6–9 months", "return to full activity"]],
@@ -31840,7 +31909,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Lateral decubitus", "Beach chair"],
     find: [opS("subscap", "Subscapularis", ["Intact", "Torn"], 2), opS("arthritis", "Glenohumeral joint", ["Preserved", "Arthritic"], 2)],
     tech: [opS("fixation", "Fixation", ["Suture anchors", "Transosseous"], 2)],
-    steps: ["Axillary or deltopectoral incision made and the latissimus dorsi and teres major tendons identified", "Latissimus dorsi tendon released from the humerus and mobilised, with the neurovascular pedicle protected", "Heavy sutures placed in the tendon and the tendon passed beneath the deltoid and the cuff remnant", "Greater tuberosity prepared and the tendon fixed to it", "Tension and stability checked through a range of motion", "Wound closed in layers"],
+    steps: ["[[Axillary|Deltopectoral]] incision made and the latissimus dorsi and teres major tendons identified", "Latissimus dorsi tendon released from the humerus and mobilised, with the neurovascular pedicle protected", "Heavy sutures placed in the tendon and the tendon passed beneath the deltoid and the cuff remnant", "Greater tuberosity prepared and the tendon fixed to it", "Tension and stability checked through a range of motion", "Wound closed in layers"],
     imm: "Abduction and external rotation brace for 6 weeks", restr: "No active resisted motion for 12 weeks", red: "Red flags: fever, wound drainage, loss of function, nerve symptoms", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–6 weeks", "brace, passive motion"], ["Early mobilisation", "6–12 weeks", "active-assisted motion and muscle re-education"], ["Strengthening", "12–24 weeks", "progressive strengthening"], ["Return to activity", "6–9 months", "return to full activity"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 6–9 months", rf: "Red flags: transfer failure, stiffness, nerve injury, infection",
@@ -31921,7 +31990,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Beach chair"],
     find: [opN("glenoidLoss", "Glenoid bone loss", "%"), opS("hillSachs", "Hill-Sachs lesion", ["Engaging", "Non-engaging"], 2)],
     tech: [opN("screws", "Screws", "screws"), opS("capsule", "Capsule", ["Repaired to the labrum", "Not repaired"], 2)],
-    steps: ["Diagnostic arthroscopy performed and the glenoid bone loss confirmed", "Coracoid exposed and the coracoacromial ligament released from it", "Coracoid osteotomised and the graft prepared with drill holes", "Subscapularis split in line with its fibres and the glenoid neck exposed", { t: (v, c) => `Glenoid prepared at the ${opClockRange("3", "5", c.side)} position and the graft positioned flush with the rim` }, "Graft fixed with two screws and its position confirmed", "Capsule repaired to the coracoacromial ligament stump or labrum", "Instruments removed and the portals closed"],
+    steps: ["Diagnostic arthroscopy performed and the glenoid bone loss confirmed", "Coracoid exposed and the coracoacromial ligament released from it", "Coracoid osteotomised and the graft prepared with drill holes", "Subscapularis split in line with its fibres and the glenoid neck exposed", { t: (v, c) => `Glenoid prepared at the ${opClockRange("3", "5", c.side)} position and the graft positioned flush with the rim` }, "Graft fixed with two screws and its position confirmed", "Capsule repaired to the [[coracoacromial ligament stump|labrum]]", "Instruments removed and the portals closed"],
     close: ["Portals closed with nylon sutures", "Sterile dressings applied and the arm placed in a sling"],
     imm: "Sling for 2–4 weeks", restr: "No lifting or contact for 12 weeks", red: "Red flags: fever, wound drainage, musculocutaneous nerve symptoms, instability, graft problems", follow: "Follow-up in 10–14 days; CT at 3 months",
     phases: [["Protection", "0–4 weeks", "sling, pendulum and passive motion"], ["Early mobilisation", "4–8 weeks", "active-assisted motion, no forced external rotation"], ["Strengthening", "8–16 weeks", "progressive strengthening as union is seen"], ["Return to activity", "5–6 months", "return to sport after CT confirms union"]],
@@ -31938,7 +32007,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Beach chair"],
     find: [opN("glenoidLoss", "Glenoid bone loss", "%")],
     tech: [opS("graft", "Graft", ["Iliac crest autograft", "Distal tibial allograft"], 2), opN("screws", "Screws", "screws")],
-    steps: ["Deltopectoral approach made and the subscapularis split or divided to expose the glenoid", "Capsule opened and the axillary nerve protected", "Glenoid neck prepared to bleeding bone", "Graft shaped to the defect and held in position", "Graft fixed to the glenoid with screws, flush with the rim", "Capsule and subscapularis repaired", "Wound closed in layers"],
+    steps: ["Deltopectoral approach made and the subscapularis [[split|divided]] to expose the glenoid", "Capsule opened and the axillary nerve protected", "Glenoid neck prepared to bleeding bone", "Graft shaped to the defect and held in position", "Graft fixed to the glenoid with screws, flush with the rim", "Capsule and subscapularis repaired", "Wound closed in layers"],
     imm: "Sling for 4–6 weeks", restr: "No lifting or contact for 12 weeks", red: "Red flags: fever, wound drainage, axillary nerve symptoms, instability, donor site problems", follow: "Follow-up in 10–14 days; CT at 3 months",
     phases: [["Protection", "0–4 weeks", "sling, pendulum, passive motion"], ["Early mobilisation", "4–8 weeks", "active-assisted motion"], ["Strengthening", "8–16 weeks", "progressive strengthening as union is seen"], ["Return to activity", "6 months", "return to sport after CT confirms union"]],
     ret: "Return to driving 6 weeks; desk work 2 weeks; manual labour 3–4 months; contact sport 6 months", rf: "Red flags: graft resorption or nonunion, screw problems, infection, recurrent instability",
@@ -31970,7 +32039,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Seated or prone"],
     find: [opS("capacity", "Joint capacity", ["Reduced", "Very limited"], 2)],
     tech: [opN("volume", "Volume injected", "mL")],
-    steps: ["Site prepared and the glenohumeral joint identified under imaging", "Local anaesthetic infiltrated to the skin", "Needle placed into the joint and its position confirmed with contrast or imaging", "Corticosteroid, local anaesthetic and saline injected to distend the capsule", "Needle withdrawn and a plaster applied"],
+    steps: ["Site prepared and the glenohumeral joint identified under imaging", "Local anaesthetic infiltrated to the skin", "Needle placed into the joint and its position confirmed with [[contrast|imaging]]", "Corticosteroid, local anaesthetic and saline injected to distend the capsule", "Needle withdrawn and a plaster applied"],
     close: ["Plaster applied", "Immediate gentle exercises explained"],
     imm: "No immobilisation; start the stretching programme the same day", wound: null, red: "Red flags: fever, increasing redness or swelling, severe pain", follow: "Follow-up in 4–6 weeks",
     phases: [["Early motion", "0–1 week", "stretching exercises started immediately"], ["Mobilisation", "1–6 weeks", "progressive physiotherapy"], ["Strengthening", "6–12 weeks", "strengthening once motion has returned"], ["Return to activity", "3 months", "return to full activity"]],
@@ -31987,7 +32056,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Beach chair"],
     find: [opS("cartilage", "Cartilage", ["Focal wear", "Diffuse wear"], 2), opS("osteophyte", "Humeral osteophyte", ["Present", "Absent"], 2)],
     tech: [opC("components", "Components performed", ["Debridement", "Capsular release", "Humeral osteophyte excision", "Biceps tenodesis"])],
-    steps: ["Diagnostic glenohumeral arthroscopy performed and the cartilage wear assessed", "Synovitis and loose bodies removed and the cartilage debrided to stable edges", "Capsular release performed, with the axillary nerve protected inferiorly", "Humeral osteophytes excised with a burr", "Biceps tenodesis or tenotomy performed if it is a pain generator", "Range of motion checked and the joint irrigated"],
+    steps: ["Diagnostic glenohumeral arthroscopy performed and the cartilage wear assessed", "Synovitis and loose bodies removed and the cartilage debrided to stable edges", "Capsular release performed, with the axillary nerve protected inferiorly", "Humeral osteophytes excised with a burr", "Biceps [[tenodesis|tenotomy]] performed as it was a pain generator", "Range of motion checked and the joint irrigated"],
     close: OP_PORTALS, imm: "Sling for comfort for 1–2 days; immediate motion", red: OP_RED_GENERAL, follow: "Follow-up in 10–14 days",
     phases: [["Early motion", "0–2 weeks", "immediate range of motion exercises"], ["Early mobilisation", "2–6 weeks", "active and active-assisted motion"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "3 months", "return to full activity as tolerated"]],
     ret: "Return to driving 1–2 weeks; desk work 1 week; manual labour 3 months", rf: "Red flags: persistent pain, stiffness, infection, progression of arthritis",
@@ -32019,7 +32088,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Beach chair"],
     find: [opS("pecMinor", "Pectoralis minor", ["Tight", "Normal"], 2)],
     tech: [opS("procedure", "Procedure", ["Arthroscopic release", "Arthroscopic release with open scapulopexy"], 1)],
-    steps: ["Arthroscopy performed and the subcoracoid space entered", "Pectoralis minor identified at its coracoid insertion with the neurovascular bundle visualised beneath it", "Tendon released from the coracoid with radiofrequency, protecting the neurovascular bundle", ["Scapula stabilised with an open scapulopexy, fixing the inferior angle to the thoracic wall with a graft or sutures", (v) => v.procedure === "Arthroscopic release with open scapulopexy"], "Range of motion and scapular position checked"],
+    steps: ["Arthroscopy performed and the subcoracoid space entered", "Pectoralis minor identified at its coracoid insertion with the neurovascular bundle visualised beneath it", "Tendon released from the coracoid with radiofrequency, protecting the neurovascular bundle", ["Scapula stabilised with an open scapulopexy, fixing the inferior angle to the thoracic wall with [[a graft|sutures]]", (v) => v.procedure === "Arthroscopic release with open scapulopexy"], "Range of motion and scapular position checked"],
     close: OP_PORTALS, imm: "Sling for comfort for 1–2 weeks", restr: "No heavy lifting for 6 weeks", red: "Red flags: fever, wound drainage, arm numbness or colour change, persistent winging", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–2 weeks", "sling for comfort, early motion"], ["Early mobilisation", "2–6 weeks", "scapular control exercises"], ["Strengthening", "6–12 weeks", "progressive scapular and cuff strengthening"], ["Return to activity", "3 months", "return to full activity"]],
     ret: "Return to driving 2 weeks; desk work 1 week; manual labour 3 months", rf: "Red flags: neurovascular symptoms, persistent winging, infection",
@@ -32115,7 +32184,7 @@ const OP_PROCS_MORE_5 = [
     pos: ["Lateral decubitus", "Beach chair"],
     find: [opS("nerve", "Affected nerve", ["Suprascapular", "Axillary", "Long thoracic"], 3)],
     tech: [opS("transfer", "Transfer", ["Latissimus dorsi or lower trapezius", "Pectoralis major to the scapula", "Other"], 3)],
-    steps: ["Incision made and the donor muscle and tendon identified with its neurovascular pedicle protected", "Tendon released and mobilised, with graft added to extend it if needed", "Recipient site prepared", "Transfer fixed with suture anchors or tunnels at the planned tension", "Function checked through a range of motion", "Wound closed in layers"],
+    steps: ["Incision made and the donor muscle and tendon identified with its neurovascular pedicle protected", "Tendon released and mobilised, with graft added to extend it if needed", "Recipient site prepared", "Transfer fixed with [[suture anchors|bone tunnels]] at the planned tension", "Function checked through a range of motion", "Wound closed in layers"],
     imm: "Brace or sling for 6 weeks", restr: "No active resisted motion for 12 weeks", red: OP_RED_GENERAL, follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–6 weeks", "brace, passive motion within limits"], ["Early mobilisation", "6–12 weeks", "active-assisted motion and muscle re-education"], ["Strengthening", "12–24 weeks", "progressive strengthening"], ["Return to activity", "6–9 months", "return to full activity"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 6–9 months", rf: "Red flags: transfer failure, stiffness, infection",
@@ -32135,7 +32204,7 @@ const OP_PROCS_MORE_6 = [
     pos: ["Supine with the hand on a table"],
     find: [opS("digit", "Digit", OP_DIGITS, 5), opG("contracture", "Contracture before surgery", ["Metacarpophalangeal joint", "Proximal interphalangeal joint"], "°"), opS("cord", "Cord", ["Central", "Spiral"], 2)],
     tech: [opS("graft", "Graft", ["Full-thickness graft", "Split-thickness graft"], 2), opT("donor", "Donor site", "e.g. medial arm or groin"), opG("after", "Contracture after surgery", ["Metacarpophalangeal joint", "Proximal interphalangeal joint"], "°")],
-    steps: ["Tourniquet applied and the diseased skin and fascia marked", "Diseased skin and fascia excised in one piece, with the neurovascular bundles identified and protected throughout", "Digital arteries and nerves checked for integrity and the joints assessed for residual contracture", "Joint release performed if the contracture persisted", "Tourniquet released, haemostasis secured and the digital perfusion checked", "Graft harvested and sutured into the defect", "Graft secured with a tie-over or gentle compressive dressing"],
+    steps: ["Tourniquet applied and the diseased skin and fascia marked", "Diseased skin and fascia excised in one piece, with the neurovascular bundles identified and protected throughout", "Digital arteries and nerves checked for integrity and the joints assessed for residual contracture", "Joint release performed if the contracture persisted", "Tourniquet released, haemostasis secured and the digital perfusion checked", "Graft harvested and sutured into the defect", "Graft secured with a [[tie-over|gentle compressive]] dressing"],
     imm: "Bulky dressing and extension splint for 1–2 weeks, then night splint", restr: "No heavy use until the graft is healed, typically 3–4 weeks", general: "Hand therapy for scar management and extension maintenance", red: "Red flags: graft loss, fever, wound drainage, colour change of the digit, severe pain", follow: "Follow-up in 5–7 days for the graft check",
     phases: [["Protection", "0–2 weeks", "bulky dressing, extension splint, graft protection"], ["Early mobilisation", "2–6 weeks", "active motion, scar massage once healed"], ["Strengthening", "6–12 weeks", "progressive grip strengthening, night splint"], ["Return to activity", "3 months", "return to full activity, review for recurrence"]],
     ret: "Return to driving 3–4 weeks; desk work 2 weeks; manual labour 6–8 weeks", rf: "Red flags: graft loss, digital ischaemia, recurrence, stiffness",
@@ -32184,7 +32253,7 @@ const OP_PROCS_MORE_6 = [
     pos: ["Supine with the hand on a table"],
     find: [opS("digit", "Digit", OP_DIGITS, 5), opS("pulleys", "Pulleys", ["Intact", "Reconstructed"], 2)],
     tech: [opS("stage", "Stage", ["First stage: silicone rod", "Second stage: tendon graft"], 2), opS("graft", "Graft", ["Palmaris longus", "Plantaris", "Toe extensor"], 3)],
-    steps: ["Bruner or midaxial incisions made and the flexor sheath exposed", "Scarred tendon remnants excised and the pulleys assessed and reconstructed as needed", ["Silicone rod passed through the sheath beneath the pulleys and fixed distally to the distal phalanx", (v) => v.stage !== "Second stage: tendon graft"], ["Rod and its distal fixation exposed, and the graft harvested", (v) => v.stage === "Second stage: tendon graft"], ["Graft sutured to the rod and pulled through the sheath, then fixed distally and proximally with the tension set", (v) => v.stage === "Second stage: tendon graft"], "Passive and active motion checked", "Wound closed in layers"],
+    steps: ["[[Bruner|Midaxial]] incisions made and the flexor sheath exposed", "Scarred tendon remnants excised and the pulleys assessed and reconstructed as needed", ["Silicone rod passed through the sheath beneath the pulleys and fixed distally to the distal phalanx", (v) => v.stage !== "Second stage: tendon graft"], ["Rod and its distal fixation exposed, and the graft harvested", (v) => v.stage === "Second stage: tendon graft"], ["Graft sutured to the rod and pulled through the sheath, then fixed distally and proximally with the tension set", (v) => v.stage === "Second stage: tendon graft"], "Passive and active motion checked", "Wound closed in layers"],
     imm: "Splint for 3 weeks then guided hand therapy", restr: "No resisted flexion for 12 weeks after the second stage", general: "Specialist hand therapy for the full course", red: "Red flags: fever, wound drainage, digital perfusion problems, loss of motion", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–3 weeks", "splint, early guided motion"], ["Early mobilisation", "3–6 weeks", "active motion under therapy"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "6 months", "return to full activity"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 4–6 months after the second stage", rf: "Red flags: infection, adhesions, graft rupture, stiffness",
@@ -32200,7 +32269,7 @@ const OP_PROCS_MORE_6 = [
     pos: ["Supine with the hand on a table"],
     find: [opS("digit", "Digit", OP_DIGITS, 5), opS("tendon", "Tendon", ["Subluxing ulnarly", "Subluxing radially"], 2)],
     tech: [opS("reconstruction", "Reconstruction", ["Local slip of the extensor tendon", "Tendon graft", "Juncturae slip"], 3)],
-    steps: ["Dorsal incision made over the metacarpophalangeal joint and the extensor tendon identified", "Subluxation confirmed and the deficient sagittal band assessed", "Tendon centralised over the metacarpal head", "Sagittal band reconstructed with the chosen tissue and sutured to the volar plate or deep transverse ligament", "Stability and flexion checked", "Wound closed in layers"],
+    steps: ["Dorsal incision made over the metacarpophalangeal joint and the extensor tendon identified", "Subluxation confirmed and the deficient sagittal band assessed", "Tendon centralised over the metacarpal head", "Sagittal band reconstructed with the chosen tissue and sutured to the [[volar plate|deep transverse ligament]]", "Stability and flexion checked", "Wound closed in layers"],
     imm: "Splint holding the metacarpophalangeal joint in slight flexion for 4 weeks", restr: "No forceful flexion until healed, typically 6 weeks", red: "Red flags: fever, wound drainage, recurrent subluxation, loss of flexion", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–4 weeks", "splint, free motion of the other joints"], ["Early mobilisation", "4–6 weeks", "protected active motion"], ["Strengthening", "6–12 weeks", "progressive grip"], ["Return to activity", "3 months", "return to full activity"]],
     ret: "Return to driving 4–6 weeks; desk work 1–2 weeks; manual labour 3 months", rf: "Red flags: recurrent subluxation, stiffness, infection",
@@ -32391,7 +32460,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opC("fragments", "Fragments", ["Radial column", "Ulnar corner", "Dorsal", "Volar rim", "Die-punch"])],
     tech: [opS("approach", "Approach", ["Volar and dorsal", "Volar only"], 2)],
-    steps: ["Volar approach made through the flexor carpi radialis interval and the fracture exposed", "Radial column reduced and fixed with a radial styloid plate or pins", "Ulnar corner fragment reduced and fixed with a volar plate or pin", ["Dorsal incision made and the dorsal fragments exposed and fixed with a dorsal plate or pins, with the extensor tendons protected", (v) => v.approach !== "Volar only"], "Articular reduction checked under direct vision and on imaging", "Wounds closed in layers"],
+    steps: ["Volar approach made through the flexor carpi radialis interval and the fracture exposed", "Radial column reduced and fixed with [[a radial styloid plate|pins]]", "Ulnar corner fragment reduced and fixed with [[a volar plate|a pin]]", ["Dorsal incision made and the dorsal fragments exposed and fixed with [[a dorsal plate|pins]], with the extensor tendons protected", (v) => v.approach !== "Volar only"], "Articular reduction checked under direct vision and on imaging", "Wounds closed in layers"],
     imm: "Splint for 1–2 weeks then a removable splint", restr: "No lifting until union, typically 8–12 weeks", red: "Red flags: fever, wound drainage, median nerve symptoms, tendon pain, loss of reduction", follow: "Follow-up in 10–14 days; serial radiographs",
     phases: [["Protection", "0–2 weeks", "splint, finger and elbow motion"], ["Early mobilisation", "2–6 weeks", "active wrist and forearm motion"], ["Strengthening", "6–12 weeks", "progressive strengthening as union is seen"], ["Return to activity", "3–4 months", "return to full activity"]],
     ret: "Return to driving 6 weeks; desk work 2 weeks; manual labour 3–4 months", rf: "Red flags: loss of reduction, tendon irritation or rupture, stiffness, complex regional pain",
@@ -32407,7 +32476,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("pattern", "Injury", ["Perilunate dislocation", "Scaphoid fracture-dislocation"], 2), opS("median", "Median nerve", ["Normal", "Compressed"], 2)],
     tech: [opS("technique", "Technique", ["Open reduction and ligament repair", "Closed reduction and percutaneous pinning"], 2)],
-    steps: ["Carpus reduced under traction and the reduction checked", ["Dorsal approach made and the carpus exposed, with the scapholunate and lunotriquetral ligaments inspected", (v) => v.technique !== "Closed reduction and percutaneous pinning"], ["Scapholunate ligament repaired with suture anchors and the lunotriquetral ligament repaired", (v) => v.technique !== "Closed reduction and percutaneous pinning"], ["Scaphoid or other carpal fractures fixed with headless screws", (v) => v.technique !== "Closed reduction and percutaneous pinning"], ["Carpal bones held reduced with K-wires inserted percutaneously", (v) => v.technique === "Closed reduction and percutaneous pinning"], ["Carpal tunnel released", (v) => v.median === "Compressed"], "Reduction confirmed on imaging", "Wounds closed in layers"],
+    steps: ["Carpus reduced under traction and the reduction checked", ["Dorsal approach made and the carpus exposed, with the scapholunate and lunotriquetral ligaments inspected", (v) => v.technique !== "Closed reduction and percutaneous pinning"], ["Scapholunate ligament repaired with suture anchors and the lunotriquetral ligament repaired", (v) => v.technique !== "Closed reduction and percutaneous pinning"], ["[[Scaphoid fracture|Other carpal fractures|Scaphoid and other carpal fractures]] fixed with headless screws", (v) => v.technique !== "Closed reduction and percutaneous pinning"], ["Carpal bones held reduced with K-wires inserted percutaneously", (v) => v.technique === "Closed reduction and percutaneous pinning"], ["Carpal tunnel released", (v) => v.median === "Compressed"], "Reduction confirmed on imaging", "Wounds closed in layers"],
     imm: "Cast for 8 weeks with wires in place if used", restr: "No loading of the wrist for 3 months", red: "Red flags: fever, wound or pin site drainage, median nerve symptoms, loss of reduction", follow: "Follow-up in 10–14 days; wire removal at about 8 weeks; serial radiographs",
     phases: [["Protection", "0–8 weeks", "cast, finger motion"], ["Early mobilisation", "8–12 weeks", "wire removal and wrist motion"], ["Strengthening", "3–6 months", "progressive strengthening"], ["Return to activity", "6–12 months", "return to full activity, monitored for arthritis and avascular necrosis"]],
     ret: "Return to driving 8–12 weeks; desk work 4 weeks; manual labour 6–12 months", rf: "Red flags: loss of reduction, avascular necrosis, post-traumatic arthritis, median nerve symptoms",
@@ -32439,7 +32508,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the hand on a table"],
     find: [OP_SINGLE_DIGIT, opS("pus", "Sheath contents", ["Purulent fluid", "Serous fluid", "Necrotic tendon"], 3), opS("extension", "Extension", ["Confined to the sheath", "Into the palm or deep space"], 2)],
     tech: [opS("technique", "Technique", ["Closed irrigation with a catheter", "Open debridement"], 2)],
-    steps: ["Tourniquet applied and incisions made at the distal digital crease and in the proximal palm", "Sheath opened at both ends, with the A2 and A4 pulleys preserved", "Fluid sent for culture and the sheath irrigated with a catheter from one end to the other", ["Necrotic tissue debrided through an open exposure", (v) => v.technique === "Open debridement"], "Wounds left open or loosely closed over a drain as decided"],
+    steps: ["Tourniquet applied and incisions made at the distal digital crease and in the proximal palm", "Sheath opened at both ends, with the A2 and A4 pulleys preserved", "Fluid sent for culture and the sheath irrigated with a catheter from one end to the other", ["Necrotic tissue debrided through an open exposure", (v) => v.technique === "Open debridement"], "Wounds [[left open|loosely closed over a drain]]"],
     imm: "Elevated splint in a position of function", extra: ["Culture-directed intravenous antibiotics under the infection team"], wound: "Wound care: change the dressing daily, as instructed", red: "Red flags: spreading redness, fever, increasing pain, loss of finger movement", follow: "Follow-up in 24–48 hours for wound review",
     phases: [["Infection control", "0–3 days", "elevation, antibiotics, dressings"], ["Early mobilisation", "3 days–2 weeks", "active motion as soon as pain allows"], ["Recovery", "2–6 weeks", "hand therapy for stiffness and adhesions"], ["Return to activity", "6–12 weeks", "return to full activity"]],
     ret: "Return to driving and desk work within 1–2 weeks; manual labour 4–8 weeks", rf: "Red flags: persistent infection, adhesions, tendon necrosis, stiffness",
@@ -32455,7 +32524,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the hand on a table"],
     find: [OP_SINGLE_DIGIT, opS("joint", "Joint", ["Interphalangeal", "Metacarpophalangeal", "Wrist"], 3), opS("cartilage", "Cartilage", ["Preserved", "Damaged"], 2)],
     tech: [opS("closure", "Wound", ["Left open", "Closed over a drain"], 2)],
-    steps: ["Incision made over the joint and the joint capsule opened", "Pus and fluid sent for culture and the synovitis debrided", "Joint irrigated thoroughly", "Cartilage and bone inspected for damage", "Wound left open or closed over a drain as decided"],
+    steps: ["Incision made over the joint and the joint capsule opened", "Pus and fluid sent for culture and the synovitis debrided", "Joint irrigated thoroughly", "Cartilage and bone inspected for damage", "Wound [[left open|closed over a drain]]"],
     imm: "Splint in a position of function and elevation", extra: ["Culture-directed antibiotics under the infection team"], wound: "Wound care: change the dressing daily", red: "Red flags: spreading redness, fever, increasing pain, persistent drainage", follow: "Follow-up in 24–48 hours",
     phases: [["Infection control", "0–3 days", "elevation, antibiotics, dressings"], ["Early mobilisation", "3 days–2 weeks", "active motion"], ["Recovery", "2–6 weeks", "hand therapy"], ["Return to activity", "6–12 weeks", "return to full activity"]],
     ret: "Return to driving and desk work 1–2 weeks; manual labour 4–8 weeks", rf: "Red flags: persistent infection, joint destruction, stiffness",
@@ -32471,7 +32540,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the hand on a table"],
     find: [opS("wound", "Wound", ["Superficial", "Penetrating the joint", "Involving the tendon or bone"], 3)],
     tech: [opS("extension", "Extent", ["Wound debridement only", "Joint washout as well"], 2)],
-    steps: ["Wound extended and explored through a full range of motion", "Devitalised tissue excised and samples sent for culture", "Joint or tendon sheath opened and irrigated if involved", "Wound irrigated thoroughly", "Wound left open with a loose dressing"],
+    steps: ["Wound extended and explored through a full range of motion", "Devitalised tissue excised and samples sent for culture", "[[Joint|Tendon sheath|Joint and tendon sheath]] opened and irrigated", "Wound irrigated thoroughly", "Wound left open with a loose dressing"],
     imm: "Elevated splint in a position of function", extra: ["Antibiotics as per local guidance and culture, and tetanus cover reviewed"], wound: "Wound care: change the dressing daily", red: "Red flags: spreading redness, fever, increasing pain, persistent drainage", follow: "Follow-up in 24–48 hours",
     phases: [["Infection control", "0–3 days", "elevation, antibiotics, dressings"], ["Early mobilisation", "3 days–2 weeks", "active motion"], ["Recovery", "2–4 weeks", "wound healing and hand therapy"], ["Return to activity", "4–8 weeks", "return to full activity"]],
     ret: "Return to driving and desk work 1–2 weeks; manual labour 4–8 weeks", rf: "Red flags: persistent infection, joint damage, stiffness",
@@ -32487,7 +32556,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the hand on a table"],
     find: [opS("space", "Space", ["Thenar", "Midpalmar", "Web space", "Dorsal"], 2)],
     tech: [opS("drain", "Drainage", ["Left open", "Wick or drain placed"], 2)],
-    steps: ["Incision made over the affected space in a line that protects the neurovascular bundles", "Space opened and pus drained, with samples sent for culture", "Necrotic tissue debrided and the space irrigated thoroughly", "Adjacent flexor sheaths and joints inspected for involvement", "Wound left open with a wick or drain"],
+    steps: ["Incision made over the affected space in a line that protects the neurovascular bundles", "Space opened and pus drained, with samples sent for culture", "Necrotic tissue debrided and the space irrigated thoroughly", "Adjacent flexor sheaths and joints inspected for involvement", "Wound left open with a [[wick|drain]]"],
     imm: "Elevated splint in a position of function", extra: ["Culture-directed antibiotics under the infection team"], wound: "Wound care: change the dressing daily", red: "Red flags: spreading redness, fever, increasing pain, loss of finger movement", follow: "Follow-up in 24–48 hours",
     phases: [["Infection control", "0–3 days", "elevation, antibiotics, dressings"], ["Early mobilisation", "3 days–2 weeks", "active motion"], ["Recovery", "2–6 weeks", "wound healing and hand therapy"], ["Return to activity", "6–8 weeks", "return to full activity"]],
     ret: "Return to driving and desk work 1–2 weeks; manual labour 6–8 weeks", rf: "Red flags: persistent infection, spread, stiffness",
@@ -32503,7 +32572,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with the arm on a hand table"],
     find: [opS("implant", "Implant", ["Plate and screws", "K-wires", "Screws only"], 3), opS("union", "Union", ["United", "Delayed"], 2)],
     tech: [opS("tenolysis", "Tenolysis", ["Performed", "Not performed"], 2)],
-    steps: ["Incision made over the implant and the soft tissues dissected, protecting the tendons and nerves", "Implant exposed and the screws removed with the correct driver", "Plate or wires removed", ["Tendon adhesions released", (v) => v.tenolysis === "Performed"], "Wound irrigated and closed"],
+    steps: ["Incision made over the implant and the soft tissues dissected, protecting the tendons and nerves", "Implant exposed and the screws removed with the correct driver", "[[Plate|Wires|Plate and wires]] removed", ["Tendon adhesions released", (v) => v.tenolysis === "Performed"], "Wound irrigated and closed"],
     imm: "Soft dressing or splint for comfort for 1–2 weeks", restr: "No heavy loading for 4–6 weeks to protect against refracture", red: "Red flags: fever, wound drainage, refracture, increasing pain", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–2 weeks", "soft dressing, early motion"], ["Early mobilisation", "2–4 weeks", "active motion"], ["Strengthening", "4–8 weeks", "progressive strengthening"], ["Return to activity", "8 weeks", "return to full activity"]],
     ret: "Return to driving 1–2 weeks; desk work 1 week; manual labour 4–8 weeks", rf: "Red flags: refracture, infection, persistent pain",
@@ -32583,7 +32652,7 @@ const OP_PROCS_MORE_7 = [
     pos: ["Supine with a shoulder roll"],
     find: [opS("vessel", "Vessel", ["Subclavian artery", "Subclavian vein"], 2), opS("lesion", "Lesion", ["Aneurysm", "Stenosis", "Thrombosis"], 3)],
     tech: [opS("reconstruction", "Reconstruction", ["Direct repair or patch", "Bypass graft", "Venous angioplasty or patch"], 3)],
-    steps: ["Supraclavicular or combined approach made, with the scalenes and first rib exposed", "Brachial plexus and phrenic nerve identified and protected", "Compressing structures and the first rib resected", "Vessel controlled proximally and distally", ["Diseased segment repaired or patched, or a bypass graft sewn to the vessel", (v) => v.reconstruction !== "Venous angioplasty or patch"], ["Venous stenosis treated by patch or angioplasty", (v) => v.reconstruction === "Venous angioplasty or patch"], "Flow checked and haemostasis confirmed", "Chest drain placed if the pleura was opened, and the wound closed in layers"],
+    steps: ["[[Supraclavicular|Combined supraclavicular and infraclavicular]] approach made, with the scalenes and first rib exposed", "Brachial plexus and phrenic nerve identified and protected", "Compressing structures and the first rib resected", "Vessel controlled proximally and distally", ["[[reconstruction:Diseased segment repaired or patched=Direct repair or patch|Bypass graft sewn to the vessel=Bypass graft|Diseased segment patched=Venous angioplasty or patch]]", (v) => v.reconstruction !== "Venous angioplasty or patch"], ["Venous stenosis treated by [[patch|angioplasty]]", (v) => v.reconstruction === "Venous angioplasty or patch"], "Flow checked and haemostasis confirmed", "Chest drain placed if the pleura was opened, and the wound closed in layers"],
     imm: "Sling for comfort for 1–2 weeks", extra: ["Anticoagulation or antiplatelet therapy as per the vascular team"], red: "Red flags: arm swelling, colour change or coldness, hand numbness, chest pain, breathing difficulty, wound bleeding", follow: "Follow-up in 10–14 days with the vascular team; duplex at 6 weeks",
     phases: [["Protection", "0–2 weeks", "sling for comfort, early shoulder motion within limits"], ["Early mobilisation", "2–6 weeks", "progressive shoulder range of motion"], ["Strengthening", "6–12 weeks", "progressive strengthening"], ["Return to activity", "3 months", "return to full activity as the vascular team advises"]],
     ret: "Return to driving 2–4 weeks; desk work 2 weeks; manual labour 3 months, according to the vascular team", rf: "Red flags: graft thrombosis, arm ischaemia or swelling, bleeding, pneumothorax",
@@ -32620,11 +32689,11 @@ const OP_PROCS_MORE_8 = [
     tech: [opS("junction", "Tendon junction", ["Pulvertaft weave", "End-to-end suture"], 2), opS("kwire", "K-wire across the interphalangeal joint", ["Placed", "Not placed"], 2)],
     steps: [
       "Dorsal incision made over the thumb metacarpal and the distal extensor pollicis longus stump identified, protecting the dorsal sensory branches of the radial nerve",
-      ["Cause of the rupture identified and addressed, with prominent hardware or a bony spur removed or smoothed", (v) => v.cause === "Attritional rupture" || v.cause === "Rheumatoid rupture"],
+      ["Cause of the rupture identified and addressed, with [[prominent hardware removed|a bony spur smoothed]]", (v) => v.cause === "Attritional rupture" || v.cause === "Rheumatoid rupture"],
       "Frayed tendon excised back to healthy tendon and the distal stump prepared",
       "Second incision made over the dorsum of the index metacarpophalangeal joint and the extensor indicis proprius identified ulnar and deep to the extensor digitorum communis",
       "Extensor indicis proprius divided distal to the metacarpophalangeal joint, leaving the extensor digitorum communis to the index finger intact and confirming independent index extension",
-      "Third incision made over the dorsum of the wrist or distal forearm and the extensor indicis proprius withdrawn proximally with a tendon retriever",
+      "Third incision made over the dorsum of the [[wrist|distal forearm]] and the extensor indicis proprius withdrawn proximally with a tendon retriever",
       "Tendon passed subcutaneously to the thumb with a tendon passer, in a straight line of pull",
       ["Extensor indicis proprius woven through the distal extensor pollicis longus stump (Pulvertaft weave) and secured with non-absorbable sutures", (v) => v.junction !== "End-to-end suture"],
       ["Extensor indicis proprius sutured end-to-end to the distal stump with a core suture", (v) => v.junction === "End-to-end suture"],
@@ -32652,7 +32721,7 @@ const OP_PROCS_MORE_8 = [
     steps: [
       "Distal incision made over the dorsum of the third metacarpal and a proximal incision over the dorsal radial shaft, with the superficial radial nerve branches identified and protected",
       "Fracture reduced indirectly by longitudinal traction, and length, alignment and rotation checked on imaging",
-      ["Joint surface fragments fixed with percutaneous K-wires or screws before the plate was fixed", (v) => v.articular === "Fixed percutaneously first"],
+      ["Joint surface fragments fixed with percutaneous [[K-wires|screws]] before the plate was fixed", (v) => v.articular === "Fixed percutaneously first"],
       "Bridge plate passed deep to the extensor tendons from the third metacarpal to the radial shaft and positioned on imaging",
       "Plate fixed to the third metacarpal with bicortical screws, then length and alignment checked again",
       "Plate fixed to the radial shaft with bicortical screws",
@@ -32681,11 +32750,11 @@ const OP_PROCS_MORE_8 = [
       "Third extensor compartment opened and the extensor pollicis longus released and transposed",
       ["Dorsal distal radius exposed between the third and fourth extensor compartments", (v) => v.interval !== "Fourth compartment elevated"],
       ["Fourth extensor compartment elevated subperiosteally and the dorsal distal radius exposed", (v) => v.interval === "Fourth compartment elevated"],
-      "Impacted dorsal fragment or die punch elevated and the articular surface reduced under direct vision, and checked on imaging",
+      "Impacted [[dorsal fragment|die-punch fragment]] elevated and the articular surface reduced under direct vision, and checked on imaging",
       ["Bone graft placed beneath the elevated articular surface", (v) => v.graft === "Autograft"],
       ["Bone graft substitute placed beneath the elevated articular surface", (v) => v.graft === "Allograft or substitute"],
       "Dorsal plate applied and fixed with locking screws, with the screw lengths checked on imaging",
-      "Retinaculum or the floor of the fourth compartment repaired over the plate to separate it from the extensor tendons",
+      "[[Retinaculum|Floor of the fourth compartment]] repaired over the plate to separate it from the extensor tendons",
       "Wounds closed in layers",
     ],
     imm: "Splint for 1\u20132 weeks then a removable splint", restr: "No lifting until union, typically 8\u201312 weeks", red: "Red flags: fever, wound drainage, tendon pain, loss of finger or thumb extension (extensor tendon rupture), loss of reduction", follow: "Follow-up in 10\u201314 days; serial radiographs",
@@ -32707,11 +32776,11 @@ const OP_PROCS_MORE_8 = [
       "Traction applied to the hand with a traction tower",
       "Standard 3-4 and 4-5 portals made and the radiocarpal joint irrigated by gravity, with the haematoma and debris cleared",
       "Articular surface, scapholunate and lunotriquetral ligaments and the TFCC inspected",
-      "Articular fragments reduced under arthroscopic vision, with a probe or K-wire as a joystick, and held with K-wires",
+      "Articular fragments reduced under arthroscopic vision, with a [[probe|K-wire]] as a joystick, and held with K-wires",
       "Articular reduction confirmed arthroscopically and on imaging, with the step and gap under 2 mm",
       ["Fracture fixed through a volar approach with a volar locking plate", (v) => v.fixation !== "Percutaneous screws or K-wires"],
-      ["Fracture fixed with percutaneous screws or K-wires", (v) => v.fixation === "Percutaneous screws or K-wires"],
-      ["Associated scapholunate, lunotriquetral or TFCC injury addressed (debrided, repaired or pinned according to the injury)", (v) => !!v.ligament && v.ligament !== "None found"],
+      ["Fracture fixed with percutaneous [[screws|K-wires]]", (v) => v.fixation === "Percutaneous screws or K-wires"],
+      ["Associated scapholunate, lunotriquetral or TFCC injury addressed ([[debrided|repaired|pinned]])", (v) => !!v.ligament && v.ligament !== "None found"],
       "Final arthroscopic check of the articular surface, portals closed and the forearm checked for swelling",
     ],
     imm: "Splint for 1\u20132 weeks then a removable splint", restr: "No lifting until union, typically 8\u201312 weeks", red: "Red flags: fever, wound drainage, tight or swollen forearm, median nerve symptoms, loss of reduction", follow: "Follow-up in 10\u201314 days; serial radiographs",
@@ -32735,7 +32804,7 @@ const OP_PROCS_MORE_8 = [
       "Fragment reduced under direct vision and held provisionally with a K-wire",
       ["Rim plate applied over the fragment and fixed with screws", (v) => v.fixation === "Rim plate" || !v.fixation],
       ["Hook plate applied with the hooks engaging the rim fragment and fixed proximally with screws", (v) => v.fixation === "Hook plate"],
-      ["Fragment fixed with wires or suture anchors through the volar rim", (v) => v.fixation === "Wires or suture anchors"],
+      ["Fragment fixed with [[wires|suture anchors]] through the volar rim", (v) => v.fixation === "Wires or suture anchors"],
       "Reduction of the rim fragment and of the carpus checked on lateral and tilted lateral views",
       "Pronator quadratus repaired where possible and wounds closed in layers",
     ],
@@ -32814,6 +32883,12 @@ OP_BASIC.families.forEach((f) => OP_FAMILIES.push(f));
 const OP_PROCS_BASIC = OP_BASIC.procedures;
 
 const OPERATIVE_PROCEDURES = [...OP_FULL_PROCEDURES, ...OP_PROCS_BASIC];
+// every Other in an operative template opens a box to say what, as in the clinic templates (ensureOtherFreeText)
+OPERATIVE_PROCEDURES.forEach((p) => {
+  const sections = ["findings", "technique", "closure"].filter((k) => Array.isArray(p[k])).map((k) => ({ fields: p[k] }));
+  sections.forEach((sec) => showOtherBoxOnlyWhenChosen(sec.fields));
+  ensureOtherFreeText({ sections });
+});
 
 // ---- Surgeon audit of the operative standards (30 October 2026) ----------------------------------------------------------------
 // Applied exactly as returned in "UpperTrack-operative-standards-audited.docx", compared line by line with the review copy that was
@@ -33091,9 +33166,16 @@ function opSetValue(state, key, value) {
 function opFieldLines(proc, fields, state) {
   const v = opLocalView(state, proc.id);
   const lines = [];
-  resolveFields(fields || [], v).forEach((f) => {
-    if (!f.key) return;
-    const raw = v[f.key];
+  const resolved = resolveFields(fields || [], v);
+  // an "Other" answer is written as what was typed in its box (the box itself is not written as a line of its own)
+  const otherBoxes = new Set(resolved.filter((f) => f.key && (f.options || []).some((o) => CATCH_ALL_OPTION_RE.test(String(o)))).map((f) => `${f.key}Other`));
+  resolved.forEach((f) => {
+    if (!f.key || otherBoxes.has(f.key)) return;
+    let raw = v[f.key];
+    if (otherBoxes.has(`${f.key}Other`)) {
+      const typed = v[`${f.key}Other`];
+      raw = Array.isArray(raw) ? raw.map((x) => resolveOtherValue(x, typed)).filter(Boolean) : resolveOtherValue(raw, typed);
+    }
     if (!opHasValue(raw) && f.type !== "numberGroup") return;
     let text;
     if (f.type === "checkbox") text = opJoin(raw);
@@ -33474,13 +33556,60 @@ function buildRehabNote(s) {
 // edited keeps following the standard text, so a change of side or finding is reflected in it (clock-face positions
 // included); a line the surgeon has edited is theirs and never changes; a standard step that newly applies appears;
 // one the surgeon deleted never comes back. Lines they add themselves are simply theirs.
+// ---- choices within a standard step (7 December 2026) ----------------------------------------------------------------------------
+// Where the standard technique has alternatives ("subscapularis split or taken down"), the step holds them as a choice:
+// [[split|taken down]], or [[field:label=Value|...]] when the operation already records that choice as a field, so the step and
+// the field are one answer. The note writes only the option chosen (the first until another is chosen); the steps editor and
+// the quick note show each choice as buttons. A line the surgeon has reworded is theirs and no longer offers choices.
+const OP_CHOICE_RE = /\[\[([^[\]]+?)\]\]/g;
+function opParseChoice(body) {
+  const m = /^([a-zA-Z_]+):(.+)$/.exec(body);
+  const key = m && m[2].includes("=") ? m[1] : null;
+  const options = (key ? m[2] : body).split("|").map((o) => { const i = o.lastIndexOf("="); return key && i > 0 ? { label: o.slice(0, i), value: o.slice(i + 1) } : { label: o, value: null }; });
+  return { key, options };
+}
+function opChoicesIn(tpl) { const out = []; String(tpl || "").replace(OP_CHOICE_RE, (_, b) => { out.push(opParseChoice(b)); return ""; }); return out; }
+// The option chosen for the i-th choice of a line: a bound choice follows its field (the operation's own, or a whole-note field
+// such as op__tourniquet); otherwise the surgeon's pick, or the first.
+function opChoiceIndex(tok, i, ref, v, picks) {
+  if (tok.key) { const j = tok.options.findIndex((o) => o.value === v[tok.key]); if (j >= 0) return j; }
+  const p = picks && picks[ref] ? picks[ref][i] : undefined;
+  return Number.isInteger(p) && p >= 0 && p < tok.options.length ? p : 0;
+}
+function opResolveChoices(tpl, ref, v) {
+  let i = -1;
+  return String(tpl).replace(OP_CHOICE_RE, (_, b) => { i += 1; const tok = opParseChoice(b); return tok.options[opChoiceIndex(tok, i, ref, v, v.stepChoices)].label; });
+}
+// Choosing an option: a bound choice sets its field; an unbound one is kept per line (procedure__stepChoices).
+const opChoiceFieldKey = (procId, key) => (key.startsWith("op__") ? key : opKey(procId, key));
+function opSetStepChoice(state, procId, ref, i, idx, tok) {
+  if (tok && tok.key) return { ...state, [opChoiceFieldKey(procId, tok.key)]: tok.options[idx].value };
+  const k = opKey(procId, "stepChoices"), cur = state[k] || {};
+  return { ...state, [k]: { ...cur, [ref]: { ...(cur[ref] || {}), [i]: idx } } };
+}
+// The lines of an operation that offer a choice, with what is chosen; lines reworded or deleted by the surgeon are left out.
+const opChoiceView = (state, procId) => ({ ...Object.fromEntries(Object.entries(state || {}).filter(([k]) => k.startsWith("op__"))), ...opLocalView(state, procId) });
+function opStepChoiceLines(state, proc, procs, isPrimary) {
+  const v = opChoiceView(state, proc.id);
+  const loaded = state[opKey(proc.id, "stepsLoaded")] === true;
+  const stored = loaded ? opEffectiveSteps(state, proc, procs, isPrimary) : null;
+  return opStandardSteps(proc, state, procs, isPrimary).filter((x) => x.tpl).filter((x) => {
+    if (!stored) return true;
+    const line = stored.find((l) => l.ref === x.ref);
+    return line && !line.edited;
+  }).map((x) => ({ ref: x.ref, tpl: x.tpl, tokens: opChoicesIn(x.tpl).map((tok, i) => ({ ...tok, chosen: opChoiceIndex(tok, i, x.ref, v, v.stepChoices) })) }));
+}
+
 function opStandardSteps(proc, state, procs, isPrimary) {
   const v = opLocalView(state, proc.id);
   const ctx = opContext(procs, opSideWord(state), state);
+  // a line that holds a choice keeps its template (tpl), and its text is the option chosen
+  const cv = opChoiceView(state, proc.id);
+  const resolve = (ref, raw) => (opHasValue(raw) && String(raw).includes("[[") ? { ref, text: opResolveChoices(raw, ref, cv), tpl: raw } : { ref, text: raw });
   // a preparation line is a string, or a function of the form and the safety section that may return null
-  const prep = isPrimary ? proc.prep.map((t, i) => ({ ref: `prep:${i}`, text: typeof t === "function" ? t(v, ctx) : t })).filter((x) => opHasValue(x.text)) : [];
-  const body = proc.steps.map((st, i) => (!st.if || st.if(v, ctx) ? { ref: `steps:${i}`, text: opStepText(st, v, ctx) } : null)).filter((x) => x && opHasValue(x.text));
-  const closure = isPrimary ? proc.closureSteps.map((t, i) => ({ ref: `closure:${i}`, text: t })) : [];
+  const prep = isPrimary ? proc.prep.map((t, i) => resolve(`prep:${i}`, typeof t === "function" ? t(v, ctx) : t)).filter((x) => opHasValue(x.text)) : [];
+  const body = proc.steps.map((st, i) => (!st.if || st.if(v, ctx) ? resolve(`steps:${i}`, opStepText(st, v, ctx)) : null)).filter((x) => x && opHasValue(x.text));
+  const closure = isPrimary ? proc.closureSteps.map((t, i) => resolve(`closure:${i}`, t)) : [];
   return [...prep, ...body, ...closure];
 }
 function opSyncSteps(stored, std, removed) {
@@ -34637,7 +34766,46 @@ function OpLinesEditor({ lines, onChange, addLabel, noun, size = 14 }) {
 
 // The steps are the surgeon's own words. Nothing is loaded for them: they choose to start from the standard steps,
 // or from nothing, and then reword, delete or add as the operation went.
-function OpStepsEditor({ proc, op, procs, isPrimary, setField, onLoad }) {
+// The choices of an operation's standard steps, as buttons set into the sentence; the chosen option is filled.
+function OpStepChoices({ proc, op, procs, isPrimary, onChoose, title }) {
+  const rows = opStepChoiceLines(op, proc, procs, isPrimary);
+  if (!rows.length) return null;
+  return (
+    <div role="group" aria-label={`Choices in the ${proc.name} steps`} className="mb-3 rounded-2xl p-3" style={{ background: T.surface, border: `1px solid ${T.border}` }}>
+      <div className="text-[14px] font-medium" style={{ color: T.ink }}>{title || "Choose what was done"}</div>
+      <div className="text-[13px] mb-2" style={{ color: T.inkSoft }}>The note writes only the option chosen.</div>
+      <div className="flex flex-col gap-3">
+        {rows.map((row) => {
+          const parts = String(row.tpl).split(OP_CHOICE_RE);   // text, choice, text, choice, ...
+          let t = -1;
+          return (
+            <div key={row.ref} className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5 text-[14px] leading-snug" style={{ color: T.ink }}>
+              {parts.map((part, k) => {
+                if (k % 2 === 0) return part.trim() ? <span key={k}>{part.trim()}</span> : null;
+                t += 1;
+                const tokIndex = t, tok = row.tokens[tokIndex];
+                // an option can stand for more than one field value (a humeral head "removed" for arthritis or necrosis): shown once
+                const chosenLabel = tok.options[tok.chosen].label;
+                return tok.options.map((o, oi) => {
+                  if (tok.options.findIndex((x) => x.label === o.label) !== oi) return null;
+                  const on = o.label === chosenLabel;
+                  return (
+                    <button key={`${k}-${oi}`} onClick={() => onChoose(row.ref, tokIndex, oi, tok)} aria-pressed={on} className="rounded-full px-3 text-[14px] text-left active:scale-95 transition"
+                      style={{ minHeight: 44, background: on ? T.teal : T.slateChip, color: on ? "#fff" : T.ink, border: `1px solid ${on ? T.teal : T.border}` }}>
+                      {o.label}
+                    </button>
+                  );
+                });
+              })}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function OpStepsEditor({ proc, op, procs, isPrimary, setField, onLoad, onChoose }) {
   const key = opKey(proc.id, "stepLines");
   const removedKey = opKey(proc.id, "stepsRemoved");
   const lines = opEffectiveSteps(op, proc, procs, isPrimary);
@@ -34663,6 +34831,7 @@ function OpStepsEditor({ proc, op, procs, isPrimary, setField, onLoad }) {
       {standardCount === 0 && lines.length === 0 && (
         <div className="text-[14px] mb-3" style={{ color: T.inkSoft }}>No standard steps for this operation yet. Add the steps you performed.</div>
       )}
+      {loaded && onChoose && <OpStepChoices proc={proc} op={op} procs={procs} isPrimary={isPrimary} onChoose={onChoose} />}
       <OpLinesEditor lines={lines} onChange={commit} addLabel="Add step" noun="Step" size={15} />
       {loaded && !confirmReload && (
         <button onClick={() => setConfirmReload(true)} className="mt-2 flex items-center gap-1.5 rounded-xl px-4 text-[14px] font-semibold active:scale-95" style={{ background: T.slateChip, color: T.ink, border: `1px solid ${T.border}`, minHeight: 44 }}>
@@ -34818,7 +34987,18 @@ function OpOrderList({ procs, primary, onMove }) {
 // digit are asked in one place, and one tap writes the standard technique, closure and plan for every procedure chosen and opens the
 // note. It is the surgeon's choice, like loading the standard steps one procedure at a time; nothing is written that they did not
 // choose, and everything stays editable in its own section. Findings and details stay as recorded (none, if none were).
-const OP_QUICK_PICKS = ["ctr-open", "ctr-mini-open", "trigger-finger-open", "trigger-finger-percutaneous", "de-quervain-release", "ganglion-excision", "glomus-tumour-excision", "gctts-excision", "carpal-boss-excision", "cubital-tunnel-release", "felon-drainage", "paronychia-drainage", "nail-bed-repair"];
+const OP_QUICK_PICKS = ["ctr-open", "ctr-mini-open", "trigger-finger-open", "trigger-finger-percutaneous", "de-quervain-release", "ganglion-excision", "glomus-tumour-excision", "gctts-excision", "carpal-boss-excision", "felon-drainage", "paronychia-drainage", "nail-bed-repair"];
+// The common short operations the quick note is for (the shortcuts above, and a few more found by search or the table). Major
+// operations are documented section by section, never through the quick note (7 December 2026).
+const OP_SHORT_CASES = new Set([...OP_QUICK_PICKS, "ctr-endoscopic", "de-quervain-endoscopic-release", "intersection-syndrome-release", "percutaneous-needle-aponeurotomy",
+  "digital-neuroma-excision", "fingertip-skin-graft", "hand-bone-lesion-biopsy", "hand-hardware-removal", "wrist-image-guided-injection"]);
+const opIsShortCase = (procs) => procs.length > 0 && procs.every((p) => OP_SHORT_CASES.has(p.id));
+// Apply a step choice through setField (the screen's way of changing one value).
+function opChooseVia(setField, op, procId, ref, i, idx, tok) {
+  const next = opSetStepChoice(op, procId, ref, i, idx, tok);
+  const k = tok && tok.key ? opChoiceFieldKey(procId, tok.key) : opKey(procId, "stepChoices");
+  setField(k, next[k]);
+}
 function opQuickStandardNote(state) {
   return opSelected(state).reduce((s, p) => (s[opKey(p.id, "stepsLoaded")] === true ? s : opLoadSteps(s, p.id)), state);
 }
@@ -34830,7 +35010,7 @@ function opDigitFieldsOf(proc) {
   return out.slice(0, 1);
 }
 function OpQuickNote({ op, procs, setField, onWrite }) {
-  if (!procs.length) return null;
+  if (!opIsShortCase(procs)) return null;
   const quick = [OP_DETAIL_FIELDS.find((f) => f.key === "op__side"), OP_SAFETY_FIELDS.find((f) => f.key === "op__anaesthesia"), OP_SAFETY_FIELDS.find((f) => f.key === "op__tourniquet")];
   const loaded = procs.every((p) => op[opKey(p.id, "stepsLoaded")] === true);
   return (
@@ -34841,6 +35021,13 @@ function OpQuickNote({ op, procs, setField, onWrite }) {
       {procs.map((p) => opDigitFieldsOf(p).map((f) => (
         <OpFields key={`${p.id}-${f.key}`} fields={opNsFields(p.id, [{ ...f, label: procs.length > 1 ? `${f.label} (${p.name})` : f.label }])} op={op} setField={setField} region={p.region} />
       )))}
+      {/* the choices in the standard steps, so the quick note is written with the technique actually used */}
+      <div className="mt-4">
+        {procs.map((p) => (
+          <OpStepChoices key={p.id} proc={p} op={op} procs={procs} isPrimary={p === opPrimaryOf(op)} title={procs.length > 1 ? `Choose what was done: ${p.name}` : undefined}
+            onChoose={(ref, i, idx, tok) => opChooseVia(setField, op, p.id, ref, i, idx, tok)} />
+        ))}
+      </div>
       <button onClick={onWrite} className="w-full mt-4 rounded-xl px-4 font-medium text-[15px] flex items-center justify-center gap-2 active:scale-95 transition" style={{ minHeight: 48, background: T.gradientTeal, color: "#fff" }}>
         <FileText size={18} /> {loaded ? "Open the note" : "Write the standard note"}
       </button>
@@ -34878,7 +35065,7 @@ function OpProcedureBody({ proc, op, procs, isPrimary, setField, onLoadSteps }) 
         </OpGroup>
       )}
       <OpGroup title="Operative steps">
-        <OpStepsEditor proc={proc} op={op} procs={procs} isPrimary={isPrimary} setField={setField} onLoad={() => onLoadSteps(proc.id)} />
+        <OpStepsEditor proc={proc} op={op} procs={procs} isPrimary={isPrimary} setField={setField} onLoad={() => onLoadSteps(proc.id)} onChoose={(ref, i, idx, tok) => opChooseVia(setField, op, proc.id, ref, i, idx, tok)} />
       </OpGroup>
       <OpPitfalls items={ref.pitfalls} />
     </div>
@@ -36327,6 +36514,8 @@ function usePenHover() {
     };
   }, []);
 }
+const UT_BUILD = "ut-a68762b413924aa4";
+
 export default function App() {
   // set the tags an installed iOS app needs, where the project's own index.html has not (see applyStandaloneMeta)
   useEffect(() => { applyStandaloneMeta(typeof document !== "undefined" ? document : null); }, []);
@@ -36690,7 +36879,7 @@ export default function App() {
   return (
     <ReferenceCtx.Provider value={referenceValue}>
     <HoldVisitCtx.Provider value={{ hold: visitHasContent(session, opNote) ? holdVisit : null, heldCount: heldVisits.length }}>
-    <div>
+    <div data-build={UT_BUILD}>
       <style>{DESIGN_SYSTEM_CSS}</style>
       <SessionBar
         session={session}
