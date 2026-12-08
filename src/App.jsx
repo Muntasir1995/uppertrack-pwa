@@ -16380,11 +16380,14 @@ function ensureHistoryEssentials(c) {
   // previous treatment, then the response to it
   let prev = find(["prevTreatment"]);
   if (!prev) { prev = { ...STANDARD_PREV_TREATMENT, options: [...STANDARD_PREV_TREATMENT.options] }; history.fields.push(prev); }
-  if (!all.some((f) => f.key === "treatmentResponse") && !all.some((f) => f.key && /response/i.test(f.key) && f !== prev)) {
-    const host = [history.fields, ...sections.map((sec) => sec.fields)].find((fs) => fs.includes(prev)) || history.fields;
-    host.splice(host.indexOf(prev) + 1, 0, { ...STANDARD_TREATMENT_RESPONSE });
-  } else if (!all.some((f) => f.key === "treatmentResponse") && !all.some((f) => f.key && /^(injection|surgery)?response$/i.test(f.key))) {
-    history.fields.push({ ...STANDARD_TREATMENT_RESPONSE });
+  // A response asked only for one treatment (injectionResponse, surgeryResponse) does not answer for the rest, so the general
+  // question is added beside it. It shows once a treatment other than None is ticked, as in the templates that already ask it,
+  // and sits after the previous treatment question and its own Other box.
+  if (!all.some((f) => f.key === "treatmentResponse")) {
+    const host = [history.fields, ...sections.map((sec) => sec.fields), ...all.map((f) => f.fields).filter(Array.isArray)].find((fs) => fs.includes(prev)) || history.fields;
+    let at = host.indexOf(prev) + 1;
+    while (host[at] && host[at].type === "conditional" && !host[at].key && (host[at].fields || []).some((g) => g.key === "prevTreatmentOther")) at++;
+    host.splice(at, 0, { type: "conditional", when: (s) => (s.prevTreatment || []).some((o) => !/^none$/i.test(String(o))), fields: [{ ...STANDARD_TREATMENT_RESPONSE }] });
   }
   // relevant medical history, always with Other
   const pmh = find(["medHistory", "relevantHistory"]);
@@ -22284,8 +22287,12 @@ function isDetailField(field) {
 
 function FieldGroup({ fields, state, setField, region, keyPrefix, dedupeFields }) {
   const resolved = dedupeFields(fields);
-  const essential = resolved.filter((f) => !isDetailField(f));
-  const detail = resolved.filter((f) => isDetailField(f));
+  // A conditional field (an "Other" box, the response to previous treatment) belongs to the field before it, so it goes where
+  // that field goes. Left among the leading fields, it appeared far above its question, out of sight once the detail opened.
+  const detailFlags = [];
+  resolved.forEach((f, i) => { detailFlags.push(f && f.type === "conditional" && !f.key && i > 0 ? detailFlags[i - 1] : isDetailField(f)); });
+  const essential = resolved.filter((f, i) => !detailFlags[i]);
+  const detail = resolved.filter((f, i) => detailFlags[i]);
 
   // Opens itself when anything inside already has a value, so returning to a
   // partly-filled template never appears to have lost data.
@@ -22304,7 +22311,7 @@ function FieldGroup({ fields, state, setField, region, keyPrefix, dedupeFields }
           className="w-full flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 mb-3 font-semibold text-[13px] active:scale-95 transition"
           style={{ background: T.slateChip, border: `1px dashed ${T.borderStrong}`, color: T.inkSoft, minHeight: 44 }}
         >
-          <ChevronDown size={16} /> More detail ({detail.length})
+          <ChevronDown size={16} /> More detail ({detail.filter((f) => f.type !== "conditional").length})
         </button>
       )}
       {detail.length > 0 && showDetail && (
