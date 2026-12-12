@@ -220,6 +220,55 @@ const ROTATOR_CUFF_STAGING_FIELDS = [
     "The Management Pathway reads these entries at the “Suitable for repair?” step. Draft for surgeon review, added on 28 November 2026.",
   ] },
 ];
+// Partial-thickness rotator cuff tears: Ellman side and depth, and the algorithm of Łukasiewicz, McFarland and Weber (Ann Jt, 2023).
+// Draft for surgeon review (12 December 2026). Depths in mm and as a share of the tendon after Ellman (Clin Orthop Relat Res, 1990);
+// the 6 mm footprint rule for articular-side tears after Curtis et al., as cited in that review.
+const PARTIAL_CUFF_SOURCES = "Draft for surgeon review, added on 12 December 2026. Sources: Łukasiewicz, McFarland and Weber, Partial rotator cuff tears: algorithmic approach to treatment (Ann Jt, 2023;8:21); Ellman (Clin Orthop Relat Res, 1990).";
+const ELLMAN_SIDE_PHRASES = {
+  "Articular side (A)": "articular side (Ellman A)",
+  "Bursal side (B)": "bursal side (Ellman B)",
+  "Intratendinous (C)": "intratendinous (Ellman C)",
+};
+const ELLMAN_GRADE_PHRASES = {
+  "Grade 1 (under 3 mm, under 25%)": "Ellman grade 1 (under 3 mm deep, under 25% of the tendon)",
+  "Grade 2 (3–6 mm, 25–50%)": "Ellman grade 2 (3–6 mm deep, 25–50% of the tendon)",
+  "Grade 3 (over 6 mm, over 50%)": "Ellman grade 3 (over 6 mm deep, over 50% of the tendon)",
+};
+const PARTIAL_CUFF_FIELDS = [
+  { type: "select", key: "ellmanSide", label: "Partial tear side (Ellman A, B or C)", options: Object.keys(ELLMAN_SIDE_PHRASES), columns: 1, noteLabel: "Partial tear side", notePhrases: ELLMAN_SIDE_PHRASES },
+  { type: "select", key: "ellmanGrade", label: "Ellman classification — depth (grade)", options: Object.keys(ELLMAN_GRADE_PHRASES), columns: 1, noteLabel: "Partial tear depth", notePhrases: ELLMAN_GRADE_PHRASES },
+  { type: "select", key: "ellmanGradedOn", label: "Partial tear graded on", options: ["MRI", "Ultrasound", "Arthroscopy"], columns: 3, noteLabel: "Graded on", notePhrases: { MRI: "graded on MRI", Ultrasound: "graded on ultrasound", Arthroscopy: "graded at arthroscopy" } },
+  { type: "info", title: "Ellman classification — partial-thickness tears (reference)", items: [
+    "Grade 1 – Under 3 mm deep (under a quarter of the tendon thickness).",
+    "Grade 2 – 3 to 6 mm deep (a quarter to a half of the tendon thickness).",
+    "Grade 3 – Over 6 mm deep (over half of the tendon thickness).",
+    "The side is recorded as A articular, B bursal or C intratendinous (interstitial). Ellman (Clin Orthop Relat Res, 1990). Grades 1–2 are the lower-grade group and grade 3 the high-grade group in the review below.",
+    "For an articular-side tear the normal footprint is about 12 mm wide; more than 6 mm of uncovered footprint seen from the joint marks a high-grade tear (Curtis et al., as cited by Łukasiewicz et al., 2023).",
+  ] },
+  { type: "info", title: "Partial tears — algorithm (pathway suggests)", items: [
+    "Start with non-operative care for months: oral analgesia, physiotherapy and stopping the provoking activity. Limited steroid injection is debated but may help.",
+    "A tear reported only as possible on MRI is not, on its own, a reason to operate: in the senior author's series MRI had a sensitivity of 83%, specificity of 35% and accuracy of 43%, with only 28% of scans definitive. The grade is confirmed at arthroscopy.",
+    "If symptoms persist after non-operative care: a lower-grade tear (Ellman 1–2, under 50%) may be debrided, with or without acromioplasty; a high-grade tear (Ellman 3, over 50%, or more than 6 mm of articular footprint uncovered) is usually repaired, arthroscopically or mini-open.",
+    "Repairing in situ or completing the tear first, and single- or double-row repair, made little difference to outcome. Acromioplasty seems more helpful for bursal-side tears; the senior author adds it only when bursoscopy shows marked impingement.",
+    "Nearly half of lower-grade tears treated by debridement and acromioplasty progressed to full-thickness tears in long-term follow-up, so pathway suggests counselling about this and reviewing if symptoms return.",
+    "Overhead throwing athletes: pathway suggests non-operative care, with a realistic discussion that return to throwing after surgery is uncertain.",
+    PARTIAL_CUFF_SOURCES,
+  ] },
+];
+// What the recorded Ellman entries suggest at the partial tear decision (display only; nothing here reaches the note).
+function partialCuffGuidance(s) {
+  const st = s || {}, out = [];
+  const g = st.ellmanGrade ? Number(String(st.ellmanGrade).match(/\d/)[0]) : null;
+  if (g === 3) out.push("Ellman grade 3 recorded (over 50%): pathway suggests the high-grade route, discussing repair.");
+  else if (g) out.push(`Ellman grade ${g} recorded (under 50%): pathway suggests the lower-grade route, where debridement with or without acromioplasty is reasonable.`);
+  if (st.ellmanSide === "Bursal side (B)") out.push("Bursal side: acromioplasty seems more helpful for bursal-side tears.");
+  if (st.ellmanSide === "Articular side (A)") out.push("Articular side: more than 6 mm of uncovered footprint at arthroscopy marks a high-grade tear.");
+  if (st.ellmanSide === "Intratendinous (C)") out.push("Intratendinous: not visible from either surface at arthroscopy, so its grade rests on imaging.");
+  if (st.ellmanGradedOn === "MRI") out.push("Graded on MRI only: MRI was unreliable for partial tears in the review's series (accuracy 43%), so the grade is confirmed at arthroscopy.");
+  if (!out.length) return ["Record the Ellman side and depth under Diagnosis Classification for prompts here."];
+  out.push("Draft for surgeon review: prompts, not a decision.");
+  return out;
+}
 // What the recorded staging suggests at the repair decision (display only; nothing here reaches the note).
 function rotatorCuffRepairGuidance(s) {
   const st = s || {}, out = [];
@@ -289,7 +338,42 @@ const rotatorCuffData = {
         ],
       },
       continueRehab: { type: "terminal", tone: "green", title: "Continue rehabilitation", text: "Pathway suggests continuing rehabilitation, discharging when goals are achieved." },
-      reviewImaging: { type: "info", title: "Review imaging", text: "Review imaging → MRI if indicated", next: "suitableForRepair" },
+      reviewImaging: { type: "info", title: "Review imaging", text: "Review imaging → MRI if indicated", next: "tearTypeQ" },
+      // Partial tears follow Łukasiewicz, McFarland and Weber (Ann Jt, 2023); draft for surgeon review (12 December 2026).
+      tearTypeQ: {
+        type: "question",
+        title: "Tear on imaging?",
+        text: "Pathway suggests separating full-thickness from partial-thickness tears, which follow different routes.",
+        options: [
+          { label: "Full-thickness tear", next: "suitableForRepair" },
+          { label: "Partial-thickness tear", next: "partialThrowerQ" },
+          { label: "No tear", next: "nonOperative" },
+        ],
+      },
+      partialThrowerQ: {
+        type: "question",
+        title: "Overhead throwing athlete?",
+        text: "Pathway suggests asking this first: return to throwing after surgery for a partial tear is uncertain.",
+        options: [
+          { label: "Yes", next: "partialThrowerTerminal" },
+          { label: "No", next: "partialGradeQ" },
+        ],
+      },
+      partialGradeQ: {
+        type: "question",
+        title: "Partial tear grade (Ellman)?",
+        text: "Non-operative care has not helped. Pathway suggests deciding by depth: under or over half of the tendon, or more than 6 mm of articular footprint uncovered.",
+        guidance: partialCuffGuidance,
+        options: [
+          { label: "Lower grade (Ellman 1–2, under 50%)", next: "partialDebridementTerminal" },
+          { label: "High grade (Ellman 3, over 50%, or over 6 mm of footprint uncovered)", next: "partialRepairTerminal" },
+          { label: "Possible tear on MRI only", next: "partialUncertainTerminal" },
+        ],
+      },
+      partialThrowerTerminal: { type: "terminal", tone: "amber", title: "Non-operative care for the thrower", text: "Pathway suggests continuing non-operative care for a partial tear in an overhead throwing athlete, with a realistic discussion that return to throwing after surgery is uncertain. Final decision rests with clinician and patient." },
+      partialDebridementTerminal: { type: "terminal", tone: "teal", title: "Shared decision-making: debridement", text: "Pathway suggests a shared decision-making discussion about arthroscopic debridement, with acromioplasty where marked impingement is seen (more helpful for bursal-side tears), counselling that nearly half of lower-grade tears progressed to full-thickness in long-term follow-up. Final decision rests with clinician and patient." },
+      partialRepairTerminal: { type: "terminal", tone: "teal", title: "Shared decision-making: repair", text: "Pathway suggests a shared decision-making discussion about repair of the high-grade partial tear, arthroscopic or mini-open; repairing in situ or after completing the tear, and single- or double-row repair, gave similar results. Final decision rests with clinician and patient." },
+      partialUncertainTerminal: { type: "terminal", tone: "amber", title: "Confirm the tear before deciding", text: "Pathway suggests not operating on an MRI report of a possible partial tear alone, since MRI is unreliable for these tears; continue non-operative care, or discuss arthroscopy where symptoms and examination support a tear, grading it at surgery." },
       suitableForRepair: {
         type: "question",
         title: "Suitable for repair?",
@@ -411,6 +495,8 @@ const rotatorCuffData = {
         // where superior migration starts, as well as for cuff tear arthropathy.
         { type: "conditional", when: (st) => ["Full thickness tear", "Massive tear", "Irreparable tear"].includes(st.diagPrimary), fields: ROTATOR_CUFF_STAGING_FIELDS },
         { type: "conditional", when: (st) => ["Massive tear", "Irreparable tear", "Cuff tear arthropathy"].includes(st.diagPrimary), fields: [hamadaField(), HAMADA_REFERENCE] },
+        // Ellman side and depth for a partial-thickness tear (draft for surgeon review, 12 December 2026).
+        { type: "conditional", when: (st) => st.diagPrimary === "Partial thickness tear", fields: PARTIAL_CUFF_FIELDS },
       ],
     },
     { id: "redflags", index: 7, title: "When to Stop and Reconsider", subtitle: "Red flags — also pinned via header button", fields: [{ type: "redflag", key: "redFlagsChecked" }] },
@@ -10108,6 +10194,31 @@ const drfOperativeFeatures = (s) => {
   return out;
 };
 
+// Reference text for the two classifications the distal radius template asks for (draft for surgeon review, 12 December 2026).
+// The AO/OTA groups follow the 2018 compendium (Meinberg et al., J Orthop Trauma, 2018), where the distal radius is 2R3 and the
+// distal ulna 2U3; Fernandez after Fernandez (1993) and Jupiter and Fernandez (J Hand Surg Am, 1997).
+const DRF_AO_OTA_REFERENCE = { type: "info", title: "AO/OTA classification — distal radius 2R3 (reference)", items: [
+  "A1 – Extra-articular: radial styloid avulsion.",
+  "A2 – Extra-articular: simple metaphyseal fracture (dorsal tilt as in Colles, or volar tilt as in Smith).",
+  "A3 – Extra-articular: wedge or multifragmentary metaphyseal fracture.",
+  "B1 – Partial articular: radial styloid (sagittal) fracture.",
+  "B2 – Partial articular: dorsal rim fracture (dorsal Barton).",
+  "B3 – Partial articular: volar rim fracture (volar Barton).",
+  "C1 – Complete articular: simple articular and simple metaphyseal fracture.",
+  "C2 – Complete articular: simple articular with a multifragmentary metaphysis.",
+  "C3 – Complete articular: multifragmentary articular surface.",
+  "Write it as 2R3 with the group (e.g. 2R3C2); an ulnar fracture is coded separately as 2U3. Partial articular (B) fractures are unstable shear injuries that usually need fixation; type C fractures are best assessed on CT. Interobserver agreement is good for type (A, B, C) and poorer for group and subgroup.",
+  "Meinberg et al., Fracture and Dislocation Classification Compendium (J Orthop Trauma, 2018). Reference text added on 12 December 2026: draft for surgeon review.",
+] };
+const DRF_FERNANDEZ_REFERENCE = { type: "info", title: "Fernandez classification — mechanism of injury (reference)", items: [
+  "Type I – Bending: the metaphysis fails under tension (Colles, Smith), with comminution of the opposite cortex. Pathway suggests closed reduction and a cast when stable, and pinning, external fixation or a plate when unstable.",
+  "Type II – Shearing: a fracture of the joint surface (volar or dorsal Barton, radial styloid). Pathway suggests open reduction with a buttress plate or screws.",
+  "Type III – Compression: articular impaction of subchondral and metaphyseal bone (die-punch, comminuted articular fracture). Pathway suggests closed, limited open or arthroscopically assisted reduction, or extensile open reduction, with pins, combined internal and external fixation and bone graft as needed.",
+  "Type IV – Avulsion: fractures at the ligament attachments (radial or ulnar styloid), with radiocarpal fracture-dislocation. Pathway suggests closed or open reduction with pins, screws or tension band wiring, and repair of the ligaments.",
+  "Type V – Combined: a combination of types, from high-energy injury. Pathway suggests combined methods, matched to each component.",
+  "Built on the mechanism, so it points towards treatment, and it notes the associated carpal and DRUJ injuries that change the plan.",
+  "Fernandez (1993); Jupiter and Fernandez, Comparative classification for fractures of the distal end of the radius (J Hand Surg Am, 1997). Reference text added on 12 December 2026: draft for surgeon review.",
+] };
 
 // What each recorded finding suggests, so that the pattern guides the choice of operation. Each rule names an option that is
 // in this diagnosis's list and says why; the picker shows them as prompts and the pathway lists them at its operative step.
@@ -10329,7 +10440,9 @@ const distalRadiusFxData = {
       subtitle: "AO/OTA, Fernandez, stability assessment",
       fields: [
         { type: "text", key: "aoOtaClassification", label: "AO/OTA classification" },
+        DRF_AO_OTA_REFERENCE,
         { type: "text", key: "fernandezClassification", label: "Fernandez classification" },
+        DRF_FERNANDEZ_REFERENCE,
         {
           type: "conditional",
           when: (s) => s.openFracture === "Yes",
@@ -10846,6 +10959,220 @@ const thumbUCLInjuryData = {
         { type: "info", title: "Thumb UCL pearls", items: ["A firm endpoint is often more informative than the absolute degree of valgus laxity.", "Compare with the contralateral thumb whenever possible to account for individual ligamentous laxity.", "A palpable mass proximal to the MCP joint raises suspicion for a Stener lesion, which generally prevents spontaneous healing.", "Restoration of thumb stability is the foundation for recovering effective key pinch."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Missed Stener lesion", "Chronic instability", "Delayed diagnosis", "Persistent MCP instability", "High-demand manual occupation"] },
         { type: "info", title: "Consultant tips", items: ["The quality of the endpoint during valgus stress testing is often more clinically meaningful than the measured angle of laxity.", "Always compare with the opposite thumb before concluding that instability is pathological.", "Maintain a high index of suspicion for Stener lesions in complete ruptures; failure to recognize them is a common cause of persistent instability.", "Protect ligament healing early, but introduce progressive thumb motion and strengthening in a structured manner once stability permits.", "Success should be measured by restoration of thumb stability, key pinch, dexterity, and return to meaningful activities, rather than ligament healing alone."] },
+      ],
+    }],
+};
+
+// Thumb metacarpophalangeal radial collateral ligament injury. DRAFT FOR SURGEON REVIEW (12 December 2026): drafted in the
+// structure of the thumb UCL template from Patel et al., Collateral ligament injuries of the metacarpophalangeal joint of the thumb:
+// a treatment algorithm (Strategies Trauma Limb Reconstr, 2010); Avery, Inkellis and Carlson, Thumb collateral ligament injuries in
+// the athlete (Curr Rev Musculoskelet Med, 2017); and Mitchell, Mitchell and Wu (Curr Rev Musculoskelet Med, 2022). Keys specific to
+// the radial side (rclEndpoint, varusExtension) so they never mix with the UCL template's answers when both are open for one patient.
+const RCL_SOURCES = "Draft for surgeon review, added on 12 December 2026. Sources: Patel et al. (Strategies Trauma Limb Reconstr, 2010); Avery, Inkellis and Carlson (Curr Rev Musculoskelet Med, 2017); Mitchell, Mitchell and Wu (Curr Rev Musculoskelet Med, 2022).";
+const thumbRCLInjuryData = {
+  id: "thumb-rcl-injury",
+  name: "Thumb Radial Collateral Ligament Injury",
+  region: "hand",
+  urgentFlags: [
+    { text: "Open thumb injury", consider: "Urgent reassessment recommended." },
+    { text: "MCP dislocation", consider: "Urgent reassessment recommended." },
+    { text: "Neurovascular compromise", consider: "Urgent reassessment recommended." },
+    { text: "Associated fracture-dislocation or a displaced articular fragment", consider: "Urgent reassessment recommended." },
+  ],
+  redFlags: [
+    { text: "The thumb remains painful despite apparently normal radiographs", consider: "Re-examine stability under local anaesthetic and consider ultrasound or MRI." },
+    { text: "Volar subluxation of the proximal phalanx on the lateral radiograph", consider: "Suspect a complete tear with dorsoradial capsular injury rather than a sprain." },
+    { text: "A palpable mass over the radial side of the MCP joint", consider: "Consider a rare Stener-equivalent lesion, with the ligament superficial to the abductor aponeurosis." },
+    { text: "Instability persists after appropriate immobilisation", consider: "Consider chronic RCL insufficiency needing late repair or reconstruction rather than further splinting." },
+    { text: "Pain localises away from the RCL", consider: "Reassess for UCL, volar plate or dorsal capsular injury, an occult fracture, or CMC joint pathology." },
+    { text: "Established MCP joint arthritis on radiographs", consider: "Ligament repair alone may not help; consider whether arthrodesis is the better discussion." },
+  ],
+  pathway: {
+    start: "initial",
+    nodes: {
+      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis → Apply Trauma Decision Ladder (recognise → assess MCP stability to varus stress → check for volar subluxation → determine completeness → determine treatment → protect healing → restore pinch function)", next: "acuteQ" },
+      acuteQ: {
+        type: "question",
+        title: "Acute injury (under about 3 weeks)?",
+        text: "Pathway suggests this first: repair was traditionally advised under about 3 weeks, and reconstruction for later injuries, though definitions of chronic vary.",
+        options: [
+          { label: "Yes", next: "gradeQ" },
+          { label: "No", next: "chronicQ" },
+        ],
+      },
+      gradeQ: {
+        type: "question",
+        title: "Firm endpoint on varus stress (grade 1–2)?",
+        text: "Pathway suggests deciding once the stress examination is complete, under local anaesthetic if guarding. A complete tear: no endpoint, more than 30° of opening or more than 15° more than the other thumb, or volar subluxation over 3 mm.",
+        options: [
+          { label: "Yes", next: "conservativeTrack" },
+          { label: "No", next: "completeQ" },
+        ],
+      },
+      conservativeTrack: { type: "info", title: "Immobilisation", text: "Hand-based thumb spica, leaving the interphalangeal joint free, for about 4–6 weeks → Hand therapy → Restore pinch", next: "persistentInstabilityQ" },
+      persistentInstabilityQ: {
+        type: "question",
+        title: "Persistent instability after immobilisation?",
+        text: "Pathway suggests this check once immobilisation and rehabilitation have been trialled.",
+        options: [
+          { label: "Yes", next: "lateTerminal" },
+          { label: "No", next: "continueConservativeTerminal" },
+        ],
+      },
+      continueConservativeTerminal: { type: "terminal", tone: "green", title: "Continue rehabilitation", text: "Pathway suggests continuing rehabilitation and restoring pinch strength." },
+      completeQ: {
+        type: "question",
+        title: "Complete tear with volar subluxation, a displaced fragment or high demand?",
+        text: "Complete RCL tears were traditionally treated in a cast, since no Stener lesion blocks healing; repair is increasingly advised because the ligament can heal lax and the joint sublux volarly and ulnarly.",
+        options: [
+          { label: "Yes", next: "repairTerminal" },
+          { label: "No", next: "completeChoiceTerminal" },
+        ],
+      },
+      repairTerminal: { type: "terminal", tone: "amber", title: "Discuss acute repair", text: "Pathway suggests shared decision-making about acute repair of the radial collateral ligament (suture anchor at its origin or insertion, with the dorsoradial capsule), then about 6 weeks in a hand-based thumb spica, protected rehabilitation and return to sport or work. Final decision rests with clinician and patient." },
+      completeChoiceTerminal: { type: "terminal", tone: "teal", title: "Shared decision: cast or repair", text: "Pathway suggests discussing both immobilisation and acute repair for a complete tear without subluxation: casting has a history of good results, but late instability and degenerative change can follow a ligament that heals lax. Final decision rests with clinician and patient." },
+      chronicQ: {
+        type: "question",
+        title: "Symptomatic instability without MCP arthritis?",
+        text: "Pathway suggests checking the joint surface before planning a ligament procedure for a chronic injury.",
+        options: [
+          { label: "Yes", next: "lateTerminal" },
+          { label: "No, arthritis present", next: "arthrodesisTerminal" },
+        ],
+      },
+      lateTerminal: { type: "terminal", tone: "amber", title: "Discuss late repair or reconstruction", text: "Pathway suggests shared decision-making about late repair if the ligament tissue is good, or reconstruction with a tendon graft (palmaris longus or flexor carpi radialis); advancement or redirection of the abductor pollicis brevis is an alternative. Late repair and reconstruction both gave good results in reported series, with more loss of MCP motion after late than early repair. Final decision rests with clinician and patient." },
+      arthrodesisTerminal: { type: "terminal", tone: "amber", title: "Discuss MCP arthrodesis", text: "Pathway suggests discussing thumb MCP arthrodesis where chronic instability has led to arthritis, since a ligament procedure alone is unlikely to relieve pain. Final decision rests with clinician and patient." },
+    },
+  },
+  sections: [{
+      id: "typical",
+      index: 1,
+      title: "Typical Patient",
+      subtitle: "Mechanism, patient factors, injury factors",
+      fields: [
+        { type: "checkbox", key: "mechanismOfInjury", label: "Mechanism of injury", options: ["Fall onto the radial side of the thumb", "Ball or player striking the thumb", "Forced adduction (ulnar deviation) injury", "Axial load", "Repetitive strain", "Other"] },
+        { type: "select", key: "dominantHandSide", label: "Dominant hand", options: ["Right", "Left"], columns: 2 },
+        { type: "text", key: "occupation", label: "Occupation" },
+        { type: "select", key: "activityLevel", label: "Activity level", options: ["Sedentary", "Active", "Manual labour", "Athlete"], columns: 2 },
+        { type: "checkbox", key: "injuryFactors", label: "Injury factors", options: ["Acute injury", "Chronic instability", "Previous thumb injury", "Ball or contact sport", "Polytrauma"] },
+      ],
+    },
+    {
+      id: "history",
+      index: 2,
+      title: "Focused History",
+      subtitle: "Pain, symptoms, baseline function, goals",
+      fields: [{ type: "select", key: "gender", label: "Gender", options: ["Male", "Female"], columns: 2 },{ type: "number", key: "age", label: "Age", suffix: "years" },{ type: "select", key: "side", label: "Side", options: ["Right", "Left", "Bilateral"], columns: 3 },{ type: "text", key: "occupationBeforeInjury", label: "Functional status before injury — Occupation" },{ type: "date", key: "injuryDate", label: "Date of injury" },{ type: "text", key: "timeSinceInjury", label: "Time since injury", placeholder: "e.g. 3 days" },{ type: "vas", key: "vas" },{ type: "checkbox", key: "symptoms", label: "Symptoms", options: ["Radial thumb pain", "Swelling", "Weak pinch", "Weak grip", "Difficulty holding a pen", "Difficulty turning keys", "Difficulty opening jars", "Thumb instability", "Bump over the radial MCP joint"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "text", key: "sport", label: "Sport" },{ type: "checkbox", key: "patientGoals", label: "Patient goals", options: ["Pain-free thumb", "Restore pinch", "Return to work", "Return to sport"] },],
+    },
+    {
+      id: "exam",
+      index: 3,
+      title: "Focused Examination",
+      subtitle: "Inspection, palpation, stability examination",
+      fields: [
+        { type: "checkbox", key: "inspection", label: "Inspection", options: ["Swelling", "Ecchymosis", "Dorsoradial prominence of the metacarpal head", "Volar or ulnar subluxation of the proximal phalanx", "Open wound", "Other"] },
+        { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
+          { type: "text", key: "inspectionOther", label: "Specify other inspection finding" },
+        ] },
+        { type: "checkbox", key: "palpation", label: "Palpation", options: ["RCL tenderness — metacarpal origin", "RCL tenderness — proximal phalanx insertion", "Dorsoradial capsule tenderness", "Palpable mass (radial side)", "UCL tenderness", "Volar plate tenderness"] },
+        { type: "select", key: "varusExtension", label: "Varus stress test — MCP in extension (accessory ligament)", options: ["Stable", "Increased laxity", "No endpoint"], columns: 3, noteLabel: "Varus stress test — MCP in extension" },
+        { type: "select", key: "varus30Flexion", label: "Varus stress test — MCP at 30° flexion (proper ligament)", options: ["Stable", "Increased laxity", "No endpoint"], columns: 3, noteLabel: "Varus stress test — MCP at 30° flexion" },
+        { type: "checkbox", key: "rclStressConditions", label: "Stress test conditions", options: ["Compared with contralateral thumb", "Repeated under local anaesthetic"] },
+        { type: "number", key: "rclDifferenceDegrees", label: "Opening compared with the other thumb — difference", suffix: "°", noteLabel: "Opening beyond the other thumb" },
+        { type: "select", key: "rclEndpoint", label: "Endpoint", options: ["Firm", "Soft", "Absent"], columns: 3 },
+        { type: "select", key: "rclDrawer", label: "Volar drawer (palmar subluxation)", options: ["Negative", "Positive"], columns: 2, noteLabel: "Volar drawer" },
+        { type: "number", key: "keyPinchKg", label: "Key pinch", suffix: "kg" },
+        { type: "number", key: "tipPinchKg", label: "Tip pinch", suffix: "kg" },
+        { type: "number", key: "gripStrengthKg", label: "Grip strength", suffix: "kg" },
+        { type: "select", key: "thumbOpposition", label: "Thumb opposition", options: ["Normal", "Limited"], columns: 2 },
+        ...abnormalCheck({ key: "digitalSensation", label: "Neurovascular — digital sensation", ok: "Normal"  }),
+        ...abnormalCheck({ key: "digitalPerfusion", label: "Neurovascular — digital perfusion", ok: "Normal"  }),
+        { type: "info", title: "Stress examination", items: ["Stabilise the metacarpal neck and apply an ulnar-directed (varus) force to the proximal phalanx, controlling rotation.", "At 30° flexion the proper ligament is tested; in extension the accessory ligament and volar plate.", "A complete tear is suggested by no endpoint, more than 30° of opening, more than 15° more than the other thumb, or palmar subluxation over 3 mm.", "Guarding gives false negatives: repeat under local anaesthetic if unsure. Stress radiographs are discouraged, since they may complete a partial tear.", RCL_SOURCES] },
+      ],
+    },
+    {
+      id: "imaging",
+      index: 4,
+      title: "Imaging",
+      subtitle: "Radiographs, ultrasound, selective MRI",
+      fields: [
+        { type: "checkbox", key: "imgViews", label: "Radiographs — views", options: ["AP", "Lateral", "Oblique"] },
+        { type: "info", title: "Radiographs — assess", items: ["Avulsion fracture (size, displacement, articular share)", "Volar subluxation of the proximal phalanx on the true lateral", "Ulnar deviation of the phalanx on the AP", "MCP arthritis in a chronic injury"] },
+        { type: "info", title: "Ultrasound (when indicated)", items: ["RCL integrity", "Site of the tear (origin, insertion, mid-substance)", "Dynamic instability"] },
+        { type: "info", title: "MRI — reserved for", items: ["Diagnostic uncertainty, partial against complete", "Chronic injuries", "High-demand patients when imaging will change management"] },
+        { type: "checkbox", key: "radiographsCommon", label: "Radiographs — findings", options: ["Normal appearances", "Volar subluxation", "Avulsion fragment", "Ulnar deviation of the proximal phalanx", "Degenerative change"] },
+        { type: "text", key: "radiographsFinding", label: "Radiographs — additional detail" },
+        { type: "checkbox", key: "ultrasoundCommon", label: "Ultrasound — findings", options: ["Normal appearances", "Partial ligament tear", "Complete ligament tear", "Dynamic subluxation", "Effusion", "Avulsion fragment"] },
+        { type: "text", key: "ultrasoundFinding", label: "Ultrasound — additional detail" },
+        { type: "checkbox", key: "mriCommon", label: "MRI — findings", options: ["Normal appearances", "Partial ligament tear", "Complete ligament tear", "Dorsal capsular injury", "Volar subluxation", "Bone marrow oedema", "Cartilage injury"] },
+        { type: "text", key: "mriFinding", label: "MRI — additional detail" },
+      ],
+    },
+    {
+      id: "differential",
+      index: 5,
+      title: "Differential Diagnosis / Associated Injuries",
+      subtitle: "Conditions actively excluded",
+      fields: [{ type: "checkbox", key: "differential", label: null, options: ["Thumb UCL injury", "Volar plate injury", "Dorsal capsular injury", "Thumb MCP dislocation", "Proximal phalanx base fracture", "Bennett fracture", "Thumb CMC joint injury or arthritis", "Scaphoid fracture", "De Quervain tenosynovitis"] }],
+    },
+    {
+      id: "diagnosis",
+      index: 6,
+      title: "Diagnosis Classification",
+      subtitle: "Injury grade, tear site, chronicity",
+      fields: [
+        { type: "select", key: "rclInjuryGrade", label: "RCL injury grade", options: ["Grade 1 (sprain, no laxity)", "Grade 2 (partial tear, laxity with a firm endpoint)", "Grade 3 (complete tear, no endpoint)"], columns: 1, noteLabel: "Diagnosis" },
+        { type: "info", title: "Collateral ligament grading (reference)", items: [
+          "Grade 1 – Small incomplete tear: tenderness, no laxity.",
+          "Grade 2 – Larger incomplete tear: asymmetric laxity with a firm endpoint.",
+          "Grade 3 – Complete tear: marked laxity, no firm endpoint; often with volar subluxation of the proximal phalanx.",
+          "There is no RCL-specific classification; this general collateral ligament grading is used (Patel et al., 2010).",
+        ] },
+        { type: "select", key: "rclTearSite", label: "Tear site", options: ["Metacarpal origin (proximal)", "Proximal phalanx insertion (distal)", "Mid-substance", "Not known"], columns: 1, noteLabel: "Tear site" },
+        { type: "info", title: "Tear site", items: ["Proximal tears are the most common on the radial side (55% proximal, 29% distal and 16% mid-substance in Coyle's series), the reverse of the ulnar side.", "The abductor aponeurosis overlies the RCL, so a Stener-equivalent lesion is very rare."] },
+        { type: "select", key: "rclChronicity", label: "Chronicity", options: ["Acute (under 3 weeks)", "Chronic (3 weeks or more)"], columns: 1, noteLabel: "Chronicity" },
+        { type: "checkbox", key: "rclAssociated", label: "Associated findings", options: ["Volar subluxation of the proximal phalanx", "Avulsion fracture", "Dorsoradial capsular tear", "MCP arthritis"] },
+      ],
+    },
+    {
+      id: "redflags",
+      index: 7,
+      title: "When to Stop and Reconsider",
+      subtitle: "Urgent red flags + reassessment triggers — also pinned via header button",
+      fields: [{ type: "redflag", key: "urgentFlagsChecked" }, { type: "redflag", key: "redFlagsChecked" }],
+    },
+    { id: "pathway", index: 8, title: "Management Pathway", subtitle: "Branching decision support" },
+    {
+      id: "followup",
+      index: 9,
+      title: "Standard Follow-up",
+      subtitle: "Review schedule",
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, assess stability and subluxation, immobilise if indicated" }, { left: "1–2 weeks", right: "Review swelling, reassess stability, review imaging" }, { left: "4–6 weeks", right: "Out of the splint if stable; begin protected motion and hand therapy" }, { left: "3 months", right: "Restore pinch strength; return to light work and sport-specific training" }, { left: "6 months", right: "Final assessment of stability, function, and unrestricted activity" }] },
+        { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "1–2 weeks", "4–6 weeks", "3 months", "6 months", "Other"], columns: 2 },
+        { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
+          { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
+        ] },
+        { type: "checkbox", key: "followUpReason", label: "Reason for follow-up", options: ["Routine review of treatment progress", "Reassess symptoms and function", "Review investigation results", "Assess response to injection/treatment", "Pre-operative planning", "Monitor for progression", "Other"] },
+        { type: "conditional", when: (s) => (s.followUpReason || []).includes("Other"), fields: [
+          { type: "text", key: "followUpReasonOther", label: "Specify reason for follow-up" },
+        ] }],
+    },
+    {
+      id: "outcomes",
+      index: 10,
+      title: "Outcome Measures",
+      subtitle: "Validated scores, Healing Dashboard, pearls",
+      fields: [
+        { type: "table", rows: [{ left: "Initial", right: "VAS + QuickDASH" }, { left: "Follow-up", right: "QuickDASH + Pinch strength + MCP stability" }, { left: "Final", right: "QuickDASH + Return to work + Return to sport" }] },
+        { type: "select", key: "stabilityStatus", label: "Healing Dashboard — stability", options: ["Firm endpoint", "Improved", "Persistent laxity"], columns: 1, noteLabel: "Healing Dashboard — stability" },
+        { type: "number", key: "keyPinchFollowUpKg", label: "Healing Dashboard — key pinch", suffix: "kg" },
+        { type: "number", key: "tipPinchFollowUpKg", label: "Healing Dashboard — tip pinch", suffix: "kg" },
+        { type: "numberGroup", key: "mcpMotionFollowUp", label: "Healing Dashboard — motion", items: ["MCP flexion", "Extension"], suffix: "°" },
+        { type: "select", key: "oppositionFollowUp", label: "Healing Dashboard — opposition", options: ["Full", "Limited"], columns: 2 },
+        { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard — functional status", options: ["ADLs", "Driving", "Work", "Sport"] },
+        { type: "info", title: "Thumb RCL pearls", items: ["RCL injuries make up about 10–42% of thumb collateral ligament injuries and are easily dismissed as a sprain.", "Volar subluxation on the lateral radiograph is a sign of a complete tear with dorsoradial capsular injury, and is more common than after UCL injury.", "Without the RCL, the adductor pollicis pulls the proximal phalanx volarly and ulnarly, so a complete tear can heal lax.", "Return to sport: non-pitchers once they have about 80% of the other side's motion and pinch; pitchers need full motion and pinch (Chhor and Culp, as cited by Avery et al.)."] },
+        { type: "info", title: "Predictors of poor outcome", items: ["Missed complete tear", "Persistent volar subluxation", "Delayed diagnosis", "Chronic instability with MCP arthritis", "High-demand manual occupation"] },
+        { type: "info", title: "Consultant tips", items: ["Always take a true lateral radiograph: volar subluxation changes the discussion.", "Examine under local anaesthetic if pain makes the stress test unreliable.", "Tension a repair at about 30° of MCP flexion to avoid over-tightening, and correct any pronation of the phalanx.", "Measure success by stability, key pinch and return to meaningful activity, not ligament healing alone.", RCL_SOURCES] },
       ],
     }],
 };
@@ -15507,7 +15834,7 @@ const REGIONS = {
     label: "Hand",
     subsections: [
       { id: "hand-tendon", label: "Tendon & Contracture", conditions: [triggerFingerData, dupuytrenDiseaseData, malletFingerData, jerseyFingerData, sagittalBandInjuryData, extensorTendonInjuriesData, boutonniereDeformityData, tendonLacerationData] },
-      { id: "hand-joint", label: "Joint & Ligament", conditions: [pipDislocationData, handOAData, thumbUCLInjuryData] },
+      { id: "hand-joint", label: "Joint & Ligament", conditions: [pipDislocationData, handOAData, thumbUCLInjuryData, thumbRCLInjuryData] },
       { id: "hand-trauma", label: "Fractures & Trauma", conditions: [metacarpalFxData, phalangealFxData, bennettRolandoFxData, fingertipInjuryData, amputationReplantData] },
       { id: "hand-masses-infection", label: "Masses & Infection", conditions: [glomusTumourData, gcttsData, enchondromaData, flexorTenosynovitisData, handInfectionData] },
       { id: "hand-pain-inflammatory", label: "Pain & Inflammatory", conditions: [crpsData, inflammatoryHandData] },
@@ -15726,6 +16053,14 @@ const CONDITION_EVIDENCE = {
       "Reviewed and found consistent \u2014 no change was made to this pathway.",
     ],
     links: [{ label: "Stener lesion and thumb UCL injury", url: PM("Stener lesion thumb ulnar collateral ligament operative indication") }],
+  },
+  "thumb-rcl-injury": {
+    summary: "Complete radial collateral ligament tears were traditionally casted, but repair is increasingly advised because the ligament can heal lax and the joint sublux volarly. Draft for surgeon review (12 December 2026).",
+    points: [
+      "Volar subluxation of over 3 mm, more than 30\u00b0 of opening or more than 15\u00b0 more than the other thumb suggests a complete tear (Avery et al., 2017).",
+      "Repair was traditionally advised under about 3 weeks and reconstruction later; in Catalano's series repair and reconstruction gave similar results (Patel et al., 2010).",
+    ],
+    links: [{ label: "Thumb radial collateral ligament injuries", url: PM("thumb metacarpophalangeal radial collateral ligament injury repair reconstruction") }],
   },
   "thoracic-outlet-syndrome": {
     summary: "The vascular subtype is urgent and must be separated from neurogenic TOS, where conservative management is first-line. The 'disputed' neurogenic subtype remains genuinely contested.",
@@ -16160,7 +16495,7 @@ const RELATED_CONDITIONS = {
   "general-shoulder": ["rotator-cuff", "saps", "adhesive-capsulitis", "ac-joint", "gh-osteoarthritis", "long-head-biceps", "glenohumeral-instability", "avn-humeral-head", "calcific-tendinitis", "proximal-humerus-fracture", "scapular-dyskinesis", "slap-lesion", "pec-major-rupture", "clavicle-fracture", "parsonage-turner-syndrome"],
   "general-elbow": ["lateral-epicondylopathy", "medial-epicondylopathy", "elbow-osteoarthritis", "cubital-tunnel-syndrome", "olecranon-bursitis", "distal-biceps-rupture", "distal-triceps-rupture", "radial-head-fracture", "coronoid-terrible-triad", "elbow-instability", "elbow-stiffness", "athletic-elbow-ocd-veo", "olecranon-fracture"],
   "general-wrist": ["de-quervain", "thumb-cmc-oa", "wrist-oa", "tfcc-injury", "scaphoid-fracture", "carpal-tunnel-syndrome", "scapholunate-injury", "kienbock-disease", "ulnar-impaction", "wrist-ganglion", "intersection-syndrome", "ecu-tendinopathy", "druj-instability"],
-  "general-hand": ["trigger-finger", "dupuytren-disease", "hand-osteoarthritis", "mallet-finger", "pip-dislocation-volar-plate", "boutonniere-deformity", "jersey-finger", "sagittal-band-injury", "extensor-tendon-injuries", "distal-radius-fracture", "scaphoid-fracture", "thumb-ucl-injury", "metacarpal-fracture", "phalangeal-fracture", "bennett-rolando-fracture", "perilunate-injury", "hook-of-hamate-fracture", "fingertip-injury", "tendon-laceration", "flexor-tenosynovitis"],
+  "general-hand": ["trigger-finger", "dupuytren-disease", "hand-osteoarthritis", "mallet-finger", "pip-dislocation-volar-plate", "boutonniere-deformity", "jersey-finger", "sagittal-band-injury", "extensor-tendon-injuries", "distal-radius-fracture", "scaphoid-fracture", "thumb-ucl-injury", "thumb-rcl-injury", "metacarpal-fracture", "phalangeal-fracture", "bennett-rolando-fracture", "perilunate-injury", "hook-of-hamate-fracture", "fingertip-injury", "tendon-laceration", "flexor-tenosynovitis"],
   "clavicle-fracture": ["ac-joint", "proximal-humerus-fracture"],
   "parsonage-turner-syndrome": ["suprascapular-neuropathy", "rotator-cuff", "scapular-dyskinesis"],
   "suprascapular-neuropathy": ["parsonage-turner-syndrome", "rotator-cuff", "scapular-dyskinesis", "slap-lesion"],
@@ -16217,7 +16552,8 @@ const RELATED_CONDITIONS = {
   "de-quervain": ["thumb-cmc-oa", "wrist-oa", "wartenberg-syndrome", "intersection-syndrome"],
   "wartenberg-syndrome": ["de-quervain", "radial-tunnel-syndrome", "pin-syndrome", "double-crush-syndrome"],
   "thumb-cmc-oa": ["de-quervain", "wrist-oa", "thumb-ucl-injury", "carpal-tunnel-syndrome", "bennett-rolando-fracture", "hand-osteoarthritis"],
-  "thumb-ucl-injury": ["thumb-cmc-oa", "scaphoid-fracture", "bennett-rolando-fracture"],
+  "thumb-ucl-injury": ["thumb-rcl-injury", "thumb-cmc-oa", "scaphoid-fracture", "bennett-rolando-fracture"],
+  "thumb-rcl-injury": ["thumb-ucl-injury", "thumb-cmc-oa", "bennett-rolando-fracture", "scaphoid-fracture"],
   "wrist-oa": ["de-quervain", "thumb-cmc-oa", "tfcc-injury", "scapholunate-injury", "kienbock-disease", "ulnar-impaction", "wrist-ganglion", "distal-radius-fracture", "scaphoid-fracture"],
   "tfcc-injury": ["wrist-oa", "scapholunate-injury", "kienbock-disease", "ulnar-impaction", "distal-radius-fracture", "scaphoid-fracture", "perilunate-injury", "hook-of-hamate-fracture", "ecu-tendinopathy"],
   "scapholunate-injury": ["wrist-oa", "tfcc-injury", "kienbock-disease", "wrist-ganglion", "distal-radius-fracture", "scaphoid-fracture", "perilunate-injury"],
@@ -19659,6 +19995,7 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "distal-radius-fracture": ["ORIF with volar locking plate", "Percutaneous pinning", "External fixation", "Fragment-specific fixation", "Extended-length volar plate", "Dorsal bridge plate", "Dorsal plate fixation", "Volar rim fixation", "Radial column plate", "Radial styloid screw or wire fixation", "Arthroscopic-assisted reduction and fixation", "Percutaneous elevation of the die punch", "Bone graft or substitute", "Sigmoid notch and DRUJ stabilisation", "Ulnar styloid fixation or TFCC repair"],
   "scaphoid-fracture": ["Percutaneous screw fixation", "Open reduction internal fixation", "Bone grafting (for nonunion)"],
   "thumb-ucl-injury": ["Primary ligament repair", "Ligament reconstruction (chronic/Stener lesion)"],
+  "thumb-rcl-injury": ["Radial collateral ligament repair", "Radial collateral ligament reconstruction (tendon graft)", "Thumb MCP arthrodesis"],
   "metacarpal-fracture": ["Closed reduction percutaneous pinning", "ORIF (plate/screws)", "Intramedullary fixation"],
   "phalangeal-fracture": ["Closed reduction percutaneous pinning", "ORIF", "External fixation"],
   "bennett-rolando-fracture": ["Closed reduction percutaneous pinning", "ORIF"],
@@ -19781,6 +20118,12 @@ const CONDITION_COMPLICATIONS = {
     { items: ["Pneumothorax", "Brachial plexus injury", "Persistent or recurrent symptoms"] },
   ],
   "scapular-dyskinesis": [{ test: /nerve repair/i, items: ["Incomplete nerve recovery", "Persistent weakness"] }],
+  // thumb radial collateral ligament operations (draft for surgeon review, 12 December 2026)
+  "thumb-rcl-injury": [
+    { test: /arthrodesis/i, items: ["Nonunion", "Hardware irritation or need for removal", "Fusion in an awkward position", "Superficial radial nerve injury or neuroma"] },
+    { test: /reconstruction/i, items: ["Recurrent laxity or volar subluxation", "Stiffness or loss of metacarpophalangeal flexion", "Superficial radial nerve injury or neuroma", "Graft donor-site problems", "Tunnel fracture"] },
+    { items: ["Recurrent laxity or volar subluxation", "Stiffness or loss of metacarpophalangeal flexion", "Superficial radial nerve injury or neuroma", "Weak pinch", "Pin-site infection (if a K-wire is used)"] },
+  ],
   "hand-infection": [{ items: ["Persistent or recurrent infection", "Need for further washout", "Stiffness"] }],
   "flexor-tenosynovitis": [{ items: ["Persistent or recurrent infection", "Need for further washout", "Tendon adhesion or necrosis", "Stiffness"] }],
   "olecranon-bursitis": [{ items: ["Persistent wound drainage or breakdown", "Recurrence", "Ulnar nerve injury"] }],
@@ -20705,10 +21048,13 @@ function tidyNoteText(text) {
     const titled = line.match(/^([A-Z][A-Z0-9 ,&/()'-]*[A-Z)]) \u2014 (.+)$/);
     if (titled && /[A-Z]{3}/.test(titled[1])) { gap(); out.push(`${noteHeadingCase(titled[1])} \u2014 ${titled[2]}`); continue; }
     if (line.trim() === "---") { gap(); out.push(line); continue; }
+    // the one-line summary stands apart from the clinic note below it (12 December 2026)
+    if (/^Summary: /.test(line)) { gap(); out.push(line); out.push(""); continue; }
     if (!isNoteCapsHeading(line)) { out.push(line); continue; }
     const h = noteHeadingCase(line);
     if (!out.length) { out.push(h); continue; }   // a title with nothing after it ("Physiotherapy referral")
-    if (h !== "Patient") gap();
+    // the patient line no longer has a heading, but keeps a small space under the summary line (12 December 2026)
+    gap();
     let j = i + 1;
     while (j < src.length && src[j].trim() === "") j++;
     if (h === "Patient") { i = j - 1; continue; }
@@ -20720,6 +21066,7 @@ function tidyNoteText(text) {
       && (j + 1 >= src.length || src[j + 1].trim() === "" || isNoteCapsHeading(src[j + 1]) || src[j + 1].trim() === "---");
     if (single) { out.push(`${h}: ${next}`); i = j; } else out.push(`${h}:`);
   }
+  while (out.length && out[out.length - 1] === "") out.pop();
   return out.join("\n");
 }
 
@@ -23825,6 +24172,7 @@ const DIFFERENTIAL_TO_CONDITION = {
     "Flexor tendon laceration": "tendon-laceration",
     "PIP dislocation / volar plate injury": "pip-dislocation-volar-plate",
     "Thumb UCL injury": "thumb-ucl-injury",
+    "Thumb RCL injury": "thumb-rcl-injury",
     "Metacarpal fracture": "metacarpal-fracture",
     "Phalangeal fracture": "phalangeal-fracture",
     "Bennett / Rolando fracture": "bennett-rolando-fracture",
@@ -27261,7 +27609,7 @@ function MeasureSheet({ measureId, values, onChange, onUse, onClose }) {
 // never suggests an order that a classification does not have.
 const CLASSIF_NAME_RE = /classif|types?\b|grad(e|ing)|stag(e|ing)|zones?\b|class\b/i;
 const CLASSIF_GRADE_RE = /^(type|class|stage|grade|stam|zone|level)?\s*([IVX]+[A-D]?\b|\d+[A-D+]?\b|[A-D]\d\b|one-part|two-part|three-part|four-part|tip\b|base\b|anteromedial)/i;
-const CLASSIF_ORDINAL_RE = /stag(e|ing)|grad(e|ing)|Neer|Gustilo|Lichtman|Cruess|Mason|Rockwood|Hamada|Goutallier|Patte|Cofield|Eaton|Regan|Mayo|FSHD|notching|Kellgren|Hawkins|Load and Shift|Quinnell|Tubiana/i;
+const CLASSIF_ORDINAL_RE = /stag(e|ing)|grad(e|ing)|Ellman|Neer|Gustilo|Lichtman|Cruess|Mason|Rockwood|Hamada|Goutallier|Patte|Cofield|Eaton|Regan|Mayo|FSHD|notching|Kellgren|Hawkins|Load and Shift|Quinnell|Tubiana/i;
 // Not grades: "None", "Not applicable", "Not open" in a choice.
 const CLASSIF_NOT_A_GRADE = /^(none|not applicable|not open|n\/a|unknown|other)$/i;
 // A grade's core for matching: "Stage 0" and "0", "Class 1A (Traumatic)" and "Class 1A" are the same grade.
@@ -27341,7 +27689,9 @@ function classificationIndex() {
           const words = classifWords(x.title);
           // covered: the same grade, or a subtype of a described group ("A1" under "A")
           const covered = (r, g) => r.grades.some((rg) => { const a = classifCore(rg.grade), b = classifCore(g.grade); return a === b || classifIsSubtype(a, b); });
-          const same = items.find((r) => classifWords(r.title).some((w) => words.includes(w)) || (r.grades.length && x.grades.every((g) => covered(r, g))));
+          // The system named in the title first: "Ellman ... (grade)" goes with the Ellman reference, not with Patte, whose
+          // stages 1-3 happen to share the numbers. Only a choice naming no system is matched by its grades.
+          const same = items.find((r) => classifWords(r.title).some((w) => words.includes(w))) || items.find((r) => r.grades.length && x.grades.every((g) => covered(r, g)));
           if (same) { x.grades.forEach((g) => { if (!covered(same, g)) same.grades.push(g); }); if (same.title.length > x.title.length + 25) same.title = x.title; }
           else items.push(x);
           CLASSIF_FIELD_ITEM.set(fieldObjs[fi], same || x);
@@ -32416,6 +32766,76 @@ const OP_PROCS_MORE_6 = [
     imm: "Thumb spica for 4–6 weeks", restr: "No pinch loading until about 10–12 weeks", red: "Red flags: fever, wound drainage, numbness, recurrent laxity", follow: "Follow-up in 10–14 days",
     phases: [["Protection", "0–4 weeks", "thumb spica, finger motion"], ["Early mobilisation", "4–6 weeks", "protected thumb motion"], ["Strengthening", "6–12 weeks", "progressive pinch strengthening"], ["Return to activity", "3 months", "return to full activity and sport"]],
     ret: "Return to driving 4–6 weeks; desk work 1–2 weeks; manual labour and sport 3 months", rf: "Red flags: recurrent laxity, stiffness, infection",
+  }),
+  // Thumb radial collateral ligament operations (12 December 2026). DRAFT FOR SURGEON REVIEW: drafted in the format of the ulnar
+  // collateral ligament operations from Patel et al. (Strategies Trauma Limb Reconstr, 2010), Avery, Inkellis and Carlson
+  // (Curr Rev Musculoskelet Med, 2017) and Mitchell, Mitchell and Wu (Curr Rev Musculoskelet Med, 2022).
+  opMini({
+    id: "thumb-rcl-repair", family: "hand-joint-ligament", variant: "RCL repair", name: "Thumb metacarpophalangeal radial collateral ligament repair", cls: "soft-moderate", pri: 70, region: "hand",
+    names: ["Radial collateral ligament repair"],
+    preop: ["Acute complete thumb radial collateral ligament rupture", "Volar subluxation of the proximal phalanx"],
+    ind: ["Acute complete rupture of the thumb metacarpophalangeal radial collateral ligament, especially with volar subluxation of the proximal phalanx", "A displaced avulsion fragment, or a high-demand patient"],
+    cons: ["Acute injuries, traditionally within about 3 weeks, suit repair; later injuries may need reconstruction", "Site of the tear: most often at the metacarpal origin on the radial side", "Ligament quality and any avulsion fragment"],
+    eq: ["Mini suture anchor", "K-wire for temporary joint transfixion if used", "Standard hand instrument set, tourniquet, loupes"],
+    pit: ["Protect the branches of the superficial radial nerve", "Repair the dorsoradial capsule as well as the ligament", "Reduce the volar subluxation and correct pronation of the phalanx before tying", "Tension the repair at about 30 degrees of flexion to avoid over-tightening"],
+    pos: ["Supine with the arm on a hand table"],
+    find: [opS("site", "Ligament torn from", ["Metacarpal origin", "Proximal phalanx insertion", "Mid-substance"], 3), opS("subluxation", "Volar subluxation", ["Present", "Absent"], 2), opS("capsule", "Dorsoradial capsule", ["Torn", "Intact"], 2), opS("fragment", "Avulsion fragment", ["Present", "Absent"], 2), opS("interposed", "Ligament superficial to the abductor aponeurosis", ["Yes", "No"], 2)],
+    tech: [opS("fixation", "Fixation", ["Suture anchor", "Transosseous suture", "Fragment fixation"], 3), opS("pinning", "Joint transfixion", ["None", "K-wire"], 2)],
+    steps: [
+      "Curved incision made over the radial aspect of the thumb metacarpophalangeal joint, protecting the branches of the superficial radial nerve",
+      "Abductor aponeurosis incised along its dorsal border and retracted volarly, exposing the radial collateral ligament and the dorsoradial capsule",
+      ["Ligament found lying superficial to the abductor aponeurosis, and returned beneath it", (v) => v.interposed === "Yes"],
+      "Ligament stump and bone bed prepared",
+      ["Ligament repaired to its origin on the metacarpal head with a suture anchor", (v) => v.fixation !== "Transosseous suture" && v.fixation !== "Fragment fixation" && v.site !== "Proximal phalanx insertion" && v.site !== "Mid-substance"],
+      ["Ligament repaired to its insertion on the proximal phalanx with a suture anchor", (v) => v.fixation !== "Transosseous suture" && v.fixation !== "Fragment fixation" && v.site === "Proximal phalanx insertion"],
+      ["Ligament repaired with transosseous sutures", (v) => v.fixation === "Transosseous suture"],
+      ["Avulsion fragment reduced and fixed, restoring the ligament attachment", (v) => v.fixation === "Fragment fixation"],
+      ["Mid-substance tear repaired end to end", (v) => v.site === "Mid-substance" && v.fixation !== "Fragment fixation"],
+      ["Volar subluxation reduced and phalangeal pronation corrected, with the repair tensioned at about 30 degrees of flexion", (v) => v.subluxation !== "Absent"],
+      ["Phalangeal pronation corrected, with the repair tensioned at about 30 degrees of flexion", (v) => v.subluxation === "Absent"],
+      ["Joint transfixed with a K-wire", (v) => v.pinning === "K-wire"],
+      "Dorsoradial capsule repaired",
+      "Stability checked with ulnar-directed stress and the range of motion confirmed",
+      "Abductor aponeurosis repaired",
+    ],
+    close: ["Skin closed", "Sterile dressing applied and a thumb spica splint fitted"],
+    imm: "Thumb spica cast or splint for about 6 weeks, leaving the interphalangeal joint free", restr: "No pinch loading or forceful use until about 10–12 weeks", red: "Red flags: fever, wound drainage, numbness, recurrent instability", follow: "Follow-up in 10–14 days for wound check and suture removal; K-wire, if used, removed at about 4 weeks",
+    phases: [["Protection", "0–4 weeks", "thumb spica, finger motion"], ["Early mobilisation", "4–6 weeks", "protected thumb motion in a removable splint"], ["Strengthening", "6–12 weeks", "progressive pinch strengthening"], ["Return to activity", "3 months", "return to full activity and sport"]],
+    ret: "Return to driving 4–6 weeks; desk work 1–2 weeks; manual labour and sport 3 months", rf: "Red flags: recurrent laxity, volar subluxation, stiffness, infection",
+  }),
+  opMini({
+    id: "thumb-rcl-reconstruction", family: "hand-joint-ligament", variant: "RCL reconstruction", name: "Thumb radial collateral ligament reconstruction", cls: "soft-moderate", pri: 75, region: "hand",
+    names: ["Radial collateral ligament reconstruction (tendon graft)"],
+    preop: ["Chronic thumb radial collateral ligament instability", "Failed non-operative treatment or repair"],
+    ind: ["Chronic thumb metacarpophalangeal radial collateral ligament instability, with pain, weak pinch or volar subluxation", "Ligament remnant not suitable for late repair"],
+    cons: ["Metacarpophalangeal arthritis, which favours arthrodesis", "Graft choice, tunnel position and whether the subluxation can be reduced", "Advancement of the abductor pollicis brevis is an alternative"],
+    eq: ["Palmaris longus or flexor carpi radialis graft, drill and interference screws or anchors", "Loupes"],
+    pit: ["Protect the branches of the superficial radial nerve", "Place the tunnels at the ligament origin and insertion and tension the graft with the joint reduced at about 30 degrees of flexion", "Repair the dorsoradial capsule over the graft"],
+    pos: ["Supine with the hand on a table"],
+    find: [opS("subluxation", "Volar subluxation", ["Present", "Absent"], 2), opS("cartilage", "Joint", ["Preserved", "Arthritic"], 2)],
+    tech: [opS("graft", "Graft", ["Palmaris longus", "Flexor carpi radialis slip"], 2), opS("fixation", "Graft fixation", ["Interference screws", "Suture anchors"], 2)],
+    steps: ["Curved incision made over the radial aspect of the thumb metacarpophalangeal joint, protecting the branches of the superficial radial nerve", "Abductor aponeurosis incised and the ligament remnant, capsule and joint exposed", "Tunnels prepared at the origin on the metacarpal and the insertion on the proximal phalanx", "[[graft:Palmaris longus graft harvested=Palmaris longus|Slip of flexor carpi radialis harvested=Flexor carpi radialis slip]] and passed through the tunnels", ["Volar subluxation reduced and the graft tensioned at about 30 degrees of flexion", (v) => v.subluxation !== "Absent"], ["Joint reduced and the graft tensioned at about 30 degrees of flexion", (v) => v.subluxation === "Absent"], "Graft fixed with [[fixation:interference screws=Interference screws|suture anchors=Suture anchors]]", "Dorsoradial capsule repaired over the graft", "Stability checked and the aponeurosis repaired"],
+    close: ["Skin closed, with the donor site closed", "Sterile dressing applied and a thumb spica splint fitted"],
+    imm: "Thumb spica for 4–6 weeks", restr: "No pinch loading until about 10–12 weeks", red: "Red flags: fever, wound drainage, numbness, recurrent laxity", follow: "Follow-up in 10–14 days",
+    phases: [["Protection", "0–4 weeks", "thumb spica, finger motion"], ["Early mobilisation", "4–6 weeks", "protected thumb motion"], ["Strengthening", "6–12 weeks", "progressive pinch strengthening"], ["Return to activity", "3 months", "return to full activity and sport"]],
+    ret: "Return to driving 4–6 weeks; desk work 1–2 weeks; manual labour and sport 3 months", rf: "Red flags: recurrent laxity, stiffness, infection",
+  }),
+  opMini({
+    id: "thumb-mcp-arthrodesis", family: "hand-joint-ligament", variant: "Thumb MCP arthrodesis", name: "Thumb metacarpophalangeal joint arthrodesis", cls: "fusion", pri: 75, region: "hand",
+    names: ["Thumb MCP arthrodesis"],
+    preop: ["Chronic thumb metacarpophalangeal instability with arthritis", "Failed ligament surgery"],
+    ind: ["Painful thumb metacarpophalangeal arthritis or chronic instability where ligament surgery is unlikely to help", "Failed repair or reconstruction"],
+    cons: ["Carpometacarpal and interphalangeal joint motion, which compensate for the fused joint", "Fusion position for the patient's work and hand use"],
+    eq: ["Tension band wiring, headless compression screw, K-wires or a small plate", "Burr or cup-and-cone reamers"],
+    pit: ["Fuse in about 10–20 degrees of flexion with slight pronation, checking pinch to the index and middle fingers", "Prepare both surfaces to bleeding bone and achieve compression", "Protect the branches of the superficial radial nerve"],
+    pos: ["Supine with the arm on a hand table"],
+    find: [opS("cmc", "Carpometacarpal joint", ["Normal", "Arthritic"], 2)],
+    tech: [opS("fixation", "Fixation", ["Tension band wiring", "Headless compression screw", "K-wires", "Plate"], 2)],
+    steps: ["Dorsal incision made over the thumb metacarpophalangeal joint, protecting the branches of the superficial radial nerve", "[[Extensor mechanism split longitudinally|Extensor mechanism reflected]] and the joint exposed", "Cartilage removed to bleeding subchondral bone, shaping the surfaces to sit in the fusion position", "Joint held in about 10–20 degrees of flexion with slight pronation and pinch checked", "Fusion fixed with [[fixation:tension band wiring=Tension band wiring|a headless compression screw=Headless compression screw|K-wires=K-wires|a plate=Plate]]", "Position and fixation confirmed on imaging", "Extensor mechanism repaired"],
+    close: ["Skin closed", "Sterile dressing applied and a thumb spica splint fitted"],
+    imm: "Thumb spica cast or splint for 6–8 weeks until union", restr: "No pinch loading until union is seen", red: "Red flags: fever, wound drainage, nonunion, loss of fixation", follow: "Follow-up in 10–14 days; serial radiographs to confirm union",
+    phases: [["Protection", "0–6 weeks", "splint, finger motion"], ["Union", "6–8 weeks", "splint until union"], ["Mobilisation", "8–12 weeks", "interphalangeal and carpometacarpal motion, pinch strengthening"], ["Return to activity", "3 months", "return to full activity"]],
+    ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 3 months", rf: "Red flags: nonunion, loss of fixation, hardware irritation",
   }),
 ];
 
