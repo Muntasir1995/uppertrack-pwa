@@ -6290,6 +6290,109 @@ const tfccInjuryData = {
     }],
 };
 
+// ---- Scapholunate instability: Garcia-Elias staging from the work-up (18 December 2026) ---------------------------------------
+// DRAFT FOR SURGEON REVIEW. The five questions of Garcia-Elias, Lluch and Stanley (J Hand Surg Am, 2006;31:125-34), answered from
+// what the work-up records; Geissler arthroscopic grades (J Bone Joint Surg Am, 1996); treatments per stage after that paper and
+// Andersson (EFORT Open Rev, 2017). Display and prompts only: the stage is written to the note only once the surgeon records it.
+const SL_SOURCES = "Draft for surgeon review, added on 18 December 2026. Sources: Garcia-Elias, Lluch and Stanley (J Hand Surg Am, 2006); Geissler et al. (J Bone Joint Surg Am, 1996); Andersson (EFORT Open Rev, 2017).";
+const GE_STAGE_OPTIONS = [
+  "Stage 1 (partial tear, dorsal SL ligament intact)",
+  "Stage 2 (complete tear, repairable dorsal SL ligament)",
+  "Stage 3 (not repairable, scaphoid normally aligned)",
+  "Stage 4 (not repairable, reducible rotatory subluxation)",
+  "Stage 5 (irreducible malalignment, normal cartilage)",
+  "Stage 6 (irreducible malalignment, cartilage degeneration)",
+];
+// What each stage points to (Garcia-Elias 2006; Andersson 2017), in the clinic option names the procedures carry.
+const GE_STAGE_MANAGEMENT = {
+  1: "non-operative care first (splint, therapy with proprioceptive and FCR re-education); arthroscopic debridement, with thermal shrinkage or SL pinning, if symptoms persist",
+  2: "repair of the dorsal SL ligament to bone with suture anchors and a dorsal capsulodesis, SL and scaphocapitate K-wires for about 8 weeks (\"Open ligament repair\")",
+  3: "reconstruction of the dorsal SL ligament, for example a bone\u2013ligament\u2013bone graft (\"Bone\u2013ligament\u2013bone reconstruction\")",
+  4: "three-ligament tenodesis (modified Brunelli) with an FCR strip (\"Ligament reconstruction (tenodesis)\")",
+  5: "partial carpal fusion, such as STT arthrodesis (\"STT arthrodesis\"); some stage 5 wrists reduce under anaesthesia and are then treated as stage 4",
+  6: "salvage for SLAC: radial styloidectomy for stage I, then proximal row carpectomy or scaphoid excision with four-corner fusion (\"Proximal row carpectomy\", \"Scapholunate or limited fusion (salvage)\")",
+};
+// The five questions, answered from the work-up. Returns { stage, basis, missing, cautions }: stage null until the answers reach one.
+function garciaEliasFromWorkup(s) {
+  const st = s || {}, basis = [], cautions = [];
+  const num = (k) => (st[k] == null || st[k] === "" ? null : Number(st[k]));
+  const geissler = st.geisslerGrade ? ["Grade I", "Grade II", "Grade III", "Grade IV"].indexOf(st.geisslerGrade) + 1 : 0;
+  const dorsal = st.slDorsalLigament || "";
+  const pattern = st.injuryPattern || "";
+  const degenerate = st.slCartilage === "Degenerative (SLAC)" || pattern === "SLAC wrist" || (st.radiographsCommon || []).includes("Degenerative change") || (st.associatedFindings || []).includes("Cartilage injury");
+  const done = (stage) => {
+    if (degenerate && stage < 6) cautions.push("Cartilage change is recorded: the staging question on cartilage only arises once the malalignment is irreducible, but degenerative change usually moves the discussion towards salvage.");
+    return { stage, basis, missing: [], cautions };
+  };
+  const stop = (missing) => ({ stage: null, basis, missing, cautions });
+  // 1. Partial tear with a normal dorsal SL ligament?
+  if (dorsal === "Intact (partial tear only)") { basis.push("dorsal SL ligament intact (partial tear)"); return done(1); }
+  const complete = /^Torn/.test(dorsal) || geissler >= 3 || ["Complete tear", "Dynamic instability", "Static instability"].includes(pattern) || (num("slGap") != null && num("slGap") >= 3);
+  if (!complete) {
+    if (geissler && geissler <= 2) { basis.push(`Geissler ${st.geisslerGrade.replace("Grade ", "grade ")} (no complete tear)`); return done(1); }
+    if (pattern === "Partial tear") { basis.push("partial tear recorded"); return done(1); }
+    return stop(["whether the dorsal SL ligament is intact or torn (arthroscopy, MRI or surgery), or the Geissler grade"]);
+  }
+  basis.push(/^Torn/.test(dorsal) ? "dorsal SL ligament torn" : geissler >= 3 ? `Geissler ${st.geisslerGrade.replace("Grade ", "grade ")}` : num("slGap") != null && num("slGap") >= 3 ? `SL gap ${num("slGap")} mm` : `${pattern.toLowerCase()} recorded`);
+  // 2. Is the dorsal SL ligament repairable?
+  if (dorsal === "Torn, repairable") { basis.push("repairable"); return done(2); }
+  if (dorsal !== "Torn, not repairable") {
+    if (st.chronicity === "Acute (<6 weeks)") { basis.push("acute (under 6 weeks), so presumed repairable: confirm at surgery"); return done(2); }
+    if (!st.chronicity) return stop(["whether the torn ligament is repairable, or the chronicity (repair is usually possible within about 6 weeks)"]);
+    basis.push(`${st.chronicity.split(" (")[0].toLowerCase()}, so presumed not repairable: confirm at surgery`);
+  } else basis.push("not repairable");
+  // 3. Is the scaphoid normally aligned (radioscaphoid angle 45 degrees or less)?
+  const rs = num("rsAngle"), sla = num("slAngle");
+  const disi = (st.associatedFindings || []).includes("DISI deformity") || st.ring2 === "Static instability" || (st.radiographsCommon || []).includes("Static malalignment");
+  let aligned = null;
+  if (rs != null) { aligned = rs <= 45; basis.push(`radioscaphoid angle ${rs}\u00b0`); }
+  else if (sla != null && sla > 60) { aligned = false; basis.push(`SL angle ${sla}\u00b0 (scaphoid flexed)`); }
+  else if (disi) { aligned = false; basis.push("static malalignment or DISI recorded"); }
+  else if (sla != null) { aligned = true; basis.push(`SL angle ${sla}\u00b0, no malalignment recorded`); }
+  if (aligned === null) return stop(["the radioscaphoid angle on the lateral radiograph (45\u00b0 or less is normal), or the SL angle"]);
+  if (aligned) return done(3);
+  // 4. Is the carpal malalignment easily reducible?
+  if (st.slReducibility === "Easily reducible") { basis.push("malalignment easily reducible"); return done(4); }
+  if (st.slReducibility !== "Not reducible") return stop(["whether the malalignment is easily reducible (stress fluoroscopy, or at surgery)"]);
+  basis.push("malalignment not reducible");
+  // 5. Is the cartilage of the radiocarpal and midcarpal joints normal?
+  if (degenerate) { basis.push("cartilage degeneration"); return { stage: 6, basis, missing: [], cautions }; }
+  if (st.slCartilage === "Normal") { basis.push("cartilage normal"); return done(5); }
+  return stop(["the radiocarpal and midcarpal cartilage (radiographs, CT or arthroscopy)"]);
+}
+// Lines for the staging box and the pathway: what the work-up says, and what that stage usually calls for.
+function garciaEliasLines(s) {
+  const r = garciaEliasFromWorkup(s), out = [];
+  const recorded = (s || {}).garciaEliasStage ? Number(String(s.garciaEliasStage).match(/\d/)[0]) : null;
+  if (r.stage) {
+    out.push(`Work-up suggests Garcia-Elias stage ${r.stage}: ${r.basis.join("; ")}.`);
+    out.push(`Stage ${r.stage}: pathway suggests ${GE_STAGE_MANAGEMENT[r.stage]}.`);
+    if (recorded && recorded !== r.stage) out.push(`Stage ${recorded} is recorded, which differs from the work-up: check the answers or the recorded stage.`);
+  } else {
+    out.push(r.basis.length ? `So far: ${r.basis.join("; ")}.` : "Not staged yet.");
+    out.push(`To stage, record ${r.missing[0]}.`);
+  }
+  r.cautions.forEach((c) => out.push(c));
+  return { ...r, lines: out };
+}
+const GE_REFERENCE = { type: "info", title: "Garcia-Elias staging of scapholunate instability (reference)", items: [
+  "Stage 1 \u2013 Partial tear with a normal dorsal SL ligament.",
+  "Stage 2 \u2013 Complete tear; the dorsal SL ligament is repairable.",
+  "Stage 3 \u2013 Complete tear, not repairable; the scaphoid is normally aligned (radioscaphoid angle 45\u00b0 or less).",
+  "Stage 4 \u2013 Complete tear, not repairable; rotatory subluxation of the scaphoid that is easily reducible.",
+  "Stage 5 \u2013 Irreducible carpal malalignment with normal radiocarpal and midcarpal cartilage.",
+  "Stage 6 \u2013 Irreducible malalignment with cartilage degeneration (SLAC).",
+  "The five questions in order: partial tear with an intact dorsal ligament? repairable? scaphoid normally aligned? easily reducible? cartilage normal? The first \"yes\" gives the stage.",
+  "Garcia-Elias, Lluch and Stanley, Three-ligament tenodesis for the treatment of scapholunate dissociation (J Hand Surg Am, 2006).",
+] };
+const GEISSLER_REFERENCE = { type: "info", title: "Geissler arthroscopic grades (reference)", items: [
+  "Grade I \u2013 Attenuation or haemorrhage of the ligament seen from the radiocarpal joint; no incongruity of the carpal alignment from the midcarpal joint.",
+  "Grade II \u2013 Attenuation or haemorrhage from the radiocarpal joint, with incongruity or step-off seen from the midcarpal joint; the gap may be narrower than a probe.",
+  "Grade III \u2013 Incongruity or step-off seen from both joints; a probe passes through the gap between the carpal bones.",
+  "Grade IV \u2013 Incongruity or step-off seen from both joints; a 2.7 mm arthroscope passes through the gap (\"drive-through\").",
+  "Geissler et al. (J Bone Joint Surg Am, 1996).",
+] };
+
 const scapholunateInjuryData = {
   id: "scapholunate-injury",
   name: "Scapholunate Ligament Injury & Scapholunate Instability",
@@ -6321,22 +6424,41 @@ const scapholunateInjuryData = {
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Assess mechanical stability \u2192 Assess chronicity \u2192 Assess functional demands", next: "presentationQ" },
-      presentationQ: {
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Assess mechanical stability \u2192 Assess chronicity \u2192 Assess functional demands \u2192 Stage the instability (Garcia-Elias)", next: "stageQ" },
+      // Staged by Garcia-Elias (J Hand Surg Am, 2006); draft for surgeon review (18 December 2026). The work-up answers the five
+      // questions and the box below shows the stage they reach; the surgeon chooses the branch.
+      stageQ: {
         type: "question",
-        title: "Which presentation applies?",
-        text: "Pathway suggests a track based on stability, acuity, and reducibility (Garcia-Elias staging). \"Acute\" here generally means presentation within ~6 weeks of injury, favouring direct repair; beyond that, chronicity shifts the approach toward reconstruction rather than repair.",
+        title: "Garcia-Elias stage?",
+        text: "Pathway suggests a track by stage: whether the tear is partial, whether the dorsal SL ligament is repairable (usually within about 6 weeks), whether the scaphoid is aligned, whether the malalignment reduces, and the state of the cartilage.",
+        guidance: (s) => [...garciaEliasLines(s).lines, "Draft for surgeon review: prompts, not a decision."],
         options: [
-          { label: "Stable partial injury", next: "stablePartialTerminal" },
-          { label: "Acute complete injury, repairable tissue", next: "acuteRepairTerminal" },
-          { label: "Chronic instability, reducible", next: "chronicTerminal" },
-          { label: "Established SLAC wrist / irreducible instability", next: "slacTerminal" },
+          { label: "Stage 1 \u2014 partial tear", next: "stage1Q" },
+          { label: "Stage 2 \u2014 repairable complete tear", next: "acuteRepairTerminal" },
+          { label: "Stage 3 \u2014 not repairable, scaphoid aligned", next: "stage3Terminal" },
+          { label: "Stage 4 \u2014 reducible rotatory subluxation", next: "chronicTerminal" },
+          { label: "Stage 5 \u2014 irreducible, normal cartilage", next: "stage5Terminal" },
+          { label: "Stage 6 \u2014 cartilage degeneration (SLAC)", next: "slacTerminal" },
+          { label: "Not staged yet", next: "stagingTerminal" },
+        ],
+      },
+      stage1Q: {
+        type: "question",
+        title: "Symptoms persist after about 3 months of non-operative care?",
+        text: "Pathway suggests splinting and hand therapy (proprioceptive and FCR re-education) first for a partial tear.",
+        options: [
+          { label: "Yes", next: "stage1SurgeryTerminal" },
+          { label: "No", next: "stablePartialTerminal" },
         ],
       },
       stablePartialTerminal: { type: "terminal", tone: "green", title: "Conservative management", text: "Pathway suggests immobilization \u2192 hand therapy \u2192 review." },
-      acuteRepairTerminal: { type: "terminal", tone: "teal", title: "Early ligament repair pathway", text: "Pathway suggests early specialist referral \u2192 ligament repair \u00b1 temporary stabilization as appropriate \u2192 rehabilitation." },
-      chronicTerminal: { type: "terminal", tone: "amber", title: "Consider reconstructive options", text: "Pathway suggests assessing reducibility and cartilage status \u2192 shared decision-making \u2192 a procedure individualized according to chronicity, reducibility, and arthritic progression \u2192 rehabilitation." },
-      slacTerminal: { type: "terminal", tone: "amber", title: "Motion-preserving salvage versus fusion (refer CMS-W-03)", text: "Pathway suggests following the CMS-W-03 pathway \u2014 see the Wrist Osteoarthritis (SLAC, SNAC & Degenerative Wrist Arthritis) module's Management Pathway (linked under Related Conditions) for the salvage-versus-fusion decision tree." },
+      stage1SurgeryTerminal: { type: "terminal", tone: "teal", title: "Consider arthroscopic debridement", text: "Pathway suggests shared decision-making about arthroscopic debridement of the partial tear, with thermal shrinkage or percutaneous SL and scaphocapitate pinning (about 8 weeks) where the Geissler grade shows laxity. Final decision rests with clinician and patient." },
+      acuteRepairTerminal: { type: "terminal", tone: "teal", title: "Early ligament repair pathway", text: "Pathway suggests early ligament repair: the dorsal SL ligament repaired to bone with suture anchors, with a dorsal capsulodesis and SL and scaphocapitate K-wires for about 8 weeks, then rehabilitation. Final decision rests with clinician and patient." },
+      stage3Terminal: { type: "terminal", tone: "amber", title: "Consider ligament reconstruction", text: "Pathway suggests shared decision-making about reconstructing the dorsal SL ligament while the scaphoid is still aligned, for example a bone\u2013ligament\u2013bone graft, with temporary K-wires. Final decision rests with clinician and patient." },
+      chronicTerminal: { type: "terminal", tone: "amber", title: "Consider three-ligament tenodesis", text: "Pathway suggests shared decision-making about a three-ligament tenodesis (modified Brunelli) with a strip of FCR, which corrects the reducible rotatory subluxation of the scaphoid; in the original series 75% returned to their normal work, with about 75% of flexion-extension and 65% of grip kept. Final decision rests with clinician and patient." },
+      stage5Terminal: { type: "terminal", tone: "amber", title: "Consider partial carpal fusion", text: "Pathway suggests shared decision-making about a partial carpal fusion, such as STT arthrodesis, for irreducible malalignment with normal cartilage; checking reducibility under anaesthesia first, since a wrist that reduces may be treated as stage 4. Final decision rests with clinician and patient." },
+      stagingTerminal: { type: "terminal", tone: "amber", title: "Complete the work-up", text: "Pathway suggests completing the staging before deciding: stress (clenched-fist) radiographs with the SL gap, SL and radioscaphoid angles, MRI, and arthroscopy for the ligament and the cartilage where they will change management." },
+      slacTerminal: { type: "terminal", tone: "amber", title: "Motion-preserving salvage versus fusion (refer CMS-W-03)", text: "Pathway suggests following the CMS-W-03 pathway \u2014 see the Wrist Osteoarthritis (SLAC, SNAC & Degenerative Wrist Arthritis) module's Management Pathway (linked under Related Conditions) for the salvage-versus-fusion decision tree: radial styloidectomy for early change, then proximal row carpectomy or scaphoid excision with four-corner fusion depending on the capitate and lunate fossa cartilage." },
     },
   },
   sections: [{
@@ -6402,6 +6524,17 @@ const scapholunateInjuryData = {
         { type: "checkbox", key: "ctCommon", label: "CT — findings", options: ["Normal appearances", "Bone loss (quantified)", "Bony defect", "Fracture", "Malalignment", "Articular incongruity"] },
         { type: "text", key: "ctFinding", label: "CT — additional detail" },
         { type: "text", key: "arthroscopyFinding", label: "Arthroscopy — notable finding" },
+        // Staging work-up (Garcia-Elias): each answer feeds the stage shown under Diagnosis Classification (18 December 2026).
+        { type: "number", key: "slGap", label: "SL gap \u2014 PA view", suffix: "mm", noteLabel: "SL gap (PA)" },
+        { type: "number", key: "slGapStress", label: "SL gap \u2014 clenched-fist (stress) view", suffix: "mm", noteLabel: "SL gap (clenched fist)" },
+        { type: "number", key: "slAngle", label: "Scapholunate angle \u2014 lateral view", suffix: "\u00b0", noteLabel: "SL angle" },
+        { type: "number", key: "rsAngle", label: "Radioscaphoid angle \u2014 lateral view", suffix: "\u00b0", noteLabel: "Radioscaphoid angle" },
+        { type: "info", title: "Measurements", items: ["SL gap: 3 mm or more is abnormal; compare with the other wrist and the clenched-fist view, which shows dynamic widening.", "SL angle: 30\u201360\u00b0 is normal; over 60\u00b0 suggests DISI.", "Radioscaphoid angle: 45\u00b0 or less is a normally aligned scaphoid (Garcia-Elias, question 3)."] },
+        { type: "select", key: "geisslerGrade", label: "Arthroscopy \u2014 Geissler grade", options: ["Grade I", "Grade II", "Grade III", "Grade IV"], columns: 4, noteLabel: "Geissler grade", notePhrases: { "Grade I": "Geissler grade I", "Grade II": "Geissler grade II", "Grade III": "Geissler grade III", "Grade IV": "Geissler grade IV" } },
+        GEISSLER_REFERENCE,
+        { type: "select", key: "slDorsalLigament", label: "Dorsal SL ligament (as seen at arthroscopy, on imaging or at surgery)", options: ["Intact (partial tear only)", "Torn, repairable", "Torn, not repairable"], columns: 1, noteLabel: "Dorsal SL ligament" },
+        { type: "select", key: "slReducibility", label: "Carpal malalignment \u2014 reducible? (stress fluoroscopy or at surgery)", options: ["No malalignment", "Easily reducible", "Not reducible"], columns: 1, noteLabel: "Carpal malalignment", notePhrases: { "No malalignment": "no carpal malalignment", "Easily reducible": "carpal malalignment easily reducible", "Not reducible": "carpal malalignment not reducible" } },
+        { type: "select", key: "slCartilage", label: "Radiocarpal and midcarpal cartilage", options: ["Normal", "Degenerative (SLAC)"], columns: 2, noteLabel: "Radiocarpal and midcarpal cartilage" },
       ],
     },
     {
@@ -6420,6 +6553,10 @@ const scapholunateInjuryData = {
         { type: "select", key: "injuryPattern", label: "Injury pattern", options: ["Partial tear", "Complete tear", "Dynamic instability", "Static instability", "SLAC wrist"], columns: 2, noteLabel: "Diagnosis" },
         { type: "select", key: "chronicity", label: "Chronicity", options: ["Acute (<6 weeks)", "Subacute (6 weeks\u20136 months)", "Chronic (>6 months)"], columns: 1, noteLabel: "Chronicity" },
         { type: "checkbox", key: "associatedFindings", label: "Associated findings", options: ["DISI deformity", "Cartilage injury", "Scaphoid nonunion"] },
+        { type: "stageDetect", title: "Garcia-Elias stage from the work-up", key: null, recordKey: "garciaEliasStage", options: GE_STAGE_OPTIONS, detect: garciaEliasLines },
+        { type: "select", key: "garciaEliasStage", label: "Garcia-Elias stage (recorded)", options: GE_STAGE_OPTIONS, columns: 1, noteLabel: "Garcia-Elias stage", notePhrases: Object.fromEntries(GE_STAGE_OPTIONS.map((o) => [o, `Garcia-Elias ${o.replace("Stage", "stage")}`])) },
+        GE_REFERENCE,
+        { type: "info", title: "Staging and management", items: [...Object.entries(GE_STAGE_MANAGEMENT).map(([k, v]) => `Stage ${k}: ${v}.`), SL_SOURCES] },
       ],
     },
     {
@@ -10194,32 +10331,6 @@ const drfOperativeFeatures = (s) => {
   return out;
 };
 
-// Reference text for the two classifications the distal radius template asks for (draft for surgeon review, 12 December 2026).
-// The AO/OTA groups follow the 2018 compendium (Meinberg et al., J Orthop Trauma, 2018), where the distal radius is 2R3 and the
-// distal ulna 2U3; Fernandez after Fernandez (1993) and Jupiter and Fernandez (J Hand Surg Am, 1997).
-const DRF_AO_OTA_REFERENCE = { type: "info", title: "AO/OTA classification — distal radius 2R3 (reference)", items: [
-  "A1 – Extra-articular: radial styloid avulsion.",
-  "A2 – Extra-articular: simple metaphyseal fracture (dorsal tilt as in Colles, or volar tilt as in Smith).",
-  "A3 – Extra-articular: wedge or multifragmentary metaphyseal fracture.",
-  "B1 – Partial articular: radial styloid (sagittal) fracture.",
-  "B2 – Partial articular: dorsal rim fracture (dorsal Barton).",
-  "B3 – Partial articular: volar rim fracture (volar Barton).",
-  "C1 – Complete articular: simple articular and simple metaphyseal fracture.",
-  "C2 – Complete articular: simple articular with a multifragmentary metaphysis.",
-  "C3 – Complete articular: multifragmentary articular surface.",
-  "Write it as 2R3 with the group (e.g. 2R3C2); an ulnar fracture is coded separately as 2U3. Partial articular (B) fractures are unstable shear injuries that usually need fixation; type C fractures are best assessed on CT. Interobserver agreement is good for type (A, B, C) and poorer for group and subgroup.",
-  "Meinberg et al., Fracture and Dislocation Classification Compendium (J Orthop Trauma, 2018). Reference text added on 12 December 2026: draft for surgeon review.",
-] };
-const DRF_FERNANDEZ_REFERENCE = { type: "info", title: "Fernandez classification — mechanism of injury (reference)", items: [
-  "Type I – Bending: the metaphysis fails under tension (Colles, Smith), with comminution of the opposite cortex. Pathway suggests closed reduction and a cast when stable, and pinning, external fixation or a plate when unstable.",
-  "Type II – Shearing: a fracture of the joint surface (volar or dorsal Barton, radial styloid). Pathway suggests open reduction with a buttress plate or screws.",
-  "Type III – Compression: articular impaction of subchondral and metaphyseal bone (die-punch, comminuted articular fracture). Pathway suggests closed, limited open or arthroscopically assisted reduction, or extensile open reduction, with pins, combined internal and external fixation and bone graft as needed.",
-  "Type IV – Avulsion: fractures at the ligament attachments (radial or ulnar styloid), with radiocarpal fracture-dislocation. Pathway suggests closed or open reduction with pins, screws or tension band wiring, and repair of the ligaments.",
-  "Type V – Combined: a combination of types, from high-energy injury. Pathway suggests combined methods, matched to each component.",
-  "Built on the mechanism, so it points towards treatment, and it notes the associated carpal and DRUJ injuries that change the plan.",
-  "Fernandez (1993); Jupiter and Fernandez, Comparative classification for fractures of the distal end of the radius (J Hand Surg Am, 1997). Reference text added on 12 December 2026: draft for surgeon review.",
-] };
-
 // What each recorded finding suggests, so that the pattern guides the choice of operation. Each rule names an option that is
 // in this diagnosis's list and says why; the picker shows them as prompts and the pathway lists them at its operative step.
 const DRF_SURGICAL_HINTS = [
@@ -10259,7 +10370,128 @@ const drfSurgicalHintsAnySide = (s) => {
   return [...merged].map(([option, because]) => ({ option, because }));
 };
 // What the recorded findings say at each decision point of the pathway.
+// ---- Distal radius: alignment against acceptable limits, classification, and what the pattern suggests (18 December 2026) ----
+// DRAFT FOR SURGEON REVIEW. Normal values as summarised by Kreder and others (radial height 11-12 mm, inclination 21-25 degrees,
+// volar tilt about 11 degrees, ulnar variance about neutral to -1 mm); acceptable limits after reduction from the AAOS
+// guidelines (2009; AAOS/ASSH 2020): radial shortening over 3 mm, dorsal tilt over 10 degrees or an articular step over 2 mm
+// favour fixation under 65, while over 65 fixation gives no better long-term patient-reported outcome. Radial inclination under
+// 15 degrees and volar tilt over 20 degrees are commonly used flags, not guideline thresholds. Lafontaine (Injury, 1989): three or
+// more instability factors predict loss of reduction. Display and prompts only: nothing here is written to the note.
+const DRF_SOURCES = "Draft for surgeon review, added on 18 December 2026. Sources: AAOS guideline (2009) and AAOS/ASSH guideline (2020); Lafontaine et al. (Injury, 1989); Meinberg et al., AO/OTA compendium (J Orthop Trauma, 2018); Jupiter and Fernandez (J Hand Surg Am, 1997).";
+const DRF_AO_PHRASES = {
+  "A1 \u2014 Extra-articular: radial styloid avulsion": "AO/OTA 2R3A1 (extra-articular, radial styloid avulsion)",
+  "A2 \u2014 Extra-articular: simple": "AO/OTA 2R3A2 (extra-articular, simple)",
+  "A3 \u2014 Extra-articular: wedge or multifragmentary": "AO/OTA 2R3A3 (extra-articular, wedge or multifragmentary)",
+  "B1 \u2014 Partial articular: radial styloid (sagittal)": "AO/OTA 2R3B1 (partial articular, radial styloid)",
+  "B2 \u2014 Partial articular: dorsal rim (dorsal Barton)": "AO/OTA 2R3B2 (partial articular, dorsal rim)",
+  "B3 \u2014 Partial articular: volar rim (volar Barton)": "AO/OTA 2R3B3 (partial articular, volar rim)",
+  "C1 \u2014 Complete articular: simple articular, simple metaphysis": "AO/OTA 2R3C1 (complete articular, simple articular and metaphyseal)",
+  "C2 \u2014 Complete articular: simple articular, multifragmentary metaphysis": "AO/OTA 2R3C2 (complete articular, multifragmentary metaphysis)",
+  "C3 \u2014 Complete articular: multifragmentary articular surface": "AO/OTA 2R3C3 (complete articular, multifragmentary articular surface)",
+};
+const DRF_FERNANDEZ_PHRASES = {
+  "Type I \u2014 Bending (Colles, Smith)": "Fernandez type I (bending)",
+  "Type II \u2014 Shearing (Barton, radial styloid)": "Fernandez type II (shearing)",
+  "Type III \u2014 Compression (die-punch, articular impaction)": "Fernandez type III (compression)",
+  "Type IV \u2014 Avulsion (radiocarpal fracture-dislocation)": "Fernandez type IV (avulsion, radiocarpal fracture-dislocation)",
+  "Type V \u2014 Combined (high energy)": "Fernandez type V (combined, high energy)",
+};
+const DRF_NORMALS_REFERENCE = { type: "info", title: "Normal values (reference)", items: [
+  "Radial height: 11\u201312 mm (PA view, styloid tip to the ulnar articular surface).",
+  "Radial inclination: 21\u201325\u00b0 (PA view).",
+  "Volar tilt: about 11\u00b0 (range about 0\u201320\u00b0) on the true lateral; a negative value is dorsal tilt.",
+  "Intra-articular step: none normally; up to 2 mm is acceptable.",
+  "Ulnar variance: neutral to slightly negative (about \u22121 mm); compare with the other wrist.",
+] };
+const DRF_TILT_DIRECTIONS = ["Volar", "Neutral", "Dorsal"];
+// Signed tilt: volar positive, dorsal negative (a typed negative number is read as dorsal too).
+function drfTilt(s) {
+  const v = s.volarTiltDeg;
+  if (v == null || v === "") return s.tiltDirection === "Neutral" ? 0 : null;
+  const n = Number(v);
+  if (s.tiltDirection === "Dorsal") return -Math.abs(n);
+  if (s.tiltDirection === "Neutral") return 0;
+  return n;
+}
+// Each measured parameter against the acceptable limit. ok: true, false, or null when not measured.
+function drfAlignmentRows(s) {
+  const st = s || {}, rows = [];
+  const num = (k) => (st[k] == null || st[k] === "" ? null : Number(st[k]));
+  const h = num("radialHeightMm"), inc = num("radialInclinationDeg"), step = num("intraArticularStepMm"), tilt = drfTilt(st), uv = num("ulnarVarianceMm");
+  rows.push({ name: "Radial height", value: h == null ? null : `${h} mm`, ok: h == null ? null : h >= 8, limit: "about 8 mm or more; normal 11\u201312 mm, and shortening over 3 mm compared with the other wrist is the guideline flag" });
+  rows.push({ name: "Radial inclination", value: inc == null ? null : `${inc}\u00b0`, ok: inc == null ? null : inc >= 15, limit: "15\u00b0 or more; normal 21\u201325\u00b0" });
+  rows.push({ name: "Tilt", value: tilt == null ? null : tilt < 0 ? `${-tilt}\u00b0 dorsal` : tilt === 0 ? "neutral" : `${tilt}\u00b0 volar`, ok: tilt == null ? null : tilt >= -10 && tilt <= 20, limit: "no more than 10\u00b0 dorsal and no more than 20\u00b0 volar; normal about 11\u00b0 volar" });
+  rows.push({ name: "Articular step", value: step == null ? null : `${step} mm`, ok: step == null ? null : step <= 2, limit: "2 mm or less" });
+  const pos = st.ulnarVariance === "Positive";
+  rows.push({ name: "Ulnar variance", value: st.ulnarVariance ? `${st.ulnarVariance.toLowerCase()}${uv != null ? ` ${uv} mm` : ""}` : null, ok: !st.ulnarVariance ? null : pos && uv != null ? uv <= 3 : pos ? null : true, limit: "positive variance shows radial shortening; over 3 mm compared with the other wrist is the guideline flag" });
+  return rows;
+}
+// Lafontaine instability factors, from the ticks and from what is already recorded elsewhere.
+function drfInstabilityFactors(s) {
+  const st = s || {}, out = new Set(drfCriteriaPresent(st));
+  const tilt = drfTilt(st);
+  if (tilt != null && tilt < -20) out.add("Dorsal tilt >20\u00b0");
+  if (Number(st.age) > 60) out.add("Age >60");
+  if ((st.drfCortices || []).includes("Dorsal impacted fragment") || (st.radiographsCommon || []).includes("Comminution")) out.add("Dorsal comminution");
+  const ao = String(st.aoOtaClassification || "");
+  if (/^[BC]\d/.test(ao) || Number(st.intraArticularStepMm) > 0 || (st.radiographsCommon || []).includes("Intra-articular extension")) out.add("Intra-articular extension");
+  if ((st.associatedInjuries || []).includes("Ulnar styloid") || st.drfUlnarStyloid) out.add("Associated ulna fracture");
+  return DRF_DORSAL_CRITERIA.filter((c) => out.has(c));
+}
+// The suggestion, built from what has been chosen in the template. Lines start "Pathway suggests" where they suggest treatment.
+function drfGuidance(s) {
+  const st = s || {}, lines = [];
+  const rows = drfAlignmentRows(st), measured = rows.filter((r) => r.ok !== null), outside = measured.filter((r) => r.ok === false);
+  const films = st.drfAlignmentFilms === "After closed reduction" ? "after reduction" : st.drfAlignmentFilms === "Injury films" ? "on the injury films" : "";
+  const ao = String(st.aoOtaClassification || ""), aoType = ao[0] || "", fern = String(st.fernandezClassification || "").match(/^Type (I{1,3}|IV|V)\b/);
+  const fType = fern ? fern[1] : "";
+  const age = st.age == null || st.age === "" ? null : Number(st.age);
+  const older = age != null && age >= 65;
+  const factors = drfInstabilityFactors(st);
+  const urgent = st.openFracture === "Yes" || st.compartmentSyndrome === "Suspected" || st.medianNerve === "Acute CTS";
+  // 1. What the measurements show.
+  if (measured.length) lines.push(outside.length ? `Outside acceptable limits${films ? ` ${films}` : ""}: ${outside.map((r) => `${r.name.toLowerCase()} ${r.value} (acceptable: ${r.limit})`).join("; ")}.` : `Measured alignment is within acceptable limits${films ? ` ${films}` : ""} (${measured.map((r) => `${r.name.toLowerCase()} ${r.value}`).join(", ")}).`);
+  else lines.push("Record the radial height, inclination, tilt, articular step and ulnar variance under Imaging to check the alignment against acceptable limits.");
+  if (factors.length) lines.push(`Lafontaine instability factors: ${factors.length} of 5 (${factors.map(lowerListItem).join(", ")})${factors.length >= 3 ? "; three or more predict loss of reduction when treated closed" : ""}.`);
+  if (st.drujCongruent === "Incongruent") lines.push("DRUJ incongruent: test DRUJ stability after the radius is restored.");
+  // 2. What that suggests.
+  if (urgent) lines.push(`Pathway suggests urgent management first: ${[st.openFracture === "Yes" && "open fracture (antibiotics, debridement, stabilisation)", st.compartmentSyndrome === "Suspected" && "suspected compartment syndrome (fasciotomy)", st.medianNerve === "Acute CTS" && "acute carpal tunnel syndrome (reduction and decompression)"].filter(Boolean).join("; ")}.`);
+  if (aoType === "B" || fType === "II" || st.drfFractureDislocation) {
+    const rim = ao.startsWith("B3") ? "a volar buttress plate for the volar rim" : ao.startsWith("B2") ? "a dorsal buttress plate for the dorsal rim" : ao.startsWith("B1") ? "screws or a radial column plate for the styloid" : "a buttress plate on the side of the displacement";
+    lines.push(`Pathway suggests open reduction and fixation with ${rim}: partial articular shearing fractures and fracture-dislocations are unstable when treated closed, whatever the age.`);
+  } else if (fType === "IV") {
+    lines.push("Pathway suggests reducing the radiocarpal fracture-dislocation and fixing the styloid avulsions (screws, wires or tension band), with ligament repair, then checking carpal alignment.");
+  } else if (fType === "V" || ao.startsWith("C3")) {
+    lines.push("Pathway suggests CT and combined fixation matched to each component: fragment-specific fixation, with a bridge plate or external fixation where comminution is severe.");
+  } else if (older && !urgent) {
+    lines.push(`Pathway suggests non-operative treatment in a cast: at ${age}, operative fixation gave no better long-term patient-reported outcome than non-operative care (AAOS/ASSH 2020), so less than ideal alignment is usually accepted; fixation is discussed for a high-demand patient${outside.length ? " given the alignment" : ""}.`);
+  } else if (measured.length && !outside.length) {
+    lines.push(factors.length >= 3
+      ? "Pathway suggests a cast with radiographs at 1 and 2 weeks, since three or more instability factors predict loss of reduction; discuss fixation if alignment is lost."
+      : "Pathway suggests non-operative treatment in a cast for about 6 weeks, with radiographs at 1 and 2 weeks to catch secondary displacement.");
+  } else if (outside.length) {
+    if (st.drfAlignmentFilms !== "After closed reduction") lines.push("Pathway suggests closed reduction, then repeating the measurements: the guideline limits apply to the alignment after reduction.");
+    else lines.push(`Pathway suggests discussing operative fixation${age != null && age < 65 ? ` (age ${age}, under 65)` : ""}: radial shortening over 3 mm, dorsal tilt over 10\u00b0 or an articular step over 2 mm after reduction give better radiographic and patient-reported outcomes with fixation (AAOS/ASSH 2020).`);
+  }
+  // 3. Technique, where fixation is on the table: by pattern (the outcome after 3 months does not differ by technique).
+  if (!older || aoType === "B" || fType === "II") {
+    if (fType === "III" || (st.drfJointSurface || []).some((x) => /die punch/i.test(x))) lines.push("If fixation is chosen for a compression (die-punch) fracture: elevate the impacted articular fragments and support the subchondral bone, with graft or substitute if needed.");
+    if (aoType === "C" && Number(st.intraArticularStepMm) > 2) lines.push("Articular step over 2 mm: pathway suggests CT to define the fragments, and consider arthroscopic or fluoroscopic-assisted reduction.");
+    if ((aoType === "A" || fType === "I") && outside.length && !older) lines.push("If fixation is chosen for this extra-articular bending fracture: a volar locking plate, or K-wires where it reduces closed and the bone is good, are the usual options; outcomes after 3 months do not differ by technique, so the pattern decides.");
+  }
+  if (!aoType && !fType) lines.push("Choose the AO/OTA and Fernandez classifications above for pattern-specific suggestions.");
+  lines.push("Draft for surgeon review: prompts, not a decision; thresholds are individualised to age, demand and bone quality.");
+  return lines;
+}
+
 const drfPathwayGuidance = {
+  // the alignment, classification and patient factors, read together (18 December 2026)
+  overview: (s) => drfGuidance(s),
+  demand: (s) => {
+    const age = s.age == null || s.age === "" ? null : Number(s.age);
+    if (age == null) return ["Age not recorded: the guideline uses 65 as a proxy for functional demand."];
+    return [age >= 65 ? `Age ${age}: at 65 or over, operative fixation gave no better long-term patient-reported outcome than non-operative care (AAOS/ASSH 2020); a healthy, high-demand patient may still choose fixation.` : `Age ${age}: under 65, fixation is favoured when the alignment after reduction is outside acceptable limits (shortening over 3 mm, dorsal tilt over 10\u00b0, step over 2 mm).`];
+  },
   initial: (s) => {
     const f = drfOperativeFeatures(s);
     if (f.length) return [`Features suggesting operative consideration: ${f.join("; ")}.`];
@@ -10276,7 +10508,7 @@ const drfPathwayGuidance = {
     if (others.length) out.push(`Also recorded as instability features: ${others.map(lowerListItem).join(", ")}.`);
     if ((s.drfJointSurface || []).includes("Large joint step or comminution") || Number(s.intraArticularStepMm) > 2) out.push("Joint surface: a large step or comminution is recorded (a step over 2 mm is the flag).");
     const ok = (s.acceptableAlignment || []).length;
-    if (ok) out.push(`Acceptable alignment recorded: ${ok} of 5.`);
+    if (ok) out.push(`Acceptable alignment recorded: ${ok} of 6.`);
     return out;
   },
   operative: (s) => drfSurgicalHintsAnySide(s).map((h) => `${h.option} (${h.because.join("; ")})`),
@@ -10322,9 +10554,9 @@ const distalRadiusFxData = {
     start: "initial",
     nodes: {
       initial: {
-          guidance: drfPathwayGuidance.initial, type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognize \u2192 classify \u2192 assess stability \u2192 assess displacement \u2192 determine treatment \u2192 monitor healing \u2192 restore function)", next: "stableQ" },
+          guidance: (s) => [...drfPathwayGuidance.initial(s), ...drfPathwayGuidance.overview(s)], type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognize \u2192 classify \u2192 assess stability \u2192 assess displacement \u2192 determine treatment \u2192 monitor healing \u2192 restore function)", next: "stableQ" },
       stableQ: {
-          guidance: drfPathwayGuidance.stable,
+          guidance: (s) => [...drfPathwayGuidance.stable(s), ...drfAlignmentRows(s).filter((r) => r.ok === false).map((r) => `${r.name} ${r.value}: outside the acceptable limit (${r.limit}).`), ...(drfInstabilityFactors(s).length >= 3 ? [`${drfInstabilityFactors(s).length} Lafontaine instability factors: three or more predict loss of reduction when treated closed.`] : [])],
         type: "question",
         title: "Stable fracture? (Decision Point 1)",
         text: "Pathway suggests this decision once the Trauma Decision Ladder has been applied.",
@@ -10334,6 +10566,7 @@ const distalRadiusFxData = {
         ],
       },
       functionalDemandQ: {
+        guidance: drfPathwayGuidance.demand,
         type: "question",
         title: "Functional demand and physiological age?",
         text: "AAOS/ASSH 2020 clinical practice guideline (strong-strength recommendation): operative fixation does not improve long-term patient-reported outcomes over non-operative treatment in lower-demand/older patients, even with radiographic displacement. Age is a proxy for functional demand rather than a fixed cutoff \u2014 a healthy, active 68-year-old differs from an unwell, low-demand 63-year-old.",
@@ -10413,11 +10646,17 @@ const distalRadiusFxData = {
       subtitle: "Radiographs, radiographic parameters, CT",
       fields: [
         { type: "checkbox", key: "imgViews", label: "Standard radiographs", options: ["PA", "Lateral", "Oblique (when indicated)"] },
+        // Radiographic parameters with their normal values; the measurements are checked against acceptable limits under
+        // Diagnosis Classification (18 December 2026, draft for surgeon review).
+        { type: "select", key: "drfAlignmentFilms", label: "Measurements taken on", options: ["Injury films", "After closed reduction"], columns: 2, noteLabel: "Measurements", notePhrases: { "Injury films": "measured on the injury films", "After closed reduction": "measured after closed reduction" } },
         { type: "number", key: "radialHeightMm", label: "Radial height", suffix: "mm" },
         { type: "number", key: "radialInclinationDeg", label: "Radial inclination", suffix: "°" },
-        { type: "number", key: "volarTiltDeg", label: "Volar tilt", suffix: "°" },
+        { type: "select", key: "tiltDirection", label: "Tilt direction \u2014 lateral view", options: DRF_TILT_DIRECTIONS, columns: 3, noteText: (v, st) => (st.volarTiltDeg == null || st.volarTiltDeg === "" ? `${String(v).toLowerCase()} tilt` : null) },
+        { type: "number", key: "volarTiltDeg", label: "Tilt", suffix: "°", noteText: (v, st) => { const t = drfTilt(st); return t == null ? null : t < 0 ? `dorsal tilt was ${-t}\u00b0` : t === 0 ? "tilt was neutral" : `volar tilt was ${t}\u00b0`; } },
         { type: "number", key: "intraArticularStepMm", label: "Intra-articular step", suffix: "mm" },
-        { type: "text", key: "ulnarVariance", label: "Ulnar variance" },
+        { type: "select", key: "ulnarVariance", label: "Ulnar variance", options: ["Negative", "Neutral", "Positive"], columns: 3, noteText: (v, st) => `ulnar variance was ${String(v).toLowerCase()}${st.ulnarVarianceMm != null && st.ulnarVarianceMm !== "" && v !== "Neutral" ? ` (${Math.abs(Number(st.ulnarVarianceMm))} mm)` : ""}` },
+        { type: "number", key: "ulnarVarianceMm", label: "Ulnar variance \u2014 amount", suffix: "mm", noteText: (v, st) => (st.ulnarVariance ? null : `ulnar variance was ${v} mm`) },
+        DRF_NORMALS_REFERENCE,
         { type: "select", key: "drujCongruent", label: "DRUJ", options: ["Congruent", "Incongruent"], columns: 2 },
         { type: "info", title: "CT scan — indications", items: ["Intra-articular fracture", "Complex comminution", "Surgical planning", "Suspected carpal injury"] },
         { type: "checkbox", key: "radiographsCommon", label: "Radiographs — findings", options: ["No acute bony abnormality", "Fracture", "Displacement", "Angulation", "Comminution", "Intra-articular extension", "Dislocation or subluxation", "Avulsion fragment", "Shortening", "Loss of reduction", "Nonunion", "Malunion", "Hardware in situ"] },
@@ -10439,10 +10678,8 @@ const distalRadiusFxData = {
       title: "Diagnosis Classification",
       subtitle: "AO/OTA, Fernandez, stability assessment",
       fields: [
-        { type: "text", key: "aoOtaClassification", label: "AO/OTA classification" },
-        DRF_AO_OTA_REFERENCE,
-        { type: "text", key: "fernandezClassification", label: "Fernandez classification" },
-        DRF_FERNANDEZ_REFERENCE,
+        { type: "select", key: "aoOtaClassification", label: "AO/OTA classification (distal radius 2R3)", options: Object.keys(DRF_AO_PHRASES), columns: 1, noteLabel: "AO/OTA classification", notePhrases: DRF_AO_PHRASES },
+        { type: "select", key: "fernandezClassification", label: "Fernandez classification (mechanism)", options: Object.keys(DRF_FERNANDEZ_PHRASES), columns: 1, noteLabel: "Fernandez classification", notePhrases: DRF_FERNANDEZ_PHRASES },
         {
           type: "conditional",
           when: (s) => s.openFracture === "Yes",
@@ -10479,8 +10716,10 @@ const distalRadiusFxData = {
         drfPrompt(drfIs("drfUlnarStyloid", "Tip fracture"), "Ulnar styloid tip fracture: usually left alone."),
         drfPrompt((s) => s.drfUlnarStyloid === "Base fracture" || s.drfUlnarStyloid === "Foveal fracture", "Ulnar styloid base or foveal fracture: consider fixation or TFCC repair if the DRUJ is unstable after the radius is fixed."),
         { type: "checkbox", key: "instabilityFeatures", label: "Stability Assessment \u2014 Instability features", options: ["Dorsal tilt >20\u00b0", "Dorsal comminution", "Intra-articular extension", "Associated ulna fracture", "Age >60", "DRUJ instability", "Osteoporosis", "Loss of reduction", "Radial shortening"] },
-        { type: "checkbox", key: "acceptableAlignment", label: "Stability Assessment \u2014 Acceptable alignment (adults)", options: ["Radial height maintained", "Radial inclination acceptable", "Volar tilt acceptable", "Articular step <2 mm", "No progressive displacement"] },
-        { type: "info", title: null, items: ["Thresholds should be individualized according to patient age, functional demands, bone quality, and surgeon judgment."] },
+        { type: "checkbox", key: "acceptableAlignment", label: "Stability Assessment \u2014 Acceptable alignment (adults)", options: ["Radial shortening 3 mm or less (compared with the other wrist)", "Radial inclination 15\u00b0 or more", "Dorsal tilt 10\u00b0 or less (volar tilt 20\u00b0 or less)", "Articular step 2 mm or less", "Ulnar variance within 3 mm of the other wrist", "No progressive displacement"] },
+        { type: "info", title: "Acceptable alignment after reduction (adults)", items: ["Radial shortening: 3 mm or less compared with the other wrist (radial height about 8 mm or more).", "Radial inclination: 15\u00b0 or more.", "Tilt: no more than 10\u00b0 dorsal, no more than 20\u00b0 volar.", "Articular step: 2 mm or less.", "Under 65, shortening over 3 mm, dorsal tilt over 10\u00b0 or a step over 2 mm after reduction favour fixation (AAOS 2009; AAOS/ASSH 2020); at 65 or over, fixation gives no better long-term patient-reported outcome.", "Instability (Lafontaine): dorsal tilt over 20\u00b0, dorsal comminution, intra-articular extension, associated ulna fracture, age over 60; three or more predict loss of reduction.", "Thresholds should be individualized according to patient age, functional demands, bone quality, and surgeon judgment."] },
+        { type: "stageDetect", title: "Alignment and what the pattern suggests", key: null, detect: (s) => ({ stage: null, lines: drfGuidance(s) }) },
+        { type: "info", title: null, items: [DRF_SOURCES] },
       ],
     },
     {
@@ -18327,6 +18566,26 @@ function Field({ field, state, setField, region }) {
     return <>{field.fields.map((f, i) => <Field key={i} field={f} state={state} setField={setField} region={region} />)}</>;
   }
   switch (field.type) {
+    // A stage worked out from the answers already given (Garcia-Elias for the scapholunate template). It only shows and suggests;
+    // the stage reaches the note once the surgeon records it, with one tap here or in the select below.
+    case "stageDetect": {
+      const r = field.detect(state);
+      const option = r.stage ? field.options.find((o) => new RegExp(`^Stage ${r.stage}\\b`).test(o)) : null;
+      const recorded = state[field.recordKey];
+      return (
+        <div className="rounded-xl px-3 py-2 mb-3" style={{ background: T.tealTint, border: `1px solid ${T.border}` }} role="status" aria-live="polite">
+          <div className="text-[14px] font-medium mb-1" style={{ color: T.tealDark }}>{field.title}</div>
+          <ul className="text-[14px] pl-4 mb-1" style={{ color: T.ink, listStyle: "disc" }}>
+            {r.lines.map((x) => <li key={x}>{x}</li>)}
+          </ul>
+          {option && recorded !== option && (
+            <button onClick={() => setField(field.recordKey, option)} className="rounded-lg px-3 mt-1 text-[14px] font-semibold active:scale-95 transition" style={{ minHeight: 44, border: `1px solid ${T.teal}`, color: T.tealDark, background: T.surface }}>
+              Record stage {r.stage}
+            </button>
+          )}
+        </div>
+      );
+    }
     case "info":
       return (
         <>
@@ -18614,6 +18873,8 @@ function fieldClause(field, state) {
   if (field.noteDetailFor) return null;
   if (!isFilled(field, state)) return null;
   const key = field.key || "";
+  // a field that words itself (the distal radius tilt, written with its direction)
+  if (typeof field.noteText === "function") return field.noteText(state[key], state);
   if (field.type === "select" && field.abnormalDetailKey) {
     const v = state[key];
     const lbl = (field.noteLabel || field.label || "").split(" ").map(lowerListItem).join(" ");
@@ -18852,7 +19113,7 @@ function fieldClause(field, state) {
     case "angleSlider": {
       const v = state[key];
       if (v == null) return null;
-      const suffix = field.type === "angleSlider" ? "\u00b0" : (field.suffix ? ` ${field.suffix}` : "");
+      const suffix = field.type === "angleSlider" || field.suffix === "\u00b0" ? "\u00b0" : (field.suffix ? ` ${field.suffix}` : "");
       if (label) return `${lowerLabel} was ${v}${suffix}`;
       return `${v}${suffix}`;
     }
@@ -19953,7 +20214,7 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "thumb-cmc-oa": ["Trapeziectomy alone", "Trapeziectomy with LRTI", "Trapeziectomy with suspensionplasty", "Suture suspensionplasty", "Prosthetic (implant) arthroplasty", "Arthrodesis"],
   "wrist-oa": ["Proximal row carpectomy", "Total wrist arthrodesis (fusion)", "Total wrist arthroplasty", "Limited (e.g. four-corner) fusion"],
   "tfcc-injury": ["Arthroscopic debridement", "Arthroscopic repair", "Open repair", "Ulnar shortening osteotomy"],
-  "scapholunate-injury": ["Arthroscopic debridement / pinning", "Open ligament repair", "Ligament reconstruction (tenodesis)", "Scapholunate or limited fusion (salvage)"],
+  "scapholunate-injury": ["Arthroscopic debridement / pinning", "Open ligament repair", "Bone\u2013ligament\u2013bone reconstruction", "Ligament reconstruction (tenodesis)", "STT arthrodesis", "Scapholunate or limited fusion (salvage)", "Proximal row carpectomy"],
   "kienbock-disease": ["Radial shortening osteotomy", "Core decompression", "Revascularization procedure", "Proximal row carpectomy", "Partial or total wrist fusion (advanced stage)"],
   "ulnar-impaction": ["Ulnar shortening osteotomy", "Wafer procedure (arthroscopic or open)", "TFCC debridement"],
   "wrist-ganglion": ["Arthroscopic excision", "Open excision"],
@@ -20110,7 +20371,13 @@ const CONDITION_COMPLICATIONS = {
   "kienbock-disease": [{ test: /core decompression/i, items: ["Progression of collapse", "Incomplete pain relief"] }],
   "saps": [{ items: ["Incomplete pain relief", "Stiffness"] }],
   "fingertip-injury": [{ test: /nail bed/i, items: ["Nail deformity (split, ridge or non-adherence)", "Hook nail", "Cold intolerance"] }],
-  "scapholunate-injury": [{ test: /pinning/i, items: ["Recurrent instability", "Pin-site infection", "Progressive arthritis (SLAC)", "Stiffness"] }],
+  "scapholunate-injury": [
+    { test: /pinning/i, items: ["Recurrent instability", "Pin-site infection", "Progressive arthritis (SLAC)", "Stiffness"] },
+    // the staged operations (draft for surgeon review, 18 December 2026)
+    { test: /tenodesis|Brunelli/i, items: ["Recurrent instability or DISI", "Loss of wrist flexion", "Weak grip", "Scaphoid tunnel fracture", "FCR tendinitis or donor-site pain", "Pin-site infection", "Progressive arthritis (SLAC)"] },
+    { test: /bone.ligament.bone/i, items: ["Graft failure or nonunion", "Recurrent instability", "Donor-site pain", "Pin-site infection", "Progressive arthritis (SLAC)", "Stiffness"] },
+    { test: /repair|capsulodesis/i, items: ["Repair failure and recurrent instability", "Loss of wrist flexion", "Pin-site infection", "Progressive arthritis (SLAC)", "Superficial radial nerve injury"] },
+  ],
   "elbow-instability": [{ test: /external fixat/i, items: ["Pin-site infection", "Recurrent instability", "Stiffness", "Radial nerve injury"] }],
   "crps": [{ test: /removal of .*hardware/i, items: ["Refracture", "Nerve or tendon injury", "Persistent pain"] }],
   "thoracic-outlet-syndrome": [
@@ -28166,7 +28433,7 @@ const OP_FAMILIES = [
   { id: "elbow-fracture-arthroplasty", region: "elbow", name: "Elbow fracture and arthroplasty" },
   { id: "carpal-tunnel", region: "wrist", name: "Carpal tunnel release" },
   { id: "wrist-fracture", region: "wrist", name: "Distal radius and carpal fracture" },
-  { id: "wrist-arthroscopy", covers: [["lt-instability", "Arthroscopic debridement"], ["tfcc-injury", "Arthroscopic debridement"], ["scapholunate-injury", "Arthroscopic debridement / pinning"]], region: "wrist", name: "Wrist arthroscopy" },
+  { id: "wrist-arthroscopy", covers: [["lt-instability", "Arthroscopic debridement"], ["tfcc-injury", "Arthroscopic debridement"]], region: "wrist", name: "Wrist arthroscopy" },
   { id: "carpal-ligament-salvage", region: "wrist", name: "Carpal ligament and salvage" },
   { id: "druj", region: "wrist", name: "Distal radioulnar joint" },
   { id: "wrist-soft-tissue", region: "wrist", name: "Wrist soft tissue" },
@@ -29616,8 +29883,8 @@ const OP_PROCS_WRIST = [
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): splint immobilisation, encourage finger motion throughout", "Phase 2 (Early mobilisation, 2\u20136 weeks): progressive wrist range of motion in a removable brace", "Phase 3 (Strengthening, 6\u201312 weeks): progressive grip and wrist strengthening", "Phase 4 (Return to activity, 3\u20134 months): return to full activity once solid union is confirmed"], "Return to driving 2\u20134 weeks; desk work 1\u20132 weeks; manual labour 3\u20134 months", "Red flags: new numbness (median nerve), tendon rupture symptoms (sudden inability to flex the thumb IP joint (FPL) or extend the fingers (EDC)), hardware-related pain"),
   }),
   opProc({
-    id: "wrist-arthroscopy", covers: [["lt-instability", "Arthroscopic debridement"], ["tfcc-injury", "Arthroscopic debridement"], ["scapholunate-injury", "Arthroscopic debridement / pinning"]], family: "wrist-arthroscopy", variantName: "Wrist arthroscopy", name: "Wrist arthroscopy",
-    clinicNames: ["Arthroscopic debridement", "TFCC debridement"], ambiguousNames: ["Arthroscopic debridement / pinning"], region: "wrist", sided: "wrist", planPriority: 40,
+    id: "wrist-arthroscopy", covers: [["lt-instability", "Arthroscopic debridement"], ["tfcc-injury", "Arthroscopic debridement"]], family: "wrist-arthroscopy", variantName: "Wrist arthroscopy", name: "Wrist arthroscopy",
+    clinicNames: ["Arthroscopic debridement", "TFCC debridement"], ambiguousNames: [], region: "wrist", sided: "wrist", planPriority: 40,
     preop: ["Unexplained wrist pain", "Loose bodies", "Synovitis"],
     reference: opRef(
       ["Unexplained wrist pain with suspected intra-articular pathology not fully characterised by imaging", "Symptomatic loose bodies, synovitis or chondral lesions", "Adjunct to other procedures (TFCC repair, scapholunate repair, distal radius fracture assessment)", "Preferred over open arthrotomy for diagnostic evaluation and minor debridement: lower morbidity and superior visualisation of the intercarpal ligaments"],
@@ -29701,8 +29968,8 @@ const OP_PROCS_WRIST = [
     rehab: opRehab(["Phase 1 (Protection, 0\u20132 weeks): splint immobilisation", "Phase 2 (Early mobilisation, 2\u20138 weeks): removable brace, progressive wrist range of motion once early healing is demonstrated", "Phase 3 (Strengthening, 8\u201312 weeks): progressive grip and wrist strengthening once union is confirmed", "Phase 4 (Return to activity, 3\u20134 months): return to full activity and contact sport once solid union is confirmed on CT"], "Return to driving 2\u20133 weeks; desk work 1\u20132 weeks; contact sport or manual labour 3\u20134 months", "Red flags: persistent pain suggesting non-union, new numbness, signs of infection"),
   }),
   opProc({
-    id: "scapholunate-repair-reconstruction", covers: [["scapholunate-injury", "Open ligament repair"], ["scapholunate-injury", "Ligament reconstruction (tenodesis)"]], family: "carpal-ligament-salvage", variantName: "Scapholunate repair or reconstruction", name: "Scapholunate ligament repair or reconstruction",
-    clinicNames: [], ambiguousNames: ["Open ligament repair", "Ligament reconstruction (tenodesis)"], region: "wrist", sided: "wrist", planPriority: 85,
+    id: "scapholunate-repair-reconstruction", covers: [], clinicGap: true, family: "carpal-ligament-salvage", variantName: "Scapholunate repair or reconstruction", name: "Scapholunate ligament repair or reconstruction",
+    clinicNames: [], ambiguousNames: [], region: "wrist", sided: "wrist", planPriority: 85,
     preop: ["Acute scapholunate ligament instability", "Chronic scapholunate ligament instability"],
     reference: opRef(
       ["Acute scapholunate ligament injury with instability confirmed on examination and imaging (widened SL gap, abnormal SL angle), amenable to primary repair", "Chronic scapholunate instability without significant arthritic change (reconstruction, for example a modified Brunelli or bone-retinaculum-bone technique, in selected cases)", "Preferred over reconstruction when the injury is acute (within 3\u20136 weeks) and tissue quality allows repair; reconstruction is favoured for chronic injuries with attenuated or absent ligament but preserved cartilage"],
@@ -30583,7 +30850,7 @@ const opStepFrom = (x) => (typeof x === "string" ? st(x) : Array.isArray(x) ? st
 const opPhasesFrom = (rows) => rows.map(([name, when, text], i) => `Phase ${i + 1} (${name}, ${when}): ${text}`);
 const opMini = (o) => opProc({
   id: o.id, family: o.family, variantName: o.variant, name: o.name,
-  clinicNames: o.names || [], covers: o.covers || [], region: o.region, sided: o.region === "peripheralNerve" ? "arm" : o.region, planPriority: o.pri || 60,
+  clinicNames: o.names || [], ...(o.ambiguous ? { ambiguousNames: o.ambiguous } : {}), covers: o.covers || [], region: o.region, sided: o.region === "peripheralNerve" ? "arm" : o.region, planPriority: o.pri || 60,
   preop: o.preop, reference: opRef(o.ind, o.cons, o.eq, o.pit), positioning: o.pos || [],
   findings: [...(o.find || []), OP_FIELD_OTHER_FINDINGS], technique: o.tech || [], closure: [OP_SKIN_SUTURE],
   prep: o.prep || { shoulder: OP_PREP_SHOULDER, elbow: OP_PREP_ELBOW }[o.region] || OP_PREP_HAND,
@@ -32837,6 +33104,116 @@ const OP_PROCS_MORE_6 = [
     phases: [["Protection", "0–6 weeks", "splint, finger motion"], ["Union", "6–8 weeks", "splint until union"], ["Mobilisation", "8–12 weeks", "interphalangeal and carpometacarpal motion, pinch strengthening"], ["Return to activity", "3 months", "return to full activity"]],
     ret: "Return to driving 6–8 weeks; desk work 2–4 weeks; manual labour 3 months", rf: "Red flags: nonunion, loss of fixation, hardware irritation",
   }),
+  // Scapholunate instability, by Garcia-Elias stage (18 December 2026). DRAFT FOR SURGEON REVIEW: from Garcia-Elias, Lluch and
+  // Stanley (J Hand Surg Am, 2006), Andersson (EFORT Open Rev, 2017) and Amarasooriya, Jerome and Tourret (Indian J Orthop, 2023).
+  // Each takes over the clinic option the scapholunate template offers for its stage.
+  opMini({
+    id: "sl-arthroscopic-debridement-pinning", family: "carpal-ligament-salvage", variant: "SL arthroscopic debridement and pinning", name: "Arthroscopic scapholunate debridement and pinning", cls: "soft-moderate", pri: 70, region: "wrist",
+    covers: [["scapholunate-injury", "Arthroscopic debridement / pinning"]], ambiguous: ["Arthroscopic debridement / pinning"],
+    preop: ["Partial scapholunate ligament tear (Garcia-Elias stage 1)", "Persistent symptoms after non-operative care"],
+    ind: ["Partial scapholunate ligament tear with an intact dorsal ligament (Garcia-Elias stage 1) and symptoms despite splinting and therapy", "Geissler grade I\u2013III laxity confirmed at arthroscopy"],
+    cons: ["Geissler grade: debridement alone for grade I, with thermal shrinkage or pinning where there is laxity (grades II\u2013III)", "A complete or irreparable tear, or malalignment, needs a different operation (stages 2\u20136)", "Cartilage: degenerative change moves the decision to salvage"],
+    eq: ["Small-joint arthroscope (2.7 mm), wrist traction tower", "Shaver and radiofrequency probe", "K-wires (1.6 mm) as joysticks and for pinning", "Fluoroscopy"],
+    pit: ["Evaluate both the radiocarpal and the midcarpal joints: the midcarpal view shows the step-off that grades the instability", "Protect the superficial radial nerve branches near the 1-2 and radial midcarpal portals", "Reduce the scaphoid and lunate before pinning, checking the SL gap and angle on fluoroscopy", "Leave the pins about 8 weeks"],
+    pos: ["Supine, arm suspended in a traction tower with finger traps, tourniquet applied"],
+    prep: ["Supine position, arm suspended in a traction tower with finger traps, tourniquet applied", "Standard prep and drape"],
+    find: [opS("geissler", "Geissler grade", ["Grade I", "Grade II", "Grade III"], 3), opS("dorsal", "Dorsal SL ligament", ["Intact", "Partial tear"], 2), opS("cartilage", "Cartilage", ["Normal", "Chondral change"], 2)],
+    tech: [opS("shrinkage", "Thermal shrinkage", ["Not performed", "Performed"], 2), opS("pinning", "Pinning", ["SL and scaphocapitate K-wires", "Not pinned"], 2)],
+    steps: [
+      "Radiocarpal joint distended and the 3-4 and 4-5 portals established; diagnostic arthroscopy performed",
+      "Midcarpal portals established and the scapholunate interval graded from the midcarpal joint",
+      "Frayed scapholunate ligament debrided back to stable tissue with a [[shaver|radiofrequency probe]]",
+      ["Thermal shrinkage of the scapholunate ligament performed with a radiofrequency probe, avoiding the cartilage", (v) => v.shrinkage === "Performed"],
+      ["Scaphoid and lunate reduced with K-wire joysticks and the reduction confirmed from the midcarpal joint and on fluoroscopy", (v) => v.pinning !== "Not pinned"],
+      ["Percutaneous K-wires passed across the scapholunate and scaphocapitate joints, avoiding the superficial radial nerve", (v) => v.pinning !== "Not pinned"],
+      "Final position and stability confirmed on fluoroscopy",
+    ],
+    close: ["Portals closed", "Pin ends [[bent and capped|buried]]", "Sterile dressing and a below-elbow [[splint|cast]] applied"],
+    imm: "Below-elbow cast or splint for about 8 weeks while pinned; a splint for comfort for 1\u20132 weeks after debridement alone", wound: "Pin site care: keep the dressings dry and clean as instructed", red: "Red flags: fever, pin site drainage or infection, numbness, uncontrolled pain", follow: "Follow-up in 10\u201314 days; radiographs; K-wire removal at about 8 weeks",
+    phases: [["Protection", "0\u20138 weeks", "cast with the K-wires in place, finger motion (1\u20132 weeks only after debridement alone)"], ["Early mobilisation", "8\u201312 weeks", "wires removed, dart-thrower's motion and wrist range of motion"], ["Strengthening", "12\u201316 weeks", "grip strengthening with proprioceptive and FCR re-education"], ["Return to activity", "4\u20135 months", "return to full activity and sport"]],
+    ret: "Return to driving after the cast is off; desk work 2\u20134 weeks; manual labour and contact sport 4\u20135 months", rf: "Red flags: recurrent instability, pin site infection, stiffness",
+  }),
+  opMini({
+    id: "sl-repair-capsulodesis", family: "carpal-ligament-salvage", variant: "SL repair with dorsal capsulodesis", name: "Scapholunate ligament repair with dorsal capsulodesis", cls: "soft-major", pri: 85, region: "wrist",
+    covers: [["scapholunate-injury", "Open ligament repair"]], ambiguous: ["Open ligament repair"],
+    preop: ["Acute complete scapholunate ligament tear (Garcia-Elias stage 2)", "Repairable dorsal scapholunate ligament"],
+    ind: ["Complete scapholunate ligament tear with a repairable dorsal ligament (Garcia-Elias stage 2), usually within about 6 weeks of injury", "Dynamic instability with good ligament tissue"],
+    cons: ["Ligament quality: an irreparable ligament needs reconstruction (stage 3 or 4)", "The dorsal ligament usually avulses from the scaphoid", "Capsulodesis augments the repair; capsulodesis alone tends to lose correction over time"],
+    eq: ["Mini suture anchors (1\u20132)", "K-wires (1.6 mm) as joysticks and for fixation", "Fluoroscopy; arthroscopy tower if assessed first", "Tourniquet"],
+    pit: ["Use a ligament-sparing dorsal capsulotomy so the dorsal intercarpal ligament remains for the capsulodesis", "Reduce the scaphoid (extend it) and the lunate (flex it) with joysticks before fixing", "Pin the scapholunate and scaphocapitate joints, then tie the repair", "Protect the posterior interosseous nerve, or excise it as a denervation"],
+    pos: ["Supine with the arm on a hand table"],
+    prep: ["Supine position, arm on a hand table (with a traction tower if arthroscopy first), tourniquet applied", "Standard prep and drape"],
+    find: [opS("site", "Ligament avulsed from", ["Scaphoid", "Lunate", "Mid-substance"], 3), opS("quality", "Ligament quality", ["Good", "Attenuated"], 2), opS("cartilage", "Cartilage", ["Normal", "Chondral change"], 2)],
+    tech: [opS("capsulodesis", "Capsulodesis", ["Dorsal intercarpal ligament (Mayo)", "Blatt"], 2), opS("pin", "Posterior interosseous nerve", ["Protected", "Excised (denervation)"], 2)],
+    steps: [
+      "Dorsal longitudinal incision centred on Lister's tubercle; extensor retinaculum opened over the third compartment and EPL released",
+      ["Posterior interosseous nerve excised in the fourth compartment floor", (v) => v.pin === "Excised (denervation)"],
+      "Ligament-sparing (fibre-splitting) dorsal capsulotomy along the dorsal radiocarpal and dorsal intercarpal ligaments, exposing the scapholunate interval",
+      "Ligament tear and the cartilage inspected",
+      "Bone bed prepared at the [[site:scaphoid=Scaphoid|lunate=Lunate|ligament stump=Mid-substance]] and suture anchors inserted",
+      "K-wire joysticks placed in the scaphoid and lunate; scaphoid extended and lunate flexed to reduce the interval, confirmed on fluoroscopy",
+      "K-wires passed across the scapholunate and scaphocapitate joints to hold the reduction",
+      "Anchor sutures passed through the dorsal scapholunate ligament and tied with the joint reduced",
+      "[[capsulodesis:Dorsal capsulodesis with a strip of the dorsal intercarpal ligament advanced and fixed to the distal scaphoid=Dorsal intercarpal ligament (Mayo)|Dorsal capsulodesis with a proximally based capsular flap fixed to the distal scaphoid (Blatt)=Blatt]]",
+      "Reduction, SL gap and angle confirmed on fluoroscopy",
+    ],
+    close: ["Capsule closed", "Retinaculum repaired with EPL left transposed", "Pin ends [[bent and capped|buried]]", "Sterile dressing and a below-elbow [[splint|thumb spica splint]] applied"],
+    imm: "Below-elbow cast or splint for about 8 weeks with the K-wires in place", wound: "Pin site care: keep the dressings dry and clean as instructed", red: "Red flags: fever, pin site drainage or infection, numbness, uncontrolled pain", follow: "Follow-up in 10\u201314 days; radiographs; K-wire removal at about 8 weeks",
+    phases: [["Protection", "0\u20138 weeks", "cast with the K-wires in place, finger motion"], ["Early mobilisation", "8\u201312 weeks", "wires removed, dart-thrower's motion and active wrist motion in a removable splint"], ["Strengthening", "12\u201320 weeks", "progressive grip and wrist strengthening, proprioceptive training"], ["Return to activity", "5\u20136 months", "return to full activity and sport"]],
+    ret: "Return to driving after the cast is off; desk work 6\u20138 weeks; manual labour and contact sport 5\u20136 months", rf: "Red flags: recurrent instability, pin site infection, stiffness",
+  }),
+  opMini({
+    id: "sl-blb-reconstruction", family: "carpal-ligament-salvage", variant: "Bone\u2013ligament\u2013bone SL reconstruction", name: "Bone\u2013ligament\u2013bone scapholunate reconstruction", cls: "soft-major", pri: 85, region: "wrist",
+    covers: [["scapholunate-injury", "Bone\u2013ligament\u2013bone reconstruction"]],
+    preop: ["Complete scapholunate ligament tear, not repairable, scaphoid aligned (Garcia-Elias stage 3)"],
+    ind: ["Complete scapholunate ligament tear that cannot be repaired, with a normally aligned scaphoid and a reducible gap (Garcia-Elias stage 3)"],
+    cons: ["Scaphoid malalignment (radioscaphoid angle over 45\u00b0) needs a tenodesis or fusion instead", "Graft donor site: dorsal distal radius, second\u2013third carpometacarpal joint or capitohamate", "Cartilage: degenerative change moves the decision to salvage"],
+    eq: ["Small oscillating saw or osteotomes", "Mini fragment or headless screws for the graft", "K-wires (1.6 mm)", "Fluoroscopy", "Tourniquet"],
+    pit: ["Orient the graft's ligament across the interval as the dorsal SL ligament runs", "Reduce the scaphoid and lunate before seating the graft", "Keep the troughs shallow and the graft flush to avoid dorsal impingement", "Leave the K-wires about 8 weeks"],
+    pos: ["Supine with the arm on a hand table"],
+    find: [opS("gap", "Scapholunate gap", ["Reducible", "Partly reducible"], 2), opS("cartilage", "Cartilage", ["Normal", "Chondral change"], 2)],
+    tech: [opS("graft", "Graft", ["Dorsal distal radius", "Second\u2013third carpometacarpal joint", "Capitohamate"], 3), opS("fixation", "Graft fixation", ["Mini screws", "Headless screws"], 2)],
+    steps: [
+      "Dorsal approach through the third compartment with a ligament-sparing capsulotomy, exposing the scapholunate interval",
+      "Scaphoid and lunate reduced with K-wire joysticks and held with K-wires across the scapholunate and scaphocapitate joints",
+      "Matching troughs cut across the dorsal scaphoid and lunate",
+      "Bone\u2013ligament\u2013bone graft harvested from the [[graft:dorsal distal radius=Dorsal distal radius|second\u2013third carpometacarpal joint=Second\u2013third carpometacarpal joint|capitohamate joint=Capitohamate]] and shaped to the troughs",
+      "Graft inset with its ligament across the interval and fixed with [[fixation:mini screws=Mini screws|headless screws=Headless screws]]",
+      "Reduction, graft position and the SL gap confirmed on fluoroscopy",
+    ],
+    close: ["Capsule closed and the retinaculum repaired", "Donor site closed", "Pin ends [[bent and capped|buried]]", "Sterile dressing and a below-elbow splint applied"],
+    imm: "Below-elbow cast or splint for about 8 weeks with the K-wires in place", wound: "Pin site care: keep the dressings dry and clean as instructed", red: "Red flags: fever, pin site drainage or infection, numbness, uncontrolled pain", follow: "Follow-up in 10\u201314 days; radiographs; K-wire removal at about 8 weeks",
+    phases: [["Protection", "0\u20138 weeks", "cast with the K-wires in place, finger motion"], ["Early mobilisation", "8\u201312 weeks", "wires removed, active wrist motion in a removable splint"], ["Strengthening", "12\u201320 weeks", "progressive grip and wrist strengthening"], ["Return to activity", "5\u20136 months", "return to full activity"]],
+    ret: "Return to driving after the cast is off; desk work 6\u20138 weeks; manual labour 5\u20136 months", rf: "Red flags: recurrent instability, graft failure, pin site infection",
+  }),
+  opMini({
+    id: "sl-three-ligament-tenodesis", family: "carpal-ligament-salvage", variant: "Three-ligament tenodesis", name: "Three-ligament tenodesis (modified Brunelli)", cls: "soft-major", pri: 90, region: "wrist",
+    covers: [["scapholunate-injury", "Ligament reconstruction (tenodesis)"]], ambiguous: ["Ligament reconstruction (tenodesis)"],
+    preop: ["Chronic scapholunate instability with reducible rotatory subluxation of the scaphoid (Garcia-Elias stage 4)"],
+    ind: ["Complete, irreparable scapholunate ligament tear with a reducible rotatory subluxation of the scaphoid and normal cartilage (Garcia-Elias stage 4)", "Selected stage 3 wrists"],
+    cons: ["Irreducible malalignment (stage 5) or cartilage degeneration (stage 6) need fusion or salvage", "FCR must be intact and of good size", "In the original series of 38 wrists, 75% returned to their normal work, with about 75% of flexion-extension and 65% of grip kept, and DISI recurred in 5%"],
+    eq: ["Cannulated drill (2.7\u20133.2 mm) and guide wire", "Suture anchor for the lunate", "K-wires (1.6 mm)", "Fluoroscopy", "Tourniquet"],
+    pit: ["Aim the scaphoid tunnel from the tuberosity to the dorsal insertion of the scapholunate ligament, avoiding the proximal pole", "Reduce the scaphoid and lunate before tensioning the graft", "Pass the graft through a slit in the dorsal radiotriquetral ligament and suture it back on itself", "Protect the radial artery at the scaphoid tuberosity"],
+    pos: ["Supine with the arm on a hand table"],
+    find: [opS("reducible", "Malalignment under anaesthesia", ["Easily reducible", "Reducible with difficulty"], 2), opS("cartilage", "Cartilage", ["Normal", "Chondral change"], 2)],
+    tech: [opS("lunate", "Graft fixed to the lunate", ["Suture anchor", "Not fixed"], 2), opS("pinning", "K-wires", ["SL and scaphocapitate", "Not used"], 2)],
+    steps: [
+      "Dorsal approach through the third compartment with a ligament-sparing capsulotomy, exposing the scapholunate interval and the dorsal radiotriquetral ligament",
+      "Scapholunate interval debrided to bleeding bone on both sides",
+      "Volar incision over the distal FCR; a distally based strip of FCR about 8 cm long and 3 mm wide raised and left attached at the second metacarpal base",
+      "Guide wire and drill passed from the scaphoid tuberosity to the dorsal insertion of the scapholunate ligament, confirmed on fluoroscopy",
+      "FCR strip passed through the scaphoid tunnel from volar to dorsal",
+      "Scaphoid and lunate reduced with K-wire joysticks",
+      ["Graft fixed to the dorsal lunate with a suture anchor", (v) => v.lunate !== "Not fixed"],
+      "Graft passed through a slit in the dorsal radiotriquetral ligament, tensioned and sutured back on itself",
+      ["K-wires passed across the scapholunate and scaphocapitate joints", (v) => v.pinning !== "Not used"],
+      "Reduction, SL gap and SL angle confirmed on fluoroscopy",
+    ],
+    close: ["Capsule closed and the retinaculum repaired", "Volar wound closed", "Pin ends [[bent and capped|buried]]", "Sterile dressing and a below-elbow splint applied"],
+    imm: "Below-elbow cast or splint for about 8 weeks with the K-wires in place", wound: "Pin site care: keep the dressings dry and clean as instructed", red: "Red flags: fever, pin site drainage or infection, numbness, uncontrolled pain", follow: "Follow-up in 10\u201314 days; radiographs; K-wire removal at about 8 weeks",
+    phases: [["Protection", "0\u20138 weeks", "cast with the K-wires in place, finger motion"], ["Early mobilisation", "8\u201312 weeks", "wires removed, dart-thrower's motion and active wrist motion in a removable splint"], ["Strengthening", "12\u201320 weeks", "progressive grip and wrist strengthening, proprioceptive training"], ["Return to activity", "5\u20136 months", "return to full activity"]],
+    ret: "Return to driving after the cast is off; desk work 6\u20138 weeks; manual labour 5\u20136 months", rf: "Red flags: recurrent DISI or instability, pin site infection, stiffness",
+  }),
 ];
 
 // ---- standard notes, batch 3d: remaining hand (fractures, infection, CRPS, inflammatory) and peripheral nerve ------------
@@ -34740,6 +35117,10 @@ const OP_REVIEW_MILESTONES = {
   "wrist-arthrodesis-total": [{ at: "6w", text: "Radiographs (fusion progress)" }, { at: "3m", text: "Radiographs (fusion progress)" }, { at: "6m", text: "Radiographs (fusion progress)" }],
   "four-corner-fusion": [{ at: "6w", text: "Radiographs (fusion progress)" }, { at: "3m", text: "Radiographs (fusion progress)" }, { at: "6m", text: "Radiographs (fusion progress)" }],
   "scapholunate-repair-reconstruction": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
+  "sl-arthroscopic-debridement-pinning": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
+  "sl-repair-capsulodesis": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
+  "sl-blb-reconstruction": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
+  "sl-three-ligament-tenodesis": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
   "mallet-finger-repair": [{ at: "6w", text: "K-wire removal is due at about 4\u20136 weeks" }],
   "median-nerve-decompression": [{ at: "3m", text: "Clinical and electrodiagnostic review (anterior interosseous nerve syndrome)" }, { at: "6m", text: "Clinical and electrodiagnostic review (anterior interosseous nerve syndrome)" }],
   "radial-nerve-decompression": [{ at: "3m", text: "Clinical and electrodiagnostic review (posterior interosseous nerve syndrome)" }, { at: "6m", text: "Clinical and electrodiagnostic review (posterior interosseous nerve syndrome)" }],
@@ -34774,6 +35155,10 @@ const OP_REVIEW_EXTRA = {
   "trigger-finger-open": { "2w": ["Digital nerve sensation (radial digital nerve in the thumb)"] },
   "trigger-finger-percutaneous": { "2w": ["Digital nerve sensation"] },
   "scapholunate-repair-reconstruction": { "2w": ["K-wire pin sites"], "6w": ["K-wire pin sites"] },
+  "sl-arthroscopic-debridement-pinning": { "2w": ["K-wire pin sites"], "6w": ["K-wire pin sites"] },
+  "sl-repair-capsulodesis": { "2w": ["K-wire pin sites"], "6w": ["K-wire pin sites"] },
+  "sl-blb-reconstruction": { "2w": ["K-wire pin sites"], "6w": ["K-wire pin sites"] },
+  "sl-three-ligament-tenodesis": { "2w": ["K-wire pin sites"], "6w": ["K-wire pin sites"] },
   "mallet-finger-repair": { "2w": ["K-wire pin site"], "6w": ["K-wire pin site and extensor lag"] },
   "dupuytren-fasciectomy": { "2w": ["Flaps and skin healing"], "6w": ["Extension splint use"], "3m": ["Residual contracture"], "6m": ["Recurrence"] },
   "thoracic-outlet-decompression": { "2w": ["Breathing, and chest radiograph if indicated", "Phrenic and long thoracic nerve function"] },
