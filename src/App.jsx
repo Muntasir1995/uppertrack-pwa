@@ -5907,6 +5907,13 @@ const thumbCMCOAData = {
     }],
 };
 
+// Watson stages, with the fourth (pancarpal) stage added later by other authors. Draft for surgeon review (27 December 2026).
+const WATSON_STAGES = {
+  "Stage I \u2014 radial styloid and scaphoid": "Watson stage I (radial styloid and scaphoid)",
+  "Stage II \u2014 whole radioscaphoid joint (SLAC) or scaphocapitate joint (SNAC)": "Watson stage II",
+  "Stage III \u2014 midcarpal joint (capitolunate)": "Watson stage III (midcarpal arthritis)",
+  "Stage IV \u2014 pancarpal": "Watson stage IV (pancarpal arthritis)",
+};
 const wristOAData = {
   id: "wrist-oa",
   name: "Wrist Osteoarthritis (SLAC, SNAC & Degenerative Wrist Arthritis)",
@@ -6058,6 +6065,7 @@ const wristOAData = {
         // No specific stages are enumerated in your original \u2014 it asks to
         // document according to an accepted classification (e.g. Watson) when
         // appropriate, so this is free text rather than a fixed option set.
+        { type: "conditional", when: (s) => /^(SLAC|SNAC)/.test(s.pattern || ""), fields: [{ type: "select", key: "slacStage", label: "Watson stage (SLAC / SNAC)", options: Object.keys(WATSON_STAGES), columns: 1, noteLabel: "Watson stage", notePhrases: WATSON_STAGES }] },
         { type: "text", key: "stage", label: "Stage (e.g. Watson classification for SLAC/SNAC)", placeholder: "e.g. Watson Stage II" },
         { type: "checkbox", key: "associatedFindings", label: "Associated findings", options: ["DISI", "DRUJ arthritis", "Thumb CMC arthritis", "STT arthritis"] },
       ],
@@ -6099,6 +6107,219 @@ const wristOAData = {
       ],
     }],
 };
+
+// ---- Ulnar-sided wrist: one shared assessment for the TFCC, ulnar impaction and DRUJ templates (19 December 2026) ----------
+// DRAFT FOR SURGEON REVIEW. Built with the surgeon on 19 December 2026. The rule: fix the bone that is wrong.
+//   1. Radius wrong (tilt changed by about 20 degrees or more from normal, an incongruent DRUJ or lost rotation, translation,
+//      carpal malalignment, or a malunited sigmoid notch): correct the radius, then retest the DRUJ; restoring the notch often
+//      restores stability by itself. Add ulnar shortening if positive variance remains.
+//   2. Radius aligned, ulna too long: a wafer for positive variance up to 4 mm with a stable DRUJ (and a stable LT joint), which
+//      can be done arthroscopically with TFCC debridement; otherwise ulnar shortening osteotomy, which also tightens the
+//      ulnocarpal ligaments. Tolat type 3 (reverse oblique) notch: a caution, not a contraindication.
+//   3. Bones right, DRUJ unstable: the Atzei class decides (0 splint; 1 suture; 2-3 foveal refixation; 4 tendon graft
+//      reconstruction, Adams-Berger, needing good cartilage; 5 salvage). K-wires across the DRUJ in supination only protect a
+//      repair or reconstruction.
+//   4. DRUJ arthritis: salvage.
+// The keys are shared, so answers carry between the three templates, and the radius keys are the distal radius template's.
+// Sources: Atzei (J Hand Surg Eur, 2009); Tolat, Stanley and Trail (J Hand Surg Br, 1996); Prommersberger et al. and Fernandez
+// on malunion; Adams and Berger (J Hand Surg Am, 2002); Feldon (wafer); a reverse-oblique USO series (BMC Musculoskelet Disord,
+// 2021); and a trial of ulnar styloid fixation with Fernandez type I fractures.
+const ULNAR_SIDE_SOURCES = "Draft for surgeon review, added on 19 December 2026. Sources: Atzei (J Hand Surg Eur, 2009); Tolat et al. (J Hand Surg Br, 1996); Fernandez and Prommersberger on distal radius malunion; Adams and Berger (J Hand Surg Am, 2002); Feldon et al. (J Hand Surg Am, 1992); reverse-oblique notch USO series (BMC Musculoskelet Disord, 2021).";
+const ATZEI_PHRASES = {
+  "Class 0 \u2014 ulnar styloid fracture, TFCC intact": "Atzei class 0 (ulnar styloid fracture, TFCC intact)",
+  "Class 1 \u2014 distal (capsular) tear, repairable, DRUJ stable": "Atzei class 1 (distal tear, repairable)",
+  "Class 2 \u2014 distal and proximal (foveal) tear, repairable": "Atzei class 2 (complete peripheral tear, repairable)",
+  "Class 3 \u2014 proximal (foveal) tear only, repairable": "Atzei class 3 (foveal tear, repairable)",
+  "Class 4 \u2014 tear not repairable": "Atzei class 4 (irreparable tear)",
+  "Class 5 \u2014 tear with DRUJ arthritis": "Atzei class 5 (tear with DRUJ arthritis)",
+};
+const TOLAT_PHRASES = {
+  "Type 1 \u2014 parallel": "Tolat type 1 (parallel) sigmoid notch",
+  "Type 2 \u2014 oblique": "Tolat type 2 (oblique) sigmoid notch",
+  "Type 3 \u2014 reverse oblique": "Tolat type 3 (reverse oblique) sigmoid notch",
+};
+const PALMER_2_PHRASES = {
+  "2A \u2014 TFCC wear": "Palmer 2A (TFCC wear)",
+  "2B \u2014 TFCC wear with lunate or ulnar chondromalacia": "Palmer 2B (TFCC wear, chondromalacia)",
+  "2C \u2014 TFCC perforation with chondromalacia": "Palmer 2C (TFCC perforation, chondromalacia)",
+  "2D \u2014 perforation, chondromalacia and LT ligament tear": "Palmer 2D (perforation, LT ligament tear)",
+  "2E \u2014 perforation, LT tear and ulnocarpal arthritis": "Palmer 2E (ulnocarpal arthritis)",
+};
+const DRUJ_POSITION_OPTIONS = ["Stable", "Unstable"];
+// Examination: the DRUJ tested in three positions, and the LT joint.
+const ULNAR_SIDE_EXAM_FIELDS = [
+  { type: "info", title: "DRUJ stability in three positions", items: ["Ballottement with the wrist in neutral, then in full pronation and full supination, compared with the other side.", "Instability in neutral is usual with a TFCC tear; instability that persists in pronation or supination suggests the dorsal or palmar radioulnar ligament and the capsule are also lax."] },
+  { type: "select", key: "drujNeutral", label: "DRUJ ballottement \u2014 neutral", options: DRUJ_POSITION_OPTIONS, columns: 2, noteLabel: "DRUJ ballottement in neutral" },
+  { type: "select", key: "drujPronation", label: "DRUJ ballottement \u2014 pronation", options: DRUJ_POSITION_OPTIONS, columns: 2, noteLabel: "DRUJ ballottement in pronation" },
+  { type: "select", key: "drujSupination", label: "DRUJ ballottement \u2014 supination", options: DRUJ_POSITION_OPTIONS, columns: 2, noteLabel: "DRUJ ballottement in supination" },
+  { type: "select", key: "ltStability", label: "Lunotriquetral joint (ballottement or shuck)", options: ["Stable", "Unstable"], columns: 2, noteLabel: "Lunotriquetral joint" },
+];
+// Imaging: the radius (the distal radius template's keys), the ulnar variance and the sigmoid notch.
+const ULNAR_SIDE_IMAGING_FIELDS = [
+  { type: "info", title: "Is the radius wrong? (compare with the other wrist)", items: ["Tilt changed by about 20\u00b0 or more from normal (normal about 11\u00b0 volar, so about 10\u00b0 dorsal or more).", "An incongruent DRUJ, or rotation lost from a rotational malunion (CT).", "Length lost, translation of the distal fragment, or adaptive carpal malalignment.", "A malunited sigmoid notch (intra-articular)."] },
+  { type: "number", key: "radialHeightMm", label: "Radial height", suffix: "mm" },
+  { type: "number", key: "radialInclinationDeg", label: "Radial inclination", suffix: "\u00b0" },
+  { type: "select", key: "tiltDirection", label: "Tilt direction \u2014 lateral view", options: ["Volar", "Neutral", "Dorsal"], columns: 3, noteText: (v, st) => (st.volarTiltDeg == null || st.volarTiltDeg === "" ? `${String(v).toLowerCase()} tilt` : null) },
+  { type: "number", key: "volarTiltDeg", label: "Tilt", suffix: "\u00b0", noteText: (v, st) => { const t = drfTilt(st); return t == null ? null : t < 0 ? `dorsal tilt was ${-t}\u00b0` : t === 0 ? "tilt was neutral" : `volar tilt was ${t}\u00b0`; } },
+  { type: "select", key: "drujCongruent", label: "DRUJ", options: ["Congruent", "Incongruent"], columns: 2 },
+  { type: "checkbox", key: "radiusMalunion", label: "Radius \u2014 other malunion features", options: ["Rotational malunion (CT)", "Translation of the distal fragment", "Adaptive carpal malalignment", "Sigmoid notch malunion (intra-articular)"], noteLabel: "radius malunion features" },
+  { type: "select", key: "ulnarVariance", label: "Ulnar variance", options: ["Negative", "Neutral", "Positive"], columns: 3, noteText: (v, st) => `ulnar variance was ${String(v).toLowerCase()}${st.ulnarVarianceMm != null && st.ulnarVarianceMm !== "" && v !== "Neutral" ? ` (${Math.abs(Number(st.ulnarVarianceMm))} mm)` : ""}` },
+  { type: "number", key: "ulnarVarianceMm", label: "Ulnar variance \u2014 amount", suffix: "mm", noteText: (v, st) => (st.ulnarVariance ? null : `ulnar variance was ${v} mm`) },
+  { type: "select", key: "tolatType", label: "Sigmoid notch (Tolat)", options: Object.keys(TOLAT_PHRASES), columns: 1, noteLabel: "Sigmoid notch", notePhrases: TOLAT_PHRASES },
+  { type: "info", title: "Tolat sigmoid notch types (reference)", items: ["Type 1 \u2013 Parallel: the notch is parallel to the long axis of the ulna (within 10\u00b0).", "Type 2 \u2013 Oblique: the notch faces proximally by more than 10\u00b0.", "Type 3 \u2013 Reverse oblique: the notch faces distally by more than 10\u00b0; shortening the ulna pushes the head into the notch and can overload the DRUJ.", "Tolat, Stanley and Trail (J Hand Surg Br, 1996)."] },
+  { type: "select", key: "drujCartilage", label: "DRUJ cartilage", options: ["Normal", "Arthritic"], columns: 2, noteLabel: "DRUJ cartilage" },
+];
+// Diagnosis: Atzei, the hook test, and the box that reads it all.
+const ULNAR_SIDE_DIAGNOSIS_FIELDS = [
+  // The findings that grade a peripheral tear (Atzei 2009), then the class worked out from them (22 December 2026).
+  { type: "info", title: "Grading a peripheral TFCC tear (Atzei)", items: ["Trampoline test (arthroscopy): a soft, sagging disc means the distal (capsular) component is torn.", "Hook test (arthroscopy): the probe lifts the TFCC from the fovea, so the proximal (foveal) component is torn.", "Repairability: the torn edge reaches its attachment and the tissue holds a suture.", "DRUJ cartilage: arthritis moves the decision to salvage."] },
+  { type: "select", key: "drfUlnarStyloid", label: "Ulnar styloid", options: ["Tip fracture", "Base fracture", "Foveal fracture"], columns: 3, noteLabel: "ulnar styloid", notePhrases: { "Tip fracture": "ulnar styloid tip fracture", "Base fracture": "ulnar styloid base fracture", "Foveal fracture": "ulnar styloid foveal fracture" } },
+  { type: "select", key: "trampolineTest", label: "Arthroscopic trampoline test", options: ["Negative", "Positive"], columns: 2, noteLabel: "Trampoline test" },
+  { type: "select", key: "hookTest", label: "Arthroscopic hook test", options: ["Negative", "Positive"], columns: 2, noteLabel: "Hook test" },
+  { type: "select", key: "tfccRepairable", label: "Torn TFCC \u2014 repairable?", options: ["Repairable", "Not repairable (size or tissue quality)"], columns: 1, noteLabel: "Torn TFCC", notePhrases: { "Repairable": "torn TFCC repairable", "Not repairable (size or tissue quality)": "torn TFCC not repairable (size or tissue quality)" } },
+  { type: "stageDetect", title: "Atzei class from the findings", key: null, recordKey: "atzeiClass", stagePrefix: "Class", options: Object.keys(ATZEI_PHRASES), detect: (s) => atzeiLines(s) },
+  { type: "select", key: "atzeiClass", label: "Atzei classification (peripheral TFCC tear)", options: Object.keys(ATZEI_PHRASES), columns: 1, noteLabel: "Atzei classification", notePhrases: ATZEI_PHRASES },
+  { type: "info", title: "Atzei classification of peripheral TFCC tears (reference)", items: [
+    "Class 0 \u2013 Ulnar styloid fracture without TFCC tear: splint, or excise a painful fragment.",
+    "Class 1 \u2013 Distal tear, repairable, DRUJ stable, hook test negative: suture repair to the capsule.",
+    "Class 2 \u2013 Distal and proximal (foveal) tear, repairable, hook test positive: foveal refixation.",
+    "Class 3 \u2013 Proximal (foveal) tear only, repairable, hook test positive: foveal refixation.",
+    "Class 4 \u2013 Tear not repairable (size or tissue quality), cartilage good: tendon graft reconstruction (Adams\u2013Berger).",
+    "Class 5 \u2013 Tear with DRUJ arthritis: salvage.",
+    "Atzei (J Hand Surg Eur, 2009).",
+  ] },
+  { type: "stageDetect", title: "Which bone is wrong? (ulnar-sided assessment)", key: null, detect: (s) => ({ stage: null, lines: ulnarSideLines(s) }) },
+  { type: "info", title: null, items: [ULNAR_SIDE_SOURCES] },
+];
+// Atzei class from the arthroscopic findings (Atzei, J Hand Surg Eur, 2009; draft for surgeon review, 22 December 2026).
+// Returns { stage, label, basis, missing }: stage is the class (0-5), null until the findings reach one. "2-3" is reported when
+// the hook test is positive but the trampoline test is not recorded: both are treated by foveal refixation.
+const ATZEI_TREATMENT = {
+  0: "splint, or excise a painful styloid fragment; a displaced base fragment is fixed only if the DRUJ is unstable",
+  1: "suture repair of the distal tear to the capsule (arthroscopic, outside-in or all-inside)",
+  2: "foveal refixation of the TFCC (arthroscopic or open, suture anchor or transosseous)",
+  3: "foveal refixation of the TFCC (arthroscopic or open, suture anchor or transosseous); a displaced styloid base fragment carrying the fovea can be fixed instead",
+  4: "tendon graft reconstruction of the distal radioulnar ligaments (Adams\u2013Berger, palmaris longus), provided the cartilage and the sigmoid notch are good",
+  5: "salvage, chosen by age and demand: Darrach resection, Sauv\u00e9-Kapandji, hemiresection interposition or DRUJ arthroplasty",
+};
+function atzeiFromFindings(s) {
+  const st = s || {}, basis = [];
+  const arthritic = st.drujCartilage === "Arthritic" || st.ring3 === "Arthritic" || st.diagType === "Established DRUJ arthritis" || (st.associatedFindings || []).includes("DRUJ arthritis");
+  if (arthritic) return { stage: 5, basis: ["DRUJ arthritis"], missing: [] };
+  const hook = st.hookTest, tramp = st.trampolineTest, notRepairable = /^Not repairable/.test(st.tfccRepairable || "");
+  const styloid = st.drfUlnarStyloid;
+  if (hook === "Positive") {
+    basis.push("hook test positive (foveal component torn)");
+    if (notRepairable) { basis.push("not repairable"); return { stage: 4, basis, missing: [] }; }
+    if (st.tfccRepairable) basis.push("repairable");
+    if (tramp === "Positive") { basis.push("trampoline test positive (distal component torn too)"); return { stage: 2, basis, missing: st.tfccRepairable ? [] : ["whether the tear is repairable"] }; }
+    if (tramp === "Negative") { basis.push("trampoline test negative (distal component intact)"); return { stage: 3, basis, missing: st.tfccRepairable ? [] : ["whether the tear is repairable"] }; }
+    return { stage: null, label: "2\u20133", basis, missing: ["the trampoline test (class 2 if positive, 3 if negative; both are treated by foveal refixation)"] };
+  }
+  if (hook === "Negative") {
+    basis.push("hook test negative (foveal component intact)");
+    if (tramp === "Positive") {
+      basis.push("trampoline test positive (distal tear)");
+      if (notRepairable) { basis.push("not repairable"); return { stage: 4, basis, missing: [] }; }
+      return { stage: 1, basis, missing: [] };
+    }
+    if (tramp === "Negative") {
+      basis.push("trampoline test negative (distal component intact)");
+      if (styloid) { basis.push(`ulnar styloid ${styloid.toLowerCase()}`); return { stage: 0, basis, missing: [] }; }
+      return { stage: null, basis, missing: [], intact: true };
+    }
+    return { stage: null, basis, missing: ["the trampoline test"] };
+  }
+  // Before arthroscopy: what the clinical findings point to, without a class.
+  const f = ulnarSideFacts(st);
+  if (f.unstable) basis.push("DRUJ unstable clinically, which points to a foveal tear (class 2\u20134)");
+  if (styloid) basis.push(`ulnar styloid ${styloid.toLowerCase()}`);
+  return { stage: null, basis, missing: ["the hook and trampoline tests at arthroscopy"] };
+}
+function atzeiLines(s) {
+  const r = atzeiFromFindings(s), lines = [];
+  const recorded = (s || {}).atzeiClass ? Number(String(s.atzeiClass).match(/\d/)[0]) : null;
+  if (r.stage != null) {
+    lines.push(`Findings suggest Atzei class ${r.stage}: ${r.basis.join("; ")}.`);
+    lines.push(`Class ${r.stage}: pathway suggests ${ATZEI_TREATMENT[r.stage]}.`);
+    if (recorded != null && recorded !== r.stage) lines.push(`Class ${recorded} is recorded, which differs from the findings: check the findings or the recorded class.`);
+  } else if (r.label) {
+    lines.push(`Findings suggest Atzei class ${r.label}: ${r.basis.join("; ")}.`);
+    lines.push(`Class ${r.label}: pathway suggests ${ATZEI_TREATMENT[2]}.`);
+  } else if (r.intact) {
+    lines.push(`No peripheral TFCC tear on these findings (${r.basis.join("; ")}): Atzei does not apply; consider a central tear (Palmer), ulnar impaction or another cause.`);
+  } else if (r.basis.length) lines.push(`So far: ${r.basis.join("; ")}.`);
+  else lines.push("Not graded yet.");
+  if (r.missing.length) lines.push(`To grade, record ${r.missing.join(" and ")}.`);
+  if (r.stage != null && r.stage >= 1 && r.stage <= 4) lines.push("Correct a malaligned radius first; K-wires across the DRUJ in supination only protect a repair or reconstruction.");
+  return { stage: r.stage, lines };
+}
+// The assessment, as facts the pathway and the box both read.
+function ulnarSideFacts(s) {
+  const st = s || {};
+  const tilt = typeof drfTilt === "function" ? drfTilt(st) : null;
+  const tiltChange = tilt == null ? null : Math.abs(tilt - 11);
+  const mal = st.radiusMalunion || [];
+  const radiusReasons = [];
+  if (tiltChange != null && tiltChange >= 20) radiusReasons.push(`tilt ${tilt < 0 ? `${-tilt}\u00b0 dorsal` : `${tilt}\u00b0 volar`}, about ${Math.round(tiltChange)}\u00b0 from normal`);
+  if (st.drujCongruent === "Incongruent") radiusReasons.push("incongruent DRUJ");
+  mal.forEach((m) => radiusReasons.push(m.replace(/ \(.*\)$/, "").toLowerCase()));
+  const short = st.radialHeightMm != null && st.radialHeightMm !== "" && Number(st.radialHeightMm) < 8;
+  const mm = st.ulnarVarianceMm == null || st.ulnarVarianceMm === "" ? null : Math.abs(Number(st.ulnarVarianceMm));
+  const ulnaLong = st.ulnarVariance === "Positive";
+  const positions = ["drujNeutral", "drujPronation", "drujSupination"].filter((k) => st[k] === "Unstable");
+  const unstable = positions.length > 0 || st.drujStability === "Unstable" || ["Mild laxity", "Gross instability", "Lax"].includes(st.ring3) || (st.associatedFindings || []).includes("DRUJ instability") || st.hookTest === "Positive";
+  const tested = ["drujNeutral", "drujPronation", "drujSupination"].some((k) => st[k]) || !!st.drujStability || !!st.ring3;
+  const recordedAtzei = st.atzeiClass ? Number(st.atzeiClass.match(/\d/)[0]) : null;
+  // only once the hook test is recorded: before that, atzeiFromFindings reads these facts itself
+  const atzei = recordedAtzei != null ? recordedAtzei : (st.hookTest ? atzeiFromFindings(st).stage : null);
+  const arthritic = st.drujCartilage === "Arthritic" || st.ring3 === "Arthritic" || st.diagType === "Established DRUJ arthritis" || atzei === 5 || (st.associatedFindings || []).includes("DRUJ arthritis");
+  return { tilt, tiltChange, radiusReasons, radiusWrong: radiusReasons.length > 0, short, ulnaLong, mm, unstable, tested, positions, atzei, arthritic, tolat3: /^Type 3/.test(st.tolatType || ""), ltUnstable: st.ltStability === "Unstable" };
+}
+function ulnarSideLines(s) {
+  const f = ulnarSideFacts(s), out = [], missing = [];
+  if (f.arthritic) {
+    out.push("DRUJ arthritis recorded: pathway suggests salvage, chosen by age and demand: Darrach resection, Sauv\u00e9-Kapandji, hemiresection interposition, or DRUJ arthroplasty.");
+    if (f.radiusWrong) out.push(`The radius is also malaligned (${f.radiusReasons.join("; ")}): consider whether correcting it is part of the plan.`);
+  } else if (f.radiusWrong) {
+    out.push(`The radius is wrong: ${f.radiusReasons.join("; ")}.`);
+    out.push("Pathway suggests correcting the radius first (corrective osteotomy, restoring tilt, length and the sigmoid notch), then retesting the DRUJ: restoring the notch often restores stability by itself.");
+    if (f.ulnaLong || f.short) out.push("Length is also lost: restore it with the osteotomy, and add ulnar shortening if positive variance remains.");
+    if (f.unstable) out.push("If the DRUJ is still unstable after the radius is corrected, the Atzei class decides the soft-tissue step.");
+  } else {
+    if (f.ulnaLong) {
+      if (f.mm == null) missing.push("the amount of positive ulnar variance (mm)");
+      const waferOk = f.mm != null && f.mm <= 4 && !f.unstable && !f.ltUnstable;
+      if (waferOk) out.push(`The radius is aligned and the ulna is long by ${f.mm} mm with a stable DRUJ: pathway suggests a wafer procedure (up to 4 mm), which can be done arthroscopically with TFCC debridement, or ulnar shortening osteotomy.`);
+      else if (f.mm != null) out.push(`The radius is aligned and the ulna is long by ${f.mm} mm${f.unstable ? ", with DRUJ laxity" : ""}${f.ltUnstable ? ", with LT instability" : ""}: pathway suggests ulnar shortening osteotomy, which also tightens the ulnocarpal ligaments and the TFCC${f.mm <= 4 && (f.unstable || f.ltUnstable) ? " (a wafer needs a stable DRUJ and LT joint)" : ""}.`);
+      else out.push("The radius is aligned and the ulna is long: a wafer suits positive variance up to 4 mm with a stable DRUJ; ulnar shortening osteotomy otherwise.");
+      if (f.tolat3) out.push("Caution: Tolat type 3 (reverse oblique) notch. Shortening pushes the ulnar head into the notch and can overload the DRUJ; consider a wafer, less shortening, or a radius-sided correction, and counsel about DRUJ arthritis. A caution, not a contraindication.");
+    }
+    if (f.unstable) {
+      const tag = f.positions.length ? ` (unstable in ${f.positions.map((k) => k.replace("druj", "").toLowerCase()).join(", ")})` : "";
+      const ATZEI_PLAN = {
+        0: "Atzei 0: splint; excise a painful styloid fragment.",
+        1: "Atzei 1: suture repair of the distal tear to the capsule.",
+        2: "Atzei 2: foveal refixation (arthroscopic or open, anchor or transosseous).",
+        3: "Atzei 3: foveal refixation; a displaced ulnar styloid base fragment carrying the fovea can be fixed instead.",
+        4: "Atzei 4: tendon graft reconstruction (Adams\u2013Berger, palmaris longus), provided the cartilage and the sigmoid notch are good.",
+      };
+      out.push(`The bones are right and the DRUJ is unstable${tag}.`);
+      if (f.atzei != null && ATZEI_PLAN[f.atzei]) out.push(`Pathway suggests ${ATZEI_PLAN[f.atzei].replace(/^Atzei (\d): /, (m, n) => `for Atzei class ${n}: `)}`);
+      else { out.push("Pathway suggests arthroscopy with the hook test to grade the tear (Atzei): a repairable foveal tear is repaired, an irreparable one with good cartilage is reconstructed (Adams\u2013Berger), and an arthritic joint is salvaged."); }
+      out.push("K-wires across the DRUJ, in supination, protect a repair or reconstruction; they are not a treatment on their own.");
+    }
+    if (!f.ulnaLong && !f.unstable) {
+      if (!f.tested) missing.push("DRUJ stability (neutral, pronation, supination)");
+      if (!s.ulnarVariance) missing.push("the ulnar variance");
+      if (f.tilt == null && !s.drujCongruent) missing.push("the radius alignment (tilt, DRUJ congruity)");
+      if (!missing.length) out.push("The radius is aligned, the ulna is not long and the DRUJ is stable: pathway suggests treating the soft tissue by its pattern, such as debridement of a central (Palmer 1A) tear, after a trial of non-operative care.");
+    }
+  }
+  if (missing.length) out.push(`To complete the assessment, record ${missing.join(", ")}.`);
+  out.push("Draft for surgeon review: fix the bone that is wrong; prompts, not a decision.");
+  return out;
+}
 
 const tfccInjuryData = {
   id: "tfcc-injury",
@@ -6153,20 +6374,42 @@ const tfccInjuryData = {
       },
       continueAfterInjection: { type: "terminal", tone: "green", title: "Continue current management", text: "Pathway suggests continuing current management." },
       arthroscopyStep: { type: "info", title: "Reassess and consider arthroscopy (Decision Point 4)", text: "Reassess diagnosis \u2192 Consider arthroscopy (gold standard when diagnosis remains uncertain)", next: "tearTypeQ" },
+      // Fix the bone that is wrong, then grade the TFCC (Atzei); 19 December 2026, draft for surgeon review.
       tearTypeQ: {
         type: "question",
         title: "Which pathology best fits, following individualized assessment?",
-        text: "Pathway suggests choosing the procedure individualized to the pathology identified.",
+        text: "Pathway suggests checking the bones first (radius alignment, ulnar variance), then grading a peripheral tear by Atzei.",
+        guidance: (s) => ulnarSideLines(s),
         options: [
-          { label: "Central tear (selected cases)", next: "debridementTerminal" },
-          { label: "Peripheral/foveal tear with instability", next: "repairTerminal" },
-          { label: "Chronic foveal instability", next: "reconstructionTerminal" },
+          { label: "Radius malunion (tilt, DRUJ congruity, rotation)", next: "radiusTerminal" },
           { label: "Ulnar-positive degenerative overload", next: "osteotomyTerminal" },
+          { label: "Central tear (selected cases)", next: "debridementTerminal" },
+          { label: "Peripheral tear (Palmer 1B) \u2014 grade by Atzei", next: "atzeiQ" },
         ],
       },
+      // The peripheral tear graded by Atzei (J Hand Surg Eur, 2009), the class choosing the operation (22 December 2026, draft
+      // for surgeon review). The class worked out from the arthroscopic findings is shown above the choices.
+      atzeiQ: {
+        type: "question",
+        title: "Atzei class of the peripheral tear?",
+        text: "Pathway suggests grading at arthroscopy: the trampoline test for the distal component, the hook test for the foveal component, repairability, and the DRUJ cartilage.",
+        guidance: (s) => [...atzeiLines(s).lines, "Draft for surgeon review: prompts, not a decision."],
+        options: [
+          { label: "Class 0 \u2014 styloid fracture, TFCC intact", next: "atzei0Terminal" },
+          { label: "Class 1 \u2014 distal tear, repairable", next: "repairTerminal" },
+          { label: "Class 2 \u2014 distal and foveal tear, repairable", next: "fovealTerminal" },
+          { label: "Class 3 \u2014 foveal tear only, repairable", next: "fovealTerminal" },
+          { label: "Class 4 \u2014 not repairable, good cartilage", next: "reconstructionTerminal" },
+          { label: "Class 5 \u2014 DRUJ arthritis", next: "salvageTerminal" },
+        ],
+      },
+      atzei0Terminal: { type: "terminal", tone: "green", title: "Ulnar styloid fracture (Atzei 0)", text: "Pathway suggests splinting for an ulnar styloid fracture with an intact TFCC, excising a painful fragment if symptoms persist; a displaced base fragment is fixed only if the DRUJ is unstable. Final decision rests with clinician and patient." },
+      radiusTerminal: { type: "terminal", tone: "amber", title: "Correct the radius first", text: "Pathway suggests correcting the distal radius malunion first, then retesting the DRUJ: restoring the sigmoid notch often restores stability by itself; the TFCC is addressed only if instability or pain remains. Final decision rests with clinician and patient." },
+      fovealTerminal: { type: "terminal", tone: "teal", title: "Foveal refixation (Atzei 2\u20133)", text: "Pathway suggests foveal refixation of the TFCC (arthroscopic or open, anchor or transosseous), with the DRUJ pinned in supination only to protect the repair if needed, then rehabilitation. Final decision rests with clinician and patient." },
+      salvageTerminal: { type: "terminal", tone: "amber", title: "DRUJ salvage (Atzei 5)", text: "Pathway suggests a salvage procedure for a tear with DRUJ arthritis, chosen by age and demand: Darrach resection, Sauv\u00e9-Kapandji, hemiresection interposition or DRUJ arthroplasty. Final decision rests with clinician and patient." },
       debridementTerminal: { type: "terminal", tone: "teal", title: "Arthroscopic debridement", text: "Pathway suggests arthroscopic debridement for selected central tears, then rehabilitation and return to function." },
-      repairTerminal: { type: "terminal", tone: "teal", title: "TFCC repair (Decision Point 2)", text: "Pathway suggests TFCC repair for selected peripheral/foveal tears, then rehabilitation and return to function." },
-      reconstructionTerminal: { type: "terminal", tone: "amber", title: "Foveal reconstruction", text: "Pathway suggests foveal reconstruction for selected chronic instability, then rehabilitation and return to function." },
+      repairTerminal: { type: "terminal", tone: "teal", title: "TFCC repair (Decision Point 2)", text: "Pathway suggests suture repair of the distal (capsular) TFCC tear for a stable DRUJ (Atzei 1), then rehabilitation and return to function." },
+      reconstructionTerminal: { type: "terminal", tone: "amber", title: "Ligament reconstruction (Atzei 4)", text: "Pathway suggests tendon graft reconstruction of the distal radioulnar ligaments (Adams\u2013Berger, palmaris longus) for an irreparable tear with good cartilage and a competent sigmoid notch, then rehabilitation and return to function." },
       osteotomyTerminal: { type: "terminal", tone: "amber", title: "Ulnar shortening osteotomy (Decision Point 3)", text: "Pathway suggests ulnar shortening osteotomy for selected ulnar-positive degenerative overload, then rehabilitation and return to function." },
     },
   },
@@ -6209,6 +6452,7 @@ const tfccInjuryData = {
         { type: "select", key: "ring1", label: "Three Stability Rings \u2014 Ring 1: Radiocarpal stability", options: ["Preserved", "Abnormal"], columns: 2 },
         { type: "select", key: "ring2", label: "Three Stability Rings \u2014 Ring 2: Intercarpal stability", options: ["Preserved", "Suspected instability"], columns: 2 },
         { type: "select", key: "ring3", label: "Three Stability Rings \u2014 Ring 3: DRUJ stability", options: ["Stable", "Mild laxity", "Gross instability"], columns: 3 },
+        ...ULNAR_SIDE_EXAM_FIELDS,
         { type: "select", key: "neurovascularStatus", label: "Neurovascular \u2014 overall", options: ["Normal", "Abnormal"], columns: 2 },
         { type: "conditional", when: (s) => s.neurovascularStatus === "Abnormal", fields: [
           { type: "checkbox", key: "neurovascular", label: "Neurovascular \u2014 abnormal in", options: ["Median nerve", "Ulnar nerve", "Superficial radial nerve"] },
@@ -6232,6 +6476,7 @@ const tfccInjuryData = {
         { type: "checkbox", key: "mriCommon", label: "MRI — findings", options: ["Normal appearances", "Labral tear", "Ligament tear", "Capsular injury", "Cartilage injury", "Bone marrow oedema", "Bony defect"] },
         { type: "text", key: "mriFinding", label: "MRI — additional detail" },
         { type: "text", key: "arthroscopyFinding", label: "Arthroscopy — notable finding" },
+        ...ULNAR_SIDE_IMAGING_FIELDS,
       ],
     },
     {
@@ -6249,7 +6494,10 @@ const tfccInjuryData = {
       fields: [
         { type: "info", title: "Palmer classification (reference)", items: ["Class 1A (Traumatic) \u2013 Central perforation or tear of the articular disc", "Class 1B (Traumatic) \u2013 Ulnar avulsion, with or without ulnar styloid fracture", "Class 1C (Traumatic) \u2013 Distal avulsion from the lunate or triquetrum (volar ulnocarpal ligament)", "Class 1D (Traumatic) \u2013 Radial avulsion, with or without sigmoid notch fracture", "Class 2 (Degenerative) \u2013 Ulnocarpal impaction spectrum, from TFCC wear/thinning through perforation, chondromalacia, lunotriquetral ligament perforation, and ulnocarpal arthritis"] },
         { type: "select", key: "palmerClass", label: "Palmer classification", options: ["Class 1A", "Class 1B", "Class 1C", "Class 1D", "Class 2 (Degenerative)"], columns: 1, noteLabel: "Palmer classification" },
+        { type: "conditional", when: (st) => st.palmerClass === "Class 1B", fields: [{ type: "info", title: null, items: ["Palmer 1B (peripheral) tear: grade it by Atzei below, from the trampoline and hook tests, repairability and the DRUJ cartilage; the class decides the operation."] }] },
+        { type: "conditional", when: (st) => st.palmerClass === "Class 2 (Degenerative)", fields: [{ type: "select", key: "palmerDegenerative", ownSystem: true, label: "Palmer class 2 \u2014 stage", options: Object.keys(PALMER_2_PHRASES), columns: 1, noteLabel: "Palmer stage", notePhrases: PALMER_2_PHRASES }] },
         { type: "checkbox", key: "associatedFindings", label: "Associated findings", options: ["DRUJ instability", "Positive ulnar variance", "ECU pathology", "Distal radius malunion"] },
+        ...ULNAR_SIDE_DIAGNOSIS_FIELDS,
       ],
     },
     {
@@ -6648,7 +6896,7 @@ const kienbockDiseaseData = {
       collapseQ: {
         type: "question",
         title: "Collapse present?",
-        text: "Pathway suggests this decision once progression is confirmed.",
+        text: "Pathway suggests this decision once progression is confirmed. Collapse here means carpal collapse (Lichtman IIIB); lunate collapse alone (IIIA) is still suited to joint-levelling.",
         options: [
           { label: "Yes", next: "arthritisQ" },
           { label: "No", next: "revascularizationTerminal" },
@@ -6664,8 +6912,8 @@ const kienbockDiseaseData = {
           { label: "No", next: "motionPreservingTerminal" },
         ],
       },
-      motionPreservingTerminal: { type: "terminal", tone: "amber", title: "Motion-preserving reconstructive pathway", text: "Pathway suggests a motion-preserving reconstructive pathway (e.g., motion-preserving salvage or partial wrist fusion), then rehabilitation and functional recovery. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
-      salvageTerminal: { type: "terminal", tone: "amber", title: "Salvage pathway", text: "Pathway suggests a salvage pathway for advanced arthritis, then rehabilitation and functional recovery. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
+      motionPreservingTerminal: { type: "terminal", tone: "amber", title: "Motion-preserving reconstructive pathway", text: "Pathway suggests discussing motion-preserving surgery (e.g., motion-preserving salvage or partial wrist fusion), then rehabilitation and functional recovery. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
+      salvageTerminal: { type: "terminal", tone: "amber", title: "Salvage pathway", text: "Pathway suggests discussing salvage surgery for advanced arthritis, then rehabilitation and functional recovery. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
     },
   },
   sections: [{
@@ -6856,17 +7104,18 @@ const ulnarImpactionData = {
         type: "question",
         title: "Which cause best fits, following individualized assessment?",
         text: "Pathway suggests individualizing the reconstructive strategy according to cause; if secondary arthritis is present (Decision Point 4), let this further guide procedure selection.",
+        guidance: (s) => ulnarSideLines(s),
         options: [
-          { label: "Central/degenerative overload (selected cases)", next: "debridementTerminal" },
-          { label: "Positive ulnar variance", next: "osteotomyTerminal" },
-          { label: "Ulnar-positive overload (selected patients)", next: "waferTerminal" },
           { label: "Distal radius malunion present (Decision Point 3)", next: "malunionTerminal" },
+          { label: "Radius aligned, ulna long up to 4 mm, DRUJ stable", next: "waferTerminal" },
+          { label: "Positive ulnar variance", next: "osteotomyTerminal" },
+          { label: "Central/degenerative overload (selected cases)", next: "debridementTerminal" },
         ],
       },
       debridementTerminal: { type: "terminal", tone: "teal", title: "Arthroscopic debridement", text: "Pathway suggests arthroscopic debridement for selected cases, then rehabilitation to restore balanced load transmission." },
-      osteotomyTerminal: { type: "terminal", tone: "amber", title: "Ulnar shortening osteotomy", text: "Pathway suggests ulnar shortening osteotomy, then rehabilitation to restore balanced load transmission." },
-      waferTerminal: { type: "terminal", tone: "amber", title: "Wafer procedure", text: "Pathway suggests a wafer procedure for selected patients, then rehabilitation to restore balanced load transmission." },
-      malunionTerminal: { type: "terminal", tone: "amber", title: "Correct distal radius malunion", text: "Pathway suggests correction of the distal radius malunion when appropriate, then rehabilitation to restore balanced load transmission." },
+      osteotomyTerminal: { type: "terminal", tone: "amber", title: "Ulnar shortening osteotomy", text: "Pathway suggests ulnar shortening osteotomy when the radius is aligned and length is the problem (positive variance over about 4 mm, or with DRUJ or LT laxity, which shortening tightens), then rehabilitation to restore balanced load transmission. With a Tolat type 3 (reverse oblique) notch, shortening can overload the DRUJ: a caution to weigh, not a contraindication." },
+      waferTerminal: { type: "terminal", tone: "amber", title: "Wafer procedure", text: "Pathway suggests a wafer procedure for positive variance up to about 4 mm with a stable DRUJ and LT joint, arthroscopically with TFCC debridement where suitable, then rehabilitation to restore balanced load transmission." },
+      malunionTerminal: { type: "terminal", tone: "amber", title: "Correct distal radius malunion", text: "Pathway suggests correcting the distal radius malunion first (tilt, length, the sigmoid notch), then reassessing; ulnar shortening is added if positive variance remains, then rehabilitation to restore balanced load transmission." },
     },
   },
   sections: [{
@@ -6908,6 +7157,7 @@ const ulnarImpactionData = {
         { type: "select", key: "ring1", label: "Three Stability Rings \u2014 Ring 1: Radiocarpal stability", options: ["Stable", "Abnormal"], columns: 2 },
         { type: "select", key: "ring2", label: "Three Stability Rings \u2014 Ring 2: Intercarpal stability", options: ["Stable", "Abnormal"], columns: 2 },
         { type: "select", key: "ring3", label: "Three Stability Rings \u2014 Ring 3: DRUJ stability", options: ["Stable", "Lax", "Arthritic"], columns: 3 },
+        ...ULNAR_SIDE_EXAM_FIELDS,
         { type: "checkbox", key: "forceCompression", label: "Three Wrist Forces \u2014 Compression", options: ["Ulnocarpal overload present"] },
         { type: "checkbox", key: "forceInstability", label: "Three Wrist Forces \u2014 Instability", options: ["TFCC/DRUJ instability"] },
         { type: "checkbox", key: "forceTendonGliding", label: "Three Wrist Forces \u2014 Tendon gliding", options: ["ECU involvement", "None"] },
@@ -6934,6 +7184,7 @@ const ulnarImpactionData = {
         { type: "text", key: "mriFinding", label: "MRI — additional detail" },
         { type: "checkbox", key: "ctCommon", label: "CT — findings", options: ["Normal appearances", "Joint space narrowing", "Osteophytes", "Subchondral cysts", "Loose body", "Deformity or malalignment", "Bone loss"] },
         { type: "text", key: "ctFinding", label: "CT — additional detail" },
+        ...ULNAR_SIDE_IMAGING_FIELDS,
       ],
     },
     {
@@ -6952,6 +7203,8 @@ const ulnarImpactionData = {
         { type: "select", key: "etiology", label: "Etiology", options: ["Congenital positive ulnar variance", "Post-traumatic", "Degenerative"], columns: 1, noteLabel: "Etiology" },
         { type: "select", key: "severity", label: "Severity", options: ["Early overload", "Cartilage injury", "Secondary arthritis"], columns: 1, noteLabel: "Severity" },
         { type: "checkbox", key: "associatedFindings", label: "Associated findings", options: ["TFCC degeneration", "DRUJ arthritis", "Distal radius malunion"] },
+        { type: "select", key: "palmerDegenerative", ownSystem: true, label: "Palmer class 2 (degenerative) \u2014 stage", options: Object.keys(PALMER_2_PHRASES), columns: 1, noteLabel: "Palmer stage", notePhrases: PALMER_2_PHRASES },
+        ...ULNAR_SIDE_DIAGNOSIS_FIELDS,
       ],
     },
     {
@@ -7824,6 +8077,7 @@ const dupuytrenDiseaseData = {
       subtitle: "Tubiana stage + disease pattern",
       fields: [
         { type: "info", title: "Tubiana classification (reference)", items: ["Stage 0 \u2013 No lesion; nodule or cord may be present without any flexion deformity", "Stage I \u2013 Total flexion deformity of the digit 0\u201345\u00b0", "Stage II \u2013 Total flexion deformity 45\u201390\u00b0", "Stage III \u2013 Total flexion deformity 90\u2013135\u00b0", "Stage IV \u2013 Total flexion deformity >135\u00b0"] },
+        { type: "stageDetect", title: "Tubiana stage from the measured contractures", key: null, recordKey: "tubianaStage", hideWhenEmpty: true, options: ["Stage 0", "Stage I", "Stage II", "Stage III", "Stage IV"], detect: (s) => { const f = tubianaFromGrid(s); return !f ? { stage: null, lines: [] } : { stage: f.stage, lines: [`Worst finger: ${f.digit.toLowerCase()}, total extension deficit ${f.total}\u00b0. This is Tubiana stage ${f.stage}.`, ...(s.tubianaStage && s.tubianaStage !== `Stage ${f.stage}` ? [`${s.tubianaStage} is recorded, which differs from the measurements.`] : [])] }; } },
         { type: "select", key: "tubianaStage", label: "Tubiana classification", options: ["Stage 0", "Stage I", "Stage II", "Stage III", "Stage IV"], columns: 3, noteLabel: "Tubiana stage" },
         { type: "checkbox", key: "diseasePattern", label: "Disease pattern", options: ["Nodular", "Cord predominant", "Recurrent disease", "Multiple rays"] },
       ],
@@ -7866,6 +8120,183 @@ const dupuytrenDiseaseData = {
     }],
 };
 
+// ---- Mallet finger: Doyle and Wehbe-Schneider, and the management they lead to (26 December 2026) ---------------------------
+// DRAFT FOR SURGEON REVIEW. The findings (skin, articular share, growth plate, joint alignment) give both classes; the classes, or
+// the findings behind them, choose the pathway's branch. A class the surgeon records stands in for a finding that was not
+// recorded. When a recorded class contradicts the findings nothing is chosen until it is resolved.
+// Sources: Doyle, and Wehbe and Schneider, as tabulated by the 2017 athlete review (Curr Rev Musculoskelet Med, 2017;10:1-9);
+// Lamaris and Matthew (Hand, 2017); Thillemann et al., randomised trial (J Hand Surg Eur, 2020); Lin and Samora, systematic review
+// (J Hand Surg Am, 2018); Salazar Botero et al. (Arch Plast Surg, 2016); Reyes and Ho on Seymour fractures (J Pediatr Orthop, 2017).
+const MALLET_SOURCES = "Draft for surgeon review, added on 26 December 2026. Sources: Doyle and Wehb\u00e9\u2013Schneider classifications as tabulated in Curr Rev Musculoskelet Med (2017;10:1\u20139); Lamaris and Matthew (Hand, 2017); Thillemann et al. (J Hand Surg Eur, 2020); Lin and Samora (J Hand Surg Am, 2018); Salazar Botero et al. (Arch Plast Surg, 2016); Reyes and Ho (J Pediatr Orthop, 2017).";
+const MALLET_WOUND_OPTIONS = ["Closed", "Open laceration", "Open with skin or tendon loss"];
+// The bands carry the cut-offs of both systems: 20% and 50% (Doyle), one third and two thirds (Wehbe-Schneider).
+const MALLET_FRAGMENT_BANDS = {
+  "No fracture": [0, 0],
+  "Under 20%": [0, 20],
+  "20% to one third": [20, 33],
+  "One third to 50%": [33, 50],
+  "50% to two thirds": [50, 67],
+  "Over two thirds": [67, 100],
+};
+const DOYLE_PHRASES = {
+  "Type I \u2014 closed, no fracture or a small avulsion": "Doyle type I (closed, no fracture or a small avulsion)",
+  "Type II \u2014 open, tendon laceration": "Doyle type II (open, tendon laceration)",
+  "Type III \u2014 open, loss of skin and tendon substance": "Doyle type III (open, loss of skin and tendon substance)",
+  "Type IVA \u2014 growth plate fracture (child)": "Doyle type IVA (growth plate fracture)",
+  "Type IVB \u2014 fracture of 20\u201350% of the joint surface": "Doyle type IVB (fracture of 20\u201350% of the joint surface)",
+  "Type IVC \u2014 fracture of over 50% of the joint surface": "Doyle type IVC (fracture of over 50% of the joint surface)",
+};
+const WEHBE_TYPES = { "Type I \u2014 no subluxation": "no subluxation", "Type II \u2014 DIP joint subluxed": "DIP joint subluxed", "Type III \u2014 epiphyseal or physeal injury": "epiphyseal or physeal injury" };
+const WEHBE_SUBTYPES = { "A \u2014 under one third of the joint surface": "under one third of the joint surface", "B \u2014 one third to two thirds": "one third to two thirds of the joint surface", "C \u2014 over two thirds": "over two thirds of the joint surface" };
+const doyleCode = (o) => (/^Type ([IV]+[ABC]?)\b/.exec(o || "") || [])[1] || null;
+const doyleOption = (code) => Object.keys(DOYLE_PHRASES).find((o) => doyleCode(o) === code) || null;
+const wehbeTypeOption = (code) => Object.keys(WEHBE_TYPES).find((o) => doyleCode(o) === code) || null;
+const wehbeSubOption = (code) => Object.keys(WEHBE_SUBTYPES).find((o) => o[0] === code) || null;
+const malletGrown = (s) => s.age != null && s.age !== "" && Number(s.age) >= 18;
+// Wehbe and Schneider classify fractures only, so the question is not put for a purely tendinous injury.
+const malletFractureApplies = (s) => s.malletFragment !== "No fracture" && !(s.injuryType === "Tendinous mallet" && !s.malletFragment);
+
+// The two classes from the findings alone. doyle / wehbeType / wehbeSub are codes, null until the findings reach them.
+function malletClassesFromFindings(s) {
+  const st = s || {}, missing = [];
+  let wound = st.malletWound === "Open laceration" ? "lac" : st.malletWound === "Open with skin or tendon loss" ? "loss" : st.malletWound === "Closed" ? "closed" : null;
+  const openElsewhere = st.injuryType === "Open mallet" || (st.inspection || []).includes("Open wound");
+  if (!wound && openElsewhere) missing.push("whether the wound is a laceration or has skin or tendon loss");
+  if (!wound && !openElsewhere && st.injuryType) wound = "closed";
+  const physis = st.malletPhysis === "Injured" && !malletGrown(st);
+  const band = MALLET_FRAGMENT_BANDS[st.malletFragment] || (st.injuryType === "Tendinous mallet" ? [0, 0] : null);
+  const align = st.jointAlignment === "Congruent" ? "congruent" : st.jointAlignment === "Volar subluxation" ? "subluxed" : null;
+  const open = wound === "lac" || wound === "loss" || (!wound && openElsewhere);
+  let doyle = null;
+  if (physis) doyle = "IVA";
+  else if (wound === "loss") doyle = "III";
+  else if (wound === "lac") doyle = "II";
+  else if (wound === "closed" && band) doyle = band[1] <= 20 ? "I" : band[1] <= 50 ? "IVB" : "IVC";
+  const fracture = physis || (band && band[1] > 0);
+  const wehbeType = !fracture ? null : physis ? "III" : align === "congruent" ? "I" : align === "subluxed" ? "II" : null;
+  const wehbeSub = !fracture || !band || band[1] === 0 ? null : band[1] <= 33 ? "A" : band[1] <= 67 ? "B" : "C";
+  if (!wound && !openElsewhere) missing.push("whether the injury is open or closed");
+  if (!band && !physis && !open) missing.push("the share of the joint surface in the fragment");
+  if (!align && !physis && band && band[1] > 0) missing.push("the joint alignment on a true lateral radiograph");
+  return { wound, open, physis, band, align, doyle, wehbeType, wehbeSub, missing };
+}
+
+// Findings and recorded classes together: what the branch is chosen from.
+function malletFacts(s) {
+  const st = s || {}, f = malletClassesFromFindings(st), conflicts = [];
+  const rd = doyleCode(st.doyleType), rw = doyleCode(st.wehbeType), rs = st.wehbeSubtype ? st.wehbeSubtype[0] : null;
+  if (rd && f.doyle && rd !== f.doyle) conflicts.push(`Doyle type ${rd} is recorded, but the findings give type ${f.doyle}`);
+  if (f.wound === "closed" && st.malletWound && st.injuryType === "Open mallet") conflicts.push("an open mallet is recorded, but the skin is recorded as closed");
+  else if (f.wound === "closed" && st.malletWound && (st.inspection || []).includes("Open wound")) conflicts.push("an open wound is recorded on inspection, but the skin is recorded as closed");
+  if (st.injuryType === "Bony mallet" && st.malletFragment === "No fracture") conflicts.push("a bony mallet is recorded, but with no fracture");
+  if (st.injuryType === "Tendinous mallet" && f.band && f.band[0] >= 20) conflicts.push("a tendinous mallet is recorded, but with a fracture of 20% or more of the joint surface");
+  if (malletFractureApplies(st)) {
+    if (rw && f.wehbeType && rw !== f.wehbeType) conflicts.push(`Wehb\u00e9\u2013Schneider type ${rw} is recorded, but the findings give type ${f.wehbeType}`);
+    if (rs && f.wehbeSub && rs !== f.wehbeSub) conflicts.push(`Wehb\u00e9\u2013Schneider subtype ${rs} is recorded, but the findings give subtype ${f.wehbeSub}`);
+  }
+  const wsUsed = malletFractureApplies(st);
+  const doyle = rd || f.doyle, wType = (wsUsed && rw) || f.wehbeType, wSub = (wsUsed && rs) || f.wehbeSub;
+  const wound = f.wound || (doyle === "II" ? "lac" : doyle === "III" ? "loss" : ["I", "IVB", "IVC"].includes(doyle) ? "closed" : null);
+  const open = f.open || wound === "lac" || wound === "loss";
+  const physis = f.physis || ((doyle === "IVA" || wType === "III") && !malletGrown(st));
+  if (malletGrown(st) && (rd === "IVA" || (wsUsed && rw === "III"))) conflicts.push("a growth plate class is recorded for an adult");
+  const align = f.align || (wType === "I" ? "congruent" : wType === "II" ? "subluxed" : null);
+  let band = f.band;
+  if (!band) {
+    const d = { I: [0, 20], IVB: [20, 50], IVC: [50, 100] }[doyle], w = { A: [0, 33], B: [33, 67], C: [67, 100] }[wSub];
+    if (d && w) {
+      band = [Math.max(d[0], w[0]), Math.min(d[1], w[1])];
+      if (band[0] >= band[1]) { conflicts.push(`Doyle type ${doyle} and Wehb\u00e9\u2013Schneider subtype ${wSub} do not describe the same fragment size`); band = null; }
+    } else band = d || w || null;
+  }
+  return { ...f, doyle, wehbeType: wType, wehbeSub: wSub, wound, open, physis, align, band, conflicts, chronic: /^Chronic/.test(st.chronicity || ""), delayed: /^Delayed/.test(st.chronicity || "") };
+}
+
+const MALLET_ROUTES = {
+  seymour: "Open growth plate (Seymour) fracture",
+  laceration: "Open laceration (Doyle II)",
+  loss: "Open with skin or tendon loss (Doyle III)",
+  physeal: "Closed growth plate injury (Doyle IVA)",
+  chronic: "Chronic, over 12 weeks",
+  small: "Congruent, fragment up to one third or none",
+  large: "Congruent, fragment over one third",
+  subluxed: "Volar subluxation (Wehb\u00e9\u2013Schneider II)",
+  pin: "Congruent, but full-time splinting is not practical",
+};
+// The branch, or what is still needed to choose one.
+function malletRoute(s) {
+  const f = malletFacts(s);
+  if (f.conflicts.length) return { route: null, missing: [], ...f };
+  const to = (route, why) => ({ ...f, route, why, missing: [] });
+  const splintable = (route, why) => (s.malletSplintable === "No" ? to("pin", `${why}; unable to wear a splint full time`) : to(route, why));
+  if (f.open && f.physis) return to("seymour", "open injury with a growth plate fracture");
+  // Past 12 weeks the skin has healed, so an old laceration is decided as a chronic mallet.
+  if (f.chronic) return to("chronic", "injury over 12 weeks old");
+  if (f.wound === "loss") return to("loss", "open injury with skin or tendon loss");
+  if (f.wound === "lac") return to("laceration", "open tendon laceration");
+  if (f.open) return { ...f, route: null };
+  if (f.physis) return to("physeal", "closed growth plate injury");
+  if (f.align === "subluxed") return to("subluxed", "volar subluxation of the DIP joint");
+  if (f.wound === "closed" && f.band) {
+    if (f.band[1] === 0 || f.doyle === "I") return splintable("small", f.band[1] === 0 ? "closed tendinous injury" : "closed injury with a small or no avulsion");
+    if (f.align === "congruent") return f.band[1] <= 33 ? splintable("small", "congruent joint with a fragment up to one third") : splintable("large", f.band[0] >= 33 ? "congruent joint with a fragment over one third" : "congruent joint with a fragment that may exceed one third");
+    return { ...f, route: null, missing: ["the joint alignment on a true lateral radiograph"] };
+  }
+  return { ...f, route: null, missing: f.missing.length ? f.missing : ["the skin, the fragment size and the joint alignment, or the Doyle type"] };
+}
+// Chronic injuries: by the joint, then the finger's balance, then whether splinting has been tried.
+const MALLET_CHRONIC_ROUTES = {
+  splint: "Supple, splinting not yet tried",
+  lag: "Supple, lag persists after splinting",
+  swan: "Supple swan-neck deformity",
+  fixed: "Fixed or arthritic DIP joint",
+};
+function malletChronicRoute(s) {
+  const st = s || {};
+  if (st.malletDipJoint === "Arthritic" || st.passiveCorrection === "None" || st.malletPip === "Hyperextended, fixed") return { route: "fixed", missing: [] };
+  if (st.passiveCorrection !== "Full") return { route: null, missing: [st.passiveCorrection === "Partial" ? "whether the deformity corrects fully with splinting or therapy (partial correction is recorded, so the choice is left to you)" : "whether the DIP joint corrects passively (Focused Examination)"] };
+  const tried = (st.prevTreatment || []).includes("Splint");
+  if (st.malletPip === "Hyperextended, correctable") return { route: "swan", missing: [] };
+  return { route: tried ? "lag" : "splint", missing: [] };
+}
+const MALLET_MANAGEMENT = {
+  seymour: "urgent washout, clearing of any nail bed trapped in the fracture, reduction and antibiotics, ideally within 24 hours, with a K-wire if the reduction is unstable",
+  laceration: "early washout and repair of the terminal tendon, with the DIP joint splinted or pinned in extension",
+  loss: "early debridement and soft tissue cover, then tendon reconstruction or DIP fusion, in one or more stages",
+  physeal: "closed reduction and extension splinting, with fixation if the reduction fails or does not hold",
+  small: "full-time DIP extension splinting: 6\u20138 weeks for a fracture, 8\u201312 weeks for a tendinous injury",
+  pin: "K-wire fixation of the DIP joint in extension in place of the splint, with extension block pinning for a large fragment",
+  large: "extension splinting for 6\u20138 weeks with weekly lateral radiographs in the splint for the first 3 weeks, moving to pinning if the joint subluxes",
+};
+function malletLines(s) {
+  const r = malletRoute(s), st = s || {}, lines = [];
+  const found = malletClassesFromFindings(st);
+  const names = [found.doyle && `Doyle type ${found.doyle}`, found.wehbeType && malletFractureApplies(st) && `Wehb\u00e9\u2013Schneider type ${found.wehbeType}${found.wehbeSub || ""}`].filter(Boolean);
+  if (names.length) lines.push(`Findings give ${names.join(" and ")}.`);
+  if (r.conflicts.length) {
+    r.conflicts.forEach((c) => lines.push(`${c[0].toUpperCase()}${c.slice(1)}.`));
+    lines.push("No management is chosen until this is resolved.");
+  } else if (r.route === "chronic") {
+    const c = malletChronicRoute(st);
+    lines.push(c.route ? `Pathway suggests the chronic route: ${MALLET_CHRONIC_ROUTES[c.route][0].toLowerCase()}${MALLET_CHRONIC_ROUTES[c.route].slice(1)}.` : `Chronic injury: record ${c.missing[0]}.`);
+  } else if (r.route === "subluxed") {
+    lines.push(st.malletSubluxReduces === "Yes" ? "Pathway suggests a shared decision: the joint is subluxed but reduces in the splint. Most surgeons fix these; splinting under radiographic control is the alternative." : st.malletSubluxReduces === "No" ? "Pathway suggests fixation: the subluxed joint does not reduce in the splint." : "Volar subluxation: record whether the joint reduces in the extension splint.");
+  } else if (r.route) {
+    lines.push(`Pathway suggests ${MALLET_MANAGEMENT[r.route]}.`);
+  } else lines.push(`To choose the management, record ${r.missing.join(" and ")}.`);
+  if (["small", "large"].includes(r.route)) {
+    if (r.delayed) lines.push("Presentation at 6\u201312 weeks: splinting still gives good results after a delay of 3\u20134 months.");
+  }
+  if (r.align === "subluxed" && r.band && r.band[1] <= 20) lines.push("Subluxation with so small a fragment is unusual: check the true lateral again.");
+  const record = {};
+  if (found.doyle && !st.doyleType) record.doyleType = doyleOption(found.doyle);
+  if (malletFractureApplies(st)) {
+    if (found.wehbeType && !st.wehbeType) record.wehbeType = wehbeTypeOption(found.wehbeType);
+    if (found.wehbeSub && !st.wehbeSubtype) record.wehbeSubtype = wehbeSubOption(found.wehbeSub);
+  }
+  return { stage: null, lines, record: Object.keys(record).length ? record : null, recordLabel: `Record ${names.join(" and ")}` };
+}
+
 const malletFingerData = {
   id: "mallet-finger",
   name: "Mallet Finger (Terminal Extensor Tendon Injury)",
@@ -7886,27 +8317,75 @@ const malletFingerData = {
     { text: "Skin maceration or pressure injury develops beneath the splint", consider: "Modify splinting immediately while maintaining uninterrupted DIP extension." },
     { text: "Functional limitation exceeds the degree of extensor lag", consider: "Look for additional injuries affecting tendon balance or joint function." },
   ],
-  // "Open injury?" and "Volar subluxation?" both trigger the same operative
-  // branch in your main flow ("Volar subluxation, open injury, or selected
-  // unstable fracture patterns?"), so they're combined into one question
-  // rather than built as separate forks. "Congruent joint?" is the inverse
-  // of that same question. "Persistent extension lag?" is checked at the end
-  // of the splint track, matching where your original places it.
+  // The first question is the class (Doyle, Wehbe-Schneider), chosen automatically from Diagnosis Classification through `auto`;
+  // the surgeon can pick another branch, which then stands. Draft for surgeon review (26 December 2026).
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Assess joint congruity \u2192 Assess fracture size \u2192 Assess chronicity", next: "surgicalIndicationQ" },
-      surgicalIndicationQ: {
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Assess joint congruity \u2192 Assess fracture size \u2192 Assess chronicity", next: "patternQ" },
+      patternQ: {
         type: "question",
-        title: "Volar subluxation, open injury, or unstable fracture pattern?",
-        text: "Pathway suggests this decision once congruity, fracture size, and chronicity have been assessed.",
+        title: "Injury pattern?",
+        text: "Pathway suggests the branch from the Doyle and Wehb\u00e9\u2013Schneider classes, the joint alignment and the chronicity.",
+        guidance: (s) => malletLines(s).lines,
+        auto: (s) => { const r = malletRoute(s); return r.route ? { label: MALLET_ROUTES[r.route], why: `the ${r.why}` } : r.conflicts.length ? { stop: r.conflicts[0] } : null; },
         options: [
-          { label: "Yes", next: "operativeTerminal" },
-          { label: "No (congruent joint)", next: "splintTrack" },
+          { label: MALLET_ROUTES.small, next: "splintTrack" },
+          { label: MALLET_ROUTES.large, next: "largeTrack" },
+          { label: MALLET_ROUTES.pin, next: "pinTerminal" },
+          { label: MALLET_ROUTES.subluxed, next: "reducibleQ" },
+          { label: MALLET_ROUTES.laceration, next: "lacerationTerminal" },
+          { label: MALLET_ROUTES.loss, next: "lossTerminal" },
+          { label: MALLET_ROUTES.physeal, next: "physealTerminal" },
+          { label: MALLET_ROUTES.seymour, next: "seymourTerminal" },
+          { label: MALLET_ROUTES.chronic, next: "chronicQ" },
         ],
       },
-      operativeTerminal: { type: "terminal", tone: "amber", title: "Early hand surgery referral", text: "Pathway suggests early hand surgery referral, with the procedure individualized according to injury pattern, then rehabilitation. Open injury warrants urgent surgical assessment; volar subluxation warrants the operative pathway." },
-      splintTrack: { type: "info", title: "Congruent joint \u2014 splint pathway", text: "Continuous DIP extension splinting \u2192 Strict splint compliance \u2192 Protected mobilisation \u2192 Progressive rehabilitation. Splinting achieves comparably good outcomes even with delayed presentation \u2014 several weeks to months post-injury \u2014 so a late presentation alone is not a reason to move straight to surgery; it remains a reasonable first trial for a congruent joint regardless of chronicity.", next: "extensionLagQ" },
+      splintTrack: { type: "info", title: "Congruent joint \u2014 splint pathway", text: "Full-time DIP extension splinting, leaving the PIP joint free (6\u20138 weeks for a fracture, 8\u201312 weeks for a tendinous injury) \u2192 Support the fingertip in extension whenever the splint is off, and avoid forced hyperextension \u2192 Night splinting for about 2 weeks \u2192 Protected mobilisation", next: "extensionLagQ" },
+      largeTrack: { type: "info", title: "Large fragment, congruent joint", text: "Full-time DIP extension splinting for 6\u20138 weeks \u2192 True lateral radiograph in the splint, then weekly for the first 3 weeks", next: "stillCongruentQ" },
+      stillCongruentQ: {
+        type: "question",
+        title: "Joint still congruent on the check radiographs?",
+        text: "In a randomised trial of fragments over one third without subluxation, splinting matched extension block pinning for extension lag at 6 months and gave better motion, but 3 splinted fingers subluxed later.",
+        options: [
+          { label: "Yes", next: "extensionLagQ" },
+          { label: "No", next: "fixationTerminal" },
+        ],
+      },
+      reducibleQ: {
+        type: "question",
+        title: "Does the joint reduce in the extension splint?",
+        text: "Pathway suggests a true lateral radiograph in the splint.",
+        auto: (s) => (["Yes", "No"].includes((s || {}).malletSubluxReduces) ? { label: s.malletSubluxReduces, why: "the check in the splint" } : null),
+        options: [
+          { label: "Yes", next: "reducedTerminal" },
+          { label: "No", next: "fixationTerminal" },
+        ],
+      },
+      reducedTerminal: { type: "terminal", tone: "amber", title: "Shared decision: fixation or splint", text: "Pathway suggests discussing extension block pinning, which most surgeons prefer for a subluxed mallet fracture, against splinting with weekly lateral radiographs, which has given similar motion and extension lag in published series. Final decision rests with clinician and patient." },
+      fixationTerminal: { type: "terminal", tone: "amber", title: "Consider fixation", text: "Pathway suggests closed reduction and extension block pinning of the DIP joint, with open reduction (screw or hook plate) if the joint cannot be reduced closed, then rehabilitation. Final decision rests with clinician and patient." },
+      pinTerminal: { type: "terminal", tone: "amber", title: "Splinting not practical", text: "Pathway suggests discussing K-wire fixation of the DIP joint in extension for about 6 weeks in place of the splint, or extension block pinning for a large fragment, weighed against the risks of pin site infection and nail deformity. Final decision rests with clinician and patient." },
+      lacerationTerminal: { type: "terminal", tone: "amber", title: "Open laceration", text: "Pathway suggests early surgical washout and repair of the terminal tendon, with the DIP joint splinted or pinned in extension for about 6\u20138 weeks, and tetanus and antibiotic cover as indicated. Final decision rests with clinician and patient." },
+      lossTerminal: { type: "terminal", tone: "amber", title: "Skin or tendon loss", text: "Pathway suggests early surgical debridement and soft tissue cover, then tendon graft reconstruction or DIP arthrodesis, in one or more stages, with tetanus and antibiotic cover as indicated. Final decision rests with clinician and patient." },
+      physealTerminal: { type: "terminal", tone: "teal", title: "Closed growth plate injury", text: "Pathway suggests closed reduction and extension splinting with a check radiograph, and K-wire fixation if the reduction fails or does not hold. A wound at the nail fold makes this an open Seymour fracture until proved otherwise." },
+      seymourTerminal: { type: "terminal", tone: "amber", title: "Seymour fracture \u2014 urgent", text: "Pathway suggests urgent surgical washout, removal of any nail bed trapped in the fracture, reduction and nail bed repair, with antibiotics, ideally within 24 hours, and K-wire fixation if the reduction is unstable. Final decision rests with clinician and patient." },
+      chronicQ: {
+        type: "question",
+        title: "Chronic mallet: which finger?",
+        text: "Pathway suggests deciding by the DIP joint, the PIP posture, and whether splinting has been tried.",
+        guidance: (s) => { const c = malletChronicRoute(s); return c.route ? [] : [`To choose the branch, record ${c.missing[0]}.`]; },
+        auto: (s) => { const l = MALLET_CHRONIC_ROUTES[malletChronicRoute(s).route]; return l ? { label: l, why: "the examination and previous treatment" } : null; },
+        options: [
+          { label: MALLET_CHRONIC_ROUTES.splint, next: "chronicSplintTerminal" },
+          { label: MALLET_CHRONIC_ROUTES.lag, next: "chronicRepairTerminal" },
+          { label: MALLET_CHRONIC_ROUTES.swan, next: "swanNeckTerminal" },
+          { label: MALLET_CHRONIC_ROUTES.fixed, next: "fixedTerminal" },
+        ],
+      },
+      chronicSplintTerminal: { type: "terminal", tone: "teal", title: "Trial of splinting", text: "Pathway suggests full-time DIP extension splinting for 8\u201312 weeks first: good results are reported after a delay of 3\u20134 months, so late presentation alone does not rule splinting out." },
+      chronicRepairTerminal: { type: "terminal", tone: "amber", title: "Persistent lag after splinting", text: "Pathway suggests accepting a small painless lag, or discussing surgery where the lag limits function: tenodermodesis, tendon shortening, or central slip tenotomy (Fowler). Final decision rests with clinician and patient." },
+      swanNeckTerminal: { type: "terminal", tone: "amber", title: "Supple swan-neck deformity", text: "Pathway suggests discussing surgery to rebalance the finger: spiral oblique retinacular ligament reconstruction, which also corrects the PIP hyperextension, or central slip tenotomy (Fowler). Final decision rests with clinician and patient." },
+      fixedTerminal: { type: "terminal", tone: "amber", title: "Fixed or arthritic joint", text: "Pathway suggests DIP arthrodesis (fusion) where the joint is painful, with a PIP procedure for a fixed swan-neck deformity, or accepting a painless deformity. Final decision rests with clinician and patient." },
       extensionLagQ: {
         type: "question",
         title: "Persistent extension lag?",
@@ -7916,7 +8395,7 @@ const malletFingerData = {
           { label: "No", next: "returnFunctionTerminal" },
         ],
       },
-      reassessTerminal: { type: "terminal", tone: "amber", title: "Reassess compliance and healing", text: "Pathway suggests reassessing splint compliance and healing, considering specialist review." },
+      reassessTerminal: { type: "terminal", tone: "amber", title: "Reassess compliance and healing", text: "Pathway suggests reassessing splint compliance and healing, a further period of full-time splinting, and considering specialist review." },
       returnFunctionTerminal: { type: "terminal", tone: "green", title: "Return to function", text: "Pathway suggests progressing to return to function." },
     },
   },
@@ -7991,8 +8470,24 @@ const malletFingerData = {
       subtitle: "Injury type, alignment, chronicity",
       fields: [
         { type: "select", key: "injuryType", label: "Injury type", options: ["Tendinous mallet", "Bony mallet", "Open mallet"], columns: 3 },
+        { type: "select", key: "malletWound", label: "Skin", options: MALLET_WOUND_OPTIONS, columns: 1, noteLabel: "Skin", notePhrases: { "Closed": "closed injury", "Open laceration": "open laceration", "Open with skin or tendon loss": "open injury with skin or tendon loss" } },
+        { type: "select", key: "malletFragment", label: "Fragment \u2014 share of the joint surface (true lateral)", options: Object.keys(MALLET_FRAGMENT_BANDS), columns: 2, noteLabel: "Fragment", noteText: (v) => (v === "No fracture" ? "no fracture" : `fragment ${v[0].toLowerCase()}${v.slice(1)} of the joint surface`) },
+        { type: "conditional", when: (s) => !malletGrown(s), fields: [{ type: "select", key: "malletPhysis", label: "Growth plate (child)", options: ["Not injured", "Injured"], columns: 2, noteLabel: "Growth plate", notePhrases: { "Not injured": "growth plate not injured", "Injured": "growth plate injured" } }] },
         { type: "select", key: "jointAlignment", label: "Joint alignment", options: ["Congruent", "Volar subluxation"], columns: 2 },
+        { type: "conditional", when: (s) => s.jointAlignment === "Volar subluxation" || doyleCode(s.wehbeType) === "II", fields: [{ type: "select", key: "malletSubluxReduces", label: "Does the joint reduce in the extension splint?", options: ["Yes", "No"], columns: 2, noteLabel: "Subluxation in the splint", notePhrases: { "Yes": "subluxation reduces in the extension splint", "No": "subluxation does not reduce in the extension splint" } }] },
         { type: "select", key: "chronicity", label: "Chronicity", options: ["Acute (<6 weeks)", "Delayed (6\u201312 weeks)", "Chronic (>12 weeks)"], columns: 1, noteLabel: "Chronicity" },
+        { type: "conditional", when: (s) => /^Chronic/.test(s.chronicity || ""), fields: [
+          { type: "select", key: "malletPip", label: "PIP joint posture", options: ["Normal", "Hyperextended, correctable", "Hyperextended, fixed"], columns: 1, noteLabel: "PIP joint", notePhrases: { "Normal": "PIP joint posture normal", "Hyperextended, correctable": "correctable swan-neck deformity", "Hyperextended, fixed": "fixed swan-neck deformity" } },
+          { type: "select", key: "malletDipJoint", label: "DIP joint surface", options: ["Preserved", "Arthritic"], columns: 2, noteLabel: "DIP joint", notePhrases: { "Preserved": "DIP joint surface preserved", "Arthritic": "DIP joint arthritic" } },
+        ] },
+        { type: "select", key: "malletSplintable", label: "Can wear a splint full time?", options: ["Yes", "No"], columns: 2, noteLabel: "Splint", notePhrases: { "Yes": "able to wear a splint full time", "No": "unable to wear a splint full time" } },
+        { type: "stageDetect", title: "Classification and management from the findings", key: null, detect: (s) => malletLines(s) },
+        { type: "select", key: "doyleType", label: "Doyle classification", options: Object.keys(DOYLE_PHRASES), columns: 1, noteLabel: "Doyle classification", notePhrases: DOYLE_PHRASES },
+        { type: "conditional", when: malletFractureApplies, fields: [
+          { type: "select", key: "wehbeType", ownSystem: true, label: "Wehb\u00e9\u2013Schneider classification (mallet fractures)", options: Object.keys(WEHBE_TYPES), columns: 1, noteLabel: "Wehb\u00e9\u2013Schneider classification", noteText: (v, s) => `Wehb\u00e9\u2013Schneider type ${doyleCode(v)}${s.wehbeSubtype ? s.wehbeSubtype[0] : ""} (${WEHBE_TYPES[v]}${s.wehbeSubtype ? `, ${WEHBE_SUBTYPES[s.wehbeSubtype]}` : ""})` },
+          { type: "select", key: "wehbeSubtype", ownSystem: true, label: "Wehb\u00e9\u2013Schneider classification \u2014 fragment size", options: Object.keys(WEHBE_SUBTYPES), columns: 1, noteLabel: "Wehb\u00e9\u2013Schneider subtype", noteText: (v, s) => (s.wehbeType ? null : `Wehb\u00e9\u2013Schneider subtype ${v[0]} (${WEHBE_SUBTYPES[v]})`) },
+        ] },
+        { type: "info", title: null, items: ["The Management Pathway follows these choices; you can change its branch there.", MALLET_SOURCES] },
       ],
     },
     {
@@ -13767,24 +14262,56 @@ const drujInstabilityData = {
   pathway: {
     start: "diagnosis",
     nodes: {
-      diagnosis: { type: "info", text: "Diagnosis \u2192 Confirm instability clinically and correlate with imaging \u2192 Assess for established arthritis", next: "arthritis" },
+      // The unstable DRUJ ladder (19 December 2026, draft for surgeon review): arthritis -> salvage; a wrong radius is corrected
+      // and the DRUJ retested; then the Atzei class decides; K-wires in supination only protect a repair.
+      diagnosis: { type: "info", text: "Diagnosis \u2192 Test the DRUJ in neutral, pronation and supination \u2192 Check the radius and the ulnar variance \u2192 Assess for established arthritis", next: "arthritis", guidance: (s) => ulnarSideLines(s) },
       arthritis: {
         type: "question", text: "Is there established DRUJ arthritis?",
         options: [
-          { label: "Yes", next: "surgDiscuss" },
-          { label: "No \u2014 instability without significant arthritis", next: "conservative" },
+          { label: "Yes", next: "salvageTerminal" },
+          { label: "No \u2014 instability without significant arthritis", next: "radiusQ" },
         ],
       },
+      radiusQ: {
+        type: "question", title: "Is the radius wrong?", text: "Tilt changed by about 20\u00b0 or more from normal, an incongruent DRUJ or lost rotation, translation, carpal malalignment, or a malunited sigmoid notch.",
+        guidance: (s) => { const f = ulnarSideFacts(s); return f.radiusWrong ? [`Recorded: ${f.radiusReasons.join("; ")}.`] : f.tilt == null && !s.drujCongruent ? ["Record the tilt and DRUJ congruity under Imaging."] : ["No radius malalignment recorded."]; },
+        options: [
+          { label: "Yes", next: "radiusStep" },
+          { label: "No", next: "conservative" },
+        ],
+      },
+      radiusStep: { type: "info", title: "Correct the radius, then retest", text: "Corrective osteotomy of the distal radius (tilt, length, sigmoid notch) \u2192 Retest the DRUJ in three positions at surgery", next: "retestQ" },
+      retestQ: {
+        type: "question", title: "Still unstable after the radius is corrected?", text: "Restoring the sigmoid notch often restores stability by itself.",
+        options: [
+          { label: "Yes", next: "atzeiQ" },
+          { label: "No", next: "radiusOnlyTerminal" },
+        ],
+      },
+      radiusOnlyTerminal: { type: "terminal", tone: "teal", title: "Radius correction alone", text: "Pathway suggests no soft-tissue procedure when the DRUJ is stable once the radius is corrected; rehabilitation and review." },
       conservative: { type: "info", text: "Activity modification \u2192 Splinting/bracing \u2192 Structured physiotherapy (forearm rotator strengthening) \u2192 Review at 6\u20138 weeks", next: "review" },
       review: {
         type: "question", text: "Improving with conservative management?",
         options: [
           { label: "Yes", next: "continueRehab" },
-          { label: "No \u2014 persistent instability/pain", next: "surgDiscuss" },
+          { label: "No \u2014 persistent instability/pain", next: "atzeiQ" },
         ],
       },
       continueRehab: { type: "terminal", text: "Pathway suggests continuing bracing and rehabilitation with review, given the DRUJ's tolerance for symptomatic management in many patients" },
-      surgDiscuss: { type: "terminal", text: "Discuss Surgery \u2192 Shared decision-making regarding ligament reconstruction (instability without arthritis) or salvage procedures (e.g. Sauv\u00e9-Kapandji, Darrach, or DRUJ arthroplasty) if arthritis is established" },
+      atzeiQ: {
+        type: "question", title: "TFCC tear (Atzei class)?", text: "Pathway suggests arthroscopy with the hook test to grade the tear; the class decides the operation.",
+        guidance: (s) => ulnarSideLines(s).filter((l) => /Atzei|hook|K-wires|unstable|Draft/.test(l)),
+        options: [
+          { label: "Class 0\u20131 \u2014 styloid or distal tear", next: "atzei01Terminal" },
+          { label: "Class 2\u20133 \u2014 repairable foveal tear", next: "fovealTerminal" },
+          { label: "Class 4 \u2014 irreparable, good cartilage", next: "surgDiscuss" },
+          { label: "Class 5 \u2014 arthritic DRUJ", next: "salvageTerminal" },
+        ],
+      },
+      atzei01Terminal: { type: "terminal", tone: "teal", title: "Styloid or distal tear (Atzei 0\u20131)", text: "Pathway suggests splinting for an isolated styloid fracture (class 0), or suture repair of the distal tear to the capsule (class 1); fixing a displaced styloid base fragment only if the DRUJ remains unstable. Final decision rests with clinician and patient." },
+      fovealTerminal: { type: "terminal", tone: "teal", title: "Foveal refixation (Atzei 2\u20133)", text: "Pathway suggests foveal refixation (arthroscopic or open, anchor or transosseous); K-wires across the DRUJ in supination only protect the repair. Final decision rests with clinician and patient." },
+      surgDiscuss: { type: "terminal", text: "Pathway suggests tendon graft reconstruction (Adams\u2013Berger, palmaris longus) for an irreparable tear with good cartilage and a competent sigmoid notch; K-wires in supination only protect the reconstruction. Final decision rests with clinician and patient." },
+      salvageTerminal: { type: "terminal", tone: "amber", title: "DRUJ salvage", text: "Pathway suggests a salvage procedure for an arthritic DRUJ, chosen by age and demand: Darrach resection, Sauv\u00e9-Kapandji, hemiresection interposition or DRUJ arthroplasty. Final decision rests with clinician and patient." },
     },
   },
   id: "druj-instability",
@@ -13818,6 +14345,7 @@ const drujInstabilityData = {
         ] },
         { type: "testGrid", key: "palpation", label: "Palpation", options: ["Tenderness over the DRUJ", "Tenderness over the TFCC (foveal region)"] },
         { type: "select", key: "drujStability", label: "DRUJ stability (piano key test / ballottement, compared to contralateral side)", options: ["Stable", "Unstable"], columns: 2 },
+        ...ULNAR_SIDE_EXAM_FIELDS,
         { type: "rom", key: "rom", label: "Forearm rotation", motions: ["Pronation", "Supination"] },
         { type: "testGrid", key: "specialTests", label: "Special tests", options: ["Piano key sign", "Ulnar fovea sign", "Painful/palpable clunk with forced rotation"] },
       ],
@@ -13834,6 +14362,7 @@ const drujInstabilityData = {
         { type: "text", key: "mriFinding", label: "MRI — additional detail" },
         { type: "checkbox", key: "ctCommon", label: "CT — findings", options: ["Normal appearances", "Bone loss (quantified)", "Bony defect", "Fracture", "Malalignment", "Articular incongruity"] },
         { type: "text", key: "ctFinding", label: "CT — additional detail" },
+        ...ULNAR_SIDE_IMAGING_FIELDS,
       ],
     },
     {
@@ -13847,6 +14376,7 @@ const drujInstabilityData = {
       fields: [
         { type: "select", key: "diagType", label: "Primary pathology", options: ["Instability without arthritis", "Instability with early arthritic change", "Established DRUJ arthritis"], noteLabel: "Primary pathology" },
         { type: "select", key: "diagCause", label: "Presumed cause", options: ["Post-traumatic (fracture malunion)", "TFCC-related", "Ligamentous laxity", "Inflammatory arthritis", "Idiopathic"], noteLabel: "Presumed cause" },
+        ...ULNAR_SIDE_DIAGNOSIS_FIELDS,
       ],
     },
     {
@@ -16179,6 +16709,9 @@ const WHATS_NEW = [
 // under the bar, or fills the screen beside it, allows for the same sum.
 // Where a section lands when it is opened or jumped to: just under the top bar, at the bar's real height (notch included).
 const SECTION_LANDING = "calc(48px + var(--ut-safe-top, 0px) + 8px)";
+// In a template the title row (71px) and, where there is one, the pathway guide line (44px) also stay on screen.
+const SECTION_LANDING_TEMPLATE = "calc(48px + var(--ut-safe-top, 0px) + 79px)";
+const SECTION_LANDING_GUIDE = "calc(48px + var(--ut-safe-top, 0px) + 123px)";
 const TOPBAR_TOP = "calc(48px + var(--ut-safe-top, 0px))";
 
 // Outcome measures referenced by the templates, with what each is for and
@@ -16521,9 +17054,12 @@ const CONDITION_EVIDENCE = {
     points: [
       "Outcomes remain good when splinting is started weeks to months after injury.",
       "A congruent joint remains a reasonable first trial for splinting regardless of chronicity.",
+      "Fragments over one third without subluxation: a randomised trial (28 patients completing) found no difference in extension lag at 6 months between splinting and extension block pinning, with better motion after splinting, but 3 splinted fingers subluxed, so radiographs in the splint are advised (Thillemann et al., 2020).",
+      "Subluxed fractures: most surgeons fix them, though a series of 218 splinted mallet fractures, 50 of them subluxed, found no difference in motion or lag. The evidence is not settled.",
     ],
     links: [
       { label: "Mallet finger delayed splinting outcomes", url: PM("mallet finger delayed presentation splinting outcomes") },
+      { label: "Splinting versus extension block pinning (randomised trial)", url: PM("Thillemann splinting versus extension-block pinning bony mallet finger") },
     ],
   },
   "flexor-tenosynovitis": {
@@ -17618,7 +18154,7 @@ function computeNormalExamPatch(fields, state) {
   return { patch, count };
 }
 
-function CheckboxGroup({ options, selected, onChange }) {
+function CheckboxGroup({ options, selected, onChange, label }) {
   const toggle = (opt) => {
     const isExclusive = EXCLUSIVE_OPTION_RE.test(opt);
     if (selected.includes(opt)) {
@@ -17634,11 +18170,11 @@ function CheckboxGroup({ options, selected, onChange }) {
     onChange([...selected.filter((s) => !EXCLUSIVE_OPTION_RE.test(s)), opt]);
   };
   return (
-    <div className="flex flex-wrap gap-2">
+    <div role={label ? "group" : undefined} aria-label={label} className="flex flex-wrap gap-2">
       {options.map((opt) => {
         const active = selected.includes(opt);
         return (
-          <button key={opt} onClick={() => toggle(opt)} className="rounded-full px-3.5 py-2.5 text-[14px] font-medium flex items-center gap-1.5 active:scale-95 transition" style={{ minHeight: 44, background: active ? T.tealDark : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.tealDark : T.border}` }}>
+          <button key={opt} aria-pressed={active} onClick={() => toggle(opt)} className="rounded-full px-3.5 py-2.5 text-[14px] font-medium flex items-center gap-1.5 active:scale-95 transition" style={{ minHeight: 44, background: active ? T.tealDark : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.tealDark : T.border}` }}>
             {active && <Check size={14} />}
             {opt}
           </button>
@@ -17689,7 +18225,7 @@ function TestGrid({ tests, values, onChange, itemOptions, defaultOptions }) {
         return (
           <div key={t} className="flex items-center justify-between gap-2 px-3 py-2.5 flex-wrap" style={{ borderTop: i ? `1px solid ${T.border}` : "none" }}>
             <span className="text-[14px] flex-1" style={{ color: T.ink }}>{t}</span>
-            <div className="flex gap-1.5 shrink-0 flex-wrap justify-end">
+            <div role="group" aria-label={t} className="flex gap-1.5 shrink-0 flex-wrap justify-end">
               {options.map((opt) => {
                 const optKey = opt.trim().toLowerCase();
                 const active = val === optKey;
@@ -17697,6 +18233,7 @@ function TestGrid({ tests, values, onChange, itemOptions, defaultOptions }) {
                 return (
                   <button
                     key={opt}
+                    aria-pressed={active}
                     onClick={() => onChange(t, active ? null : optKey)}
                     className="rounded-lg px-3 py-2 text-[13px] font-semibold active:scale-95 transition"
                     style={{ minHeight: 44, background: active ? color : T.slateChip, color: active ? "#fff" : T.inkSoft, border: `1px solid ${active ? color : T.border}` }}
@@ -17715,14 +18252,14 @@ function TestGrid({ tests, values, onChange, itemOptions, defaultOptions }) {
 
 // dots (optional): a colour per option, drawn as a small dot before the label for a classification that progresses. The chosen
 // button keeps the app's teal fill, so selection always looks the same and colour stays an accent.
-function ButtonSelect({ options, value, onChange, columns, dots }) {
+function ButtonSelect({ options, value, onChange, columns, dots, label }) {
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns || Math.min(options.length, 4)}, minmax(0,1fr))` }}>
+    <div role={label ? "group" : undefined} aria-label={label} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${columns || Math.min(options.length, 4)}, minmax(0,1fr))` }}>
       {options.map((opt, oi) => {
         const active = value === opt;
         const dot = dots && dots[oi];
         return (
-          <button key={opt} onClick={() => onChange(active ? null : opt)} className="rounded-xl px-2 py-2.5 text-[14px] font-medium active:scale-95 transition" style={{ position: dot ? "relative" : undefined, minHeight: 44, background: active ? T.teal : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.border}` }}>
+          <button key={opt} aria-pressed={active} onClick={() => onChange(active ? null : opt)} className="rounded-xl px-2 py-2.5 text-[14px] font-medium active:scale-95 transition" style={{ position: dot ? "relative" : undefined, minHeight: 44, background: active ? T.teal : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.border}` }}>
             {dot && <span aria-hidden="true" style={{ position: "absolute", top: 7, left: 7, width: 7, height: 7, borderRadius: 9, background: active ? "#fff" : dot }} />}
             {opt}
           </button>
@@ -18253,7 +18790,7 @@ function StrengthGrid({ muscles, values, onChange }) {
             {[0, 1, 2, 3, 4, 5].map((g) => {
               const active = values[m.key] === g;
               return (
-                <button key={g} onClick={() => onChange(m.key, active ? null : g)} className="rounded-lg py-2.5 text-[14px] font-semibold active:scale-95 transition" style={{ minHeight: 44, background: active ? T.teal : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.border}` }}>
+                <button key={g} aria-pressed={active} aria-label={`${m.label}: ${g} out of 5`} onClick={() => onChange(m.key, active ? null : g)} className="rounded-lg py-2.5 text-[14px] font-semibold active:scale-95 transition" style={{ minHeight: 44, background: active ? T.teal : T.slateChip, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.border}` }}>
                   {g}
                 </button>
               );
@@ -18267,7 +18804,7 @@ function StrengthGrid({ muscles, values, onChange }) {
 
 /* Branching pathway flow — reused across every condition's Management Pathway */
 // A node may carry guidance(state): lines worked out from what has been recorded in the template, shown under its text.
-function PathwayFlow({ schema, answers, onAnswer, priorTreatmentGiven, guidanceState }) {
+function PathwayFlow({ schema, answers, chosen, onAnswer, priorTreatmentGiven, guidanceState }) {
   const { effectiveStart, skipped } = skipCompletedInfoSteps(schema, priorTreatmentGiven);
   const trail = [];
   let currentId = effectiveStart;
@@ -18309,6 +18846,14 @@ function PathwayFlow({ schema, answers, onAnswer, priorTreatmentGiven, guidanceS
                 </div>
               ) : null;
             })()}
+            {node.type === "question" && typeof node.auto === "function" && chosen && guidanceState && (() => {
+              // Says whether the branch was chosen automatically, or that the surgeon's own choice differs from it.
+              const auto = autoChoice(node, guidanceState);
+              if (!auto) return null;
+              if (auto.stop) return <div className="text-[13px] mt-2.5" style={{ color: T.amber }}>{`Please check: ${auto.stop}.${chosen[id] ? "" : " Nothing has been chosen for you."}`}</div>;
+              const own = chosen[id];
+              return <div className="text-[13px] mt-2.5" style={{ color: own && own !== auto.label ? T.amber : T.tealDark }}>{own && own !== auto.label ? `Your choice is kept. From ${auto.why}, the pathway suggests: ${auto.label}.` : own ? `Your choice matches ${auto.why}.` : `Chosen from ${auto.why}. Tap another option to change it.`}</div>;
+            })()}
             {node.type === "question" && (() => {
               // Short binary answers (Yes/No, Improving/Not improving) read
               // best side by side. Longer or more numerous options - e.g.
@@ -18323,6 +18868,7 @@ function PathwayFlow({ schema, answers, onAnswer, priorTreatmentGiven, guidanceS
                     return (
                       <button
                         key={o.label}
+                        aria-pressed={active}
                         onClick={() => onAnswer(id, o.label)}
                         className={`rounded-lg py-2.5 text-[14px] font-semibold active:scale-95 transition ${compact ? "flex-1" : "w-full text-left px-3.5 sm:w-auto sm:flex-1 sm:text-center sm:basis-[calc(50%-4px)]"}`}
                         style={{ minHeight: 44, background: active ? T.teal : T.surface, color: active ? "#fff" : T.ink, border: `1px solid ${active ? T.teal : T.borderStrong}` }}
@@ -18349,7 +18895,7 @@ function RedFlagChecklist({ items, checked, onToggle }) {
       {(items || []).map((rf, i) => {
         const active = checked.includes(i);
         return (
-          <button key={i} onClick={() => onToggle(i)} className="w-full text-left rounded-xl px-3 py-3 mb-2 flex gap-3 items-start active:opacity-80" style={{ background: active ? T.redTint : T.slateChip, border: `1px solid ${active ? T.red : T.border}` }}>
+          <button key={i} aria-pressed={active} onClick={() => onToggle(i)} className="w-full text-left rounded-xl px-3 py-3 mb-2 flex gap-3 items-start active:opacity-80" style={{ background: active ? T.redTint : T.slateChip, border: `1px solid ${active ? T.red : T.border}` }}>
             <span className="mt-0.5 shrink-0">{active ? <CheckCircle2 size={18} color={T.red} /> : <Circle size={18} color={T.borderStrong} />}</span>
             <span>
               <div className="text-[14px] font-medium" style={{ color: T.ink }}>{rf.text}</div>
@@ -18570,17 +19116,24 @@ function Field({ field, state, setField, region }) {
     // the stage reaches the note once the surgeon records it, with one tap here or in the select below.
     case "stageDetect": {
       const r = field.detect(state);
-      const option = r.stage ? field.options.find((o) => new RegExp(`^Stage ${r.stage}\\b`).test(o)) : null;
+      if (field.hideWhenEmpty && !r.lines.length) return null;
+      const prefix = field.stagePrefix || "Stage";
+      const option = r.stage != null && field.options ? field.options.find((o) => new RegExp(`^${prefix} ${r.stage}\\b`).test(o)) : null;
       const recorded = state[field.recordKey];
       return (
-        <div className="rounded-xl px-3 py-2 mb-3" style={{ background: T.tealTint, border: `1px solid ${T.border}` }} role="status" aria-live="polite">
+        <div className="rounded-xl px-3 py-2 mt-3 mb-3" style={{ background: T.tealTint, border: `1px solid ${T.border}` }} role="status" aria-live="polite">
           <div className="text-[14px] font-medium mb-1" style={{ color: T.tealDark }}>{field.title}</div>
           <ul className="text-[14px] pl-4 mb-1" style={{ color: T.ink, listStyle: "disc" }}>
             {r.lines.map((x) => <li key={x}>{x}</li>)}
           </ul>
           {option && recorded !== option && (
             <button onClick={() => setField(field.recordKey, option)} className="rounded-lg px-3 mt-1 text-[14px] font-semibold active:scale-95 transition" style={{ minHeight: 44, border: `1px solid ${T.teal}`, color: T.tealDark, background: T.surface }}>
-              Record stage {r.stage}
+              Record {prefix.toLowerCase()} {r.stage}
+            </button>
+          )}
+          {r.record && (
+            <button onClick={() => Object.entries(r.record).forEach(([k, v]) => setField(k, v))} className="rounded-lg px-3 mt-1 text-[14px] font-semibold text-left active:scale-95 transition" style={{ minHeight: 44, border: `1px solid ${T.teal}`, color: T.tealDark, background: T.surface }}>
+              {r.recordLabel}
             </button>
           )}
         </div>
@@ -18614,7 +19167,7 @@ function Field({ field, state, setField, region }) {
       return (
         <>
           <SubLabel>{field.label}</SubLabel>
-          <CheckboxGroup options={options} selected={selected} onChange={(v) => setField(field.key, v)} />
+          <CheckboxGroup label={field.label} options={options} selected={selected} onChange={(v) => setField(field.key, v)} />
         </>
       );
     }
@@ -18635,7 +19188,7 @@ function Field({ field, state, setField, region }) {
       return (
         <>
           <SubLabel aside={dots ? "mild \u2192 severe" : null}>{field.label}</SubLabel>
-          <ButtonSelect options={field.options} value={state[field.key] || null} onChange={(v) => setField(field.key, v)} columns={field.columns} dots={dots} />
+          <ButtonSelect label={field.label} options={field.options} value={state[field.key] || null} onChange={(v) => setField(field.key, v)} columns={field.columns} dots={dots} />
           {chosen && chosen.text && (
             <div role="note" aria-label={`${chosen.grade} described`} className="mt-2 rounded-xl px-3 py-2 text-[13px] leading-relaxed" style={{ background: T.surface, border: `1px solid ${T.border}`, borderLeft: `4px solid ${chosen.tone ? chosen.tone.dot : T.teal}`, color: T.ink }}>
               <span className="font-semibold">{chosen.grade}.</span> {chosen.text}
@@ -18750,6 +19303,25 @@ function Field({ field, state, setField, region }) {
 // exception the caller can act on, it just doesn't copy anything. Falls
 // back to the older selection-based execCommand approach, which works in
 // more restrictive embedded contexts, before giving up.
+// The clinic, follow-up and post-operative review notes as the hospital record needs them (28 December 2026): a dash in place of
+// each bullet, and, when copied, no line longer than NOTE_LINE_LENGTH characters, so pasted text stays inside the record's page.
+// On screen the lines still fit themselves to the screen; the line breaks are added only to the copied text.
+const NOTE_LINE_LENGTH = 80;
+const dashBullets = (text) => String(text || "").replace(/^([ \t]*)\u2022[ \t]*/gm, "$1- ");
+function wrapForRecord(text, width = NOTE_LINE_LENGTH) {
+  return String(text || "").split("\n").map((line) => {
+    if (line.length <= width) return line;
+    const lead = line.match(/^(\s*)((?:[-\u2022]\s+)?)/), hang = " ".repeat(lead[0].length);
+    const out = []; let cur = lead[0];
+    line.slice(lead[0].length).trim().split(/\s+/).forEach((word) => {
+      const empty = !cur.trim() || cur === lead[0] || cur === hang;
+      if (!empty && cur.length + 1 + word.length > width) { out.push(cur); cur = hang + word; }
+      else cur += (empty ? "" : " ") + word;
+    });
+    out.push(cur);
+    return out.join("\n");
+  }).join("\n");
+}
 async function copyTextRobust(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
@@ -18781,7 +19353,7 @@ async function copyTextRobust(text) {
 // signs) from the automatic lowercasing applied to ordinary checklist text
 // elsewhere in note generation - without this, note text would read "the
 // patient was positive for spurling" instead of "...Spurling".
-const EPONYM_TERMS_RE = /\b(Hamada|Gustilo|Anderson|Parsonage|Turner|Jobe|Neer|Hawkins|Spurling|Yergason|Speed|Phalen|Tinel|Finkelstein|Watson|Froment|Wartenberg|McMurray|Lachman|Cozen|Hornblower|Paxinos|Kienb\u00f6ck|Kienbock|Guyon|Dupuytren|Quervain|Volkmann|Colles|Smith|Galeazzi|Monteggia|Bennett|Rolando|Barton|Grashey|Zanca|Stryker|Bankart|Latarjet|Hill-Sachs|Stener|Mason|Rockwood|Eaton|Littler|Tubiana|Palmer|Cruess|Goutallier|Patte|Warner|Outerbridge|Kashiwagi|Lichtman|Essex|Lopresti|Jersey|Mallet|Bado|Sunderland|Seddon|Kapandji|Wassel|Preiser|Panner|Bunnell|Elson|Kleinert|Mayfield|Linscheid|Taleisnik|Geissler|Judet|Velpeau|Bernageau|Adson|Wright|Roos|Halstead|Kanavel|Nalebuff|Millender|Heberden|Bouchard|Paget|Schroetter)\b/;
+const EPONYM_TERMS_RE = /\b(Doyle|Wehb\u00e9|Schneider|Seymour|Fowler|Hamada|Gustilo|Anderson|Parsonage|Turner|Jobe|Neer|Hawkins|Spurling|Yergason|Speed|Phalen|Tinel|Finkelstein|Watson|Froment|Wartenberg|McMurray|Lachman|Cozen|Hornblower|Paxinos|Kienb\u00f6ck|Kienbock|Guyon|Dupuytren|Quervain|Volkmann|Colles|Smith|Galeazzi|Monteggia|Bennett|Rolando|Barton|Grashey|Zanca|Stryker|Bankart|Latarjet|Hill-Sachs|Stener|Mason|Rockwood|Eaton|Littler|Tubiana|Palmer|Cruess|Goutallier|Patte|Warner|Outerbridge|Kashiwagi|Lichtman|Essex|Lopresti|Jersey|Mallet|Bado|Sunderland|Seddon|Kapandji|Wassel|Preiser|Panner|Bunnell|Elson|Kleinert|Mayfield|Linscheid|Taleisnik|Geissler|Judet|Velpeau|Bernageau|Adson|Wright|Roos|Halstead|Kanavel|Nalebuff|Millender|Heberden|Bouchard|Paget|Schroetter)\b/;
 
 // A finding that used to be a lone "Normal" (or "Present", "Intact") tick, which could say nothing of an abnormal one, so that
 // an unticked box meant "not tested" and "abnormal" alike. It is now a choice: Normal or Abnormal (Present or Absent, Intact
@@ -19061,7 +19633,12 @@ function fieldClause(field, state) {
       // same "Primary diagnosis" field.
       if (/^(primary diagnosis|diagnosis)$/i.test(String(label || "").trim())) return lowerListItem(v);
       if (label && /^(none|nil|absent)$/i.test(String(v).trim())) return `no ${lowerLabel}`;
-      if (label) return echoedNounClause(lowerLabel, v) || `${lowerLabel} was ${lowerListItem(v)}`;
+      if (label) {
+        // "Lichtman stage" + "Stage IIIB" reads "Lichtman stage IIIB", not "Lichtman stage was stage IIIB".
+        const kind = (lowerLabel.match(/\b(stage|grade|type|class|zone)$/i) || [])[1], item = lowerListItem(v);
+        if (kind && item.toLowerCase().startsWith(`${kind.toLowerCase()} `)) return `${lowerLabel}${item.slice(kind.length)}`;
+        return echoedNounClause(lowerLabel, v) || `${lowerLabel} was ${item}`;
+      }
       return v;
     }
     case "text": {
@@ -20213,10 +20790,10 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "de-quervain": ["Open first dorsal compartment release", "Endoscopic first dorsal compartment release"],
   "thumb-cmc-oa": ["Trapeziectomy alone", "Trapeziectomy with LRTI", "Trapeziectomy with suspensionplasty", "Suture suspensionplasty", "Prosthetic (implant) arthroplasty", "Arthrodesis"],
   "wrist-oa": ["Proximal row carpectomy", "Total wrist arthrodesis (fusion)", "Total wrist arthroplasty", "Limited (e.g. four-corner) fusion"],
-  "tfcc-injury": ["Arthroscopic debridement", "Arthroscopic repair", "Open repair", "Ulnar shortening osteotomy"],
+  "tfcc-injury": ["Arthroscopic debridement", "Arthroscopic repair", "Open repair", "Arthroscopic foveal repair", "Adams\u2013Berger reconstruction", "Ulnar shortening osteotomy", "Distal radius corrective osteotomy"],
   "scapholunate-injury": ["Arthroscopic debridement / pinning", "Open ligament repair", "Bone\u2013ligament\u2013bone reconstruction", "Ligament reconstruction (tenodesis)", "STT arthrodesis", "Scapholunate or limited fusion (salvage)", "Proximal row carpectomy"],
   "kienbock-disease": ["Radial shortening osteotomy", "Core decompression", "Revascularization procedure", "Proximal row carpectomy", "Partial or total wrist fusion (advanced stage)"],
-  "ulnar-impaction": ["Ulnar shortening osteotomy", "Wafer procedure (arthroscopic or open)", "TFCC debridement"],
+  "ulnar-impaction": ["Ulnar shortening osteotomy", "Wafer procedure (arthroscopic or open)", "TFCC debridement", "Distal radius corrective osteotomy"],
   "wrist-ganglion": ["Arthroscopic excision", "Open excision"],
   // Peripheral Nerve
   "carpal-tunnel-syndrome": ["Open carpal tunnel release", "Mini-open carpal tunnel release", "Endoscopic carpal tunnel release"],
@@ -20245,7 +20822,7 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "sc-joint": ["Closed reduction of sternoclavicular joint", "Open reduction and stabilisation of sternoclavicular joint", "Sternoclavicular ligament reconstruction", "Medial clavicle excision", "Washout of sternoclavicular joint"],
   "gctts": ["Marginal excision of localised lesion", "Planned excision of diffuse lesion", "Revision excision for recurrence"],
   "glomus-tumour": ["Excision via transungual (nail bed) approach", "Excision via lateral subperiosteal approach", "Excision of pulp or soft-tissue lesion"],
-  "mallet-finger": ["Extension block pinning", "ORIF (large bony fragment)", "Tendon repair (chronic)"],
+  "mallet-finger": ["Extension block pinning", "ORIF (large bony fragment)", "DIP joint pinning in extension", "Terminal tendon repair (open)", "Seymour fracture washout and reduction", "Tendon repair (chronic)", "Central slip tenotomy (Fowler)", "Oblique retinacular ligament reconstruction", "DIP arthrodesis"],
   "jersey-finger": ["Primary tendon repair / reinsertion", "Staged tendon reconstruction (chronic)"],
   "sagittal-band-injury": ["Primary repair", "Reconstruction (chronic)"],
   "extensor-tendon-injuries": ["Primary repair", "Tendon grafting / reconstruction (delayed)"],
@@ -20272,7 +20849,7 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "olecranon-bursitis": ["Bursectomy (open)", "Bursectomy (endoscopic)"],
   "intersection-syndrome": ["Surgical release/debridement of the first and second dorsal compartments"],
   "ecu-tendinopathy": ["ECU subsheath repair/reconstruction", "Tendon debridement", "Groove deepening (recurrent instability)"],
-  "druj-instability": ["Ligament reconstruction (TFCC/DRUJ)", "Sauv\u00e9-Kapandji procedure", "Darrach procedure", "DRUJ arthroplasty"],
+  "druj-instability": ["Distal radius corrective osteotomy", "Arthroscopic foveal repair", "Adams\u2013Berger reconstruction", "Ligament reconstruction (TFCC/DRUJ)", "Sauv\u00e9-Kapandji procedure", "Darrach procedure", "DRUJ arthroplasty", "Ulnar shortening osteotomy"],
   "boutonniere-deformity": ["Central slip repair", "Central slip reconstruction (chronic)", "Extensor tenotomy (Fowler procedure, chronic fixed deformity)"],
   "pip-dislocation-volar-plate": ["Open reduction internal fixation", "Volar plate arthroplasty", "Hemi-hamate arthroplasty", "External fixation (dynamic/hinged)"],
   "hand-osteoarthritis": ["Joint arthrodesis (fusion)", "Joint arthroplasty (implant)"],
@@ -20344,6 +20921,15 @@ const PROCEDURE_COMPLICATION_OVERRIDES = [
 // "nail bed" approach is not a nail; an "excision" of a ganglion does not lose length). Each entry: { test (optional) on the
 // procedure's name, items }; the first that matches replaces the name matching. Draft for surgeon review (7 December 2026).
 const CONDITION_COMPLICATIONS = {
+  "mallet-finger": [
+    { test: /arthrodesis/i, items: ["Nonunion", "Malposition", "Hardware prominence or need for removal", "Nail deformity", "Infection"] },
+    { test: /seymour/i, items: ["Infection, including osteomyelitis", "Growth arrest", "Nail deformity", "Loss of reduction", "Recurrent flexion deformity"] },
+    { test: /central slip/i, items: ["Residual extension lag", "Boutonni\u00e8re deformity from over-release", "Stiffness"] },
+    { test: /oblique retinacular/i, items: ["Proximal interphalangeal joint flexion contracture", "Recurrent swan-neck deformity", "Graft loosening or rupture", "Digital nerve injury", "Stiffness"] },
+    { test: /pinning/i, items: ["Pin site infection", "Nail deformity", "Residual extension lag", "Loss of reduction or recurrent subluxation", "Stiffness or osteoarthritis of the distal joint"] },
+    { test: /ORIF/, items: ["Skin necrosis or wound breakdown", "Fragmentation or loss of fixation", "Nail deformity", "Residual extension lag", "Stiffness or osteoarthritis of the distal joint"] },
+    { test: /tendon repair/i, items: ["Skin necrosis or wound breakdown", "Recurrent or residual extension lag", "Loss of flexion or stiffness", "Nail deformity", "Pin site infection"] },
+  ],
   "glomus-tumour": [{ items: ["Recurrence (incomplete excision or a second lesion)", "Nail deformity or ridging", "Persistent cold sensitivity or pain", "Digital nerve injury or numbness"] }],
   "gctts": [{ items: ["Recurrence", "Digital nerve or artery injury", "Stiffness", "Incomplete excision"] }],
   "wrist-ganglion": [{ items: ["Recurrence", "Radial artery injury (volar ganglion)", "Superficial radial nerve or palmar cutaneous branch injury", "Wrist stiffness"] }],
@@ -20390,6 +20976,23 @@ const CONDITION_COMPLICATIONS = {
     { test: /arthrodesis/i, items: ["Nonunion", "Hardware irritation or need for removal", "Fusion in an awkward position", "Superficial radial nerve injury or neuroma"] },
     { test: /reconstruction/i, items: ["Recurrent laxity or volar subluxation", "Stiffness or loss of metacarpophalangeal flexion", "Superficial radial nerve injury or neuroma", "Graft donor-site problems", "Tunnel fracture"] },
     { items: ["Recurrent laxity or volar subluxation", "Stiffness or loss of metacarpophalangeal flexion", "Superficial radial nerve injury or neuroma", "Weak pinch", "Pin-site infection (if a K-wire is used)"] },
+  ],
+  // the ulnar-sided wrist operations (draft for surgeon review, 19 December 2026)
+  "druj-instability": [
+    { test: /corrective osteotomy/i, items: ["Nonunion or loss of correction", "Persistent DRUJ instability", "Tendon irritation or rupture (FPL, EPL)", "Hardware irritation or need for removal", "Graft donor-site pain"] },
+    { test: /Adams|reconstruction/i, items: ["Recurrent DRUJ instability", "Loss of forearm rotation", "Graft failure", "Dorsal sensory branch of the ulnar nerve injury", "Tunnel fracture"] },
+    { test: /foveal|repair/i, items: ["Recurrent DRUJ instability", "Loss of forearm rotation", "Dorsal sensory branch of the ulnar nerve injury", "Pin-site infection (if pinned)"] },
+    { test: /shortening/i, items: ["Nonunion or delayed union", "Plate irritation or need for removal", "DRUJ arthritis (especially with a reverse oblique notch)"] },
+  ],
+  "tfcc-injury": [
+    { test: /corrective osteotomy/i, items: ["Nonunion or loss of correction", "Persistent DRUJ instability", "Tendon irritation or rupture (FPL, EPL)", "Hardware irritation or need for removal"] },
+    { test: /Adams|reconstruction/i, items: ["Recurrent DRUJ instability", "Loss of forearm rotation", "Graft failure", "Dorsal sensory branch of the ulnar nerve injury"] },
+    { test: /foveal/i, items: ["Recurrent DRUJ instability", "Loss of forearm rotation", "Dorsal sensory branch of the ulnar nerve injury", "Pin-site infection (if pinned)"] },
+  ],
+  "ulnar-impaction": [
+    { test: /corrective osteotomy/i, items: ["Nonunion or loss of correction", "Persistent ulnocarpal pain", "Tendon irritation or rupture (FPL, EPL)", "Hardware irritation or need for removal"] },
+    { test: /shortening/i, items: ["Nonunion or delayed union", "Plate irritation or need for removal", "DRUJ arthritis (especially with a reverse oblique notch)", "Persistent ulnocarpal pain"] },
+    { test: /wafer/i, items: ["Persistent ulnocarpal pain", "DRUJ instability", "Ulnar head stiffness or arthritis"] },
   ],
   "hand-infection": [{ items: ["Persistent or recurrent infection", "Need for further washout", "Stiffness"] }],
   "flexor-tenosynovitis": [{ items: ["Persistent or recurrent infection", "Need for further washout", "Tendon adhesion or necrosis", "Stiffness"] }],
@@ -20543,6 +21146,44 @@ function skipCompletedInfoSteps(schema, priorTreatmentGiven) {
   }
   return { effectiveStart: currentId || schema.start, skipped };
 }
+
+// Some pathway questions can answer themselves from what the template already records (node.auto, first used by the mallet finger).
+// Returns the tapped answers plus the automatic ones along the route; a tapped answer always stands over the automatic one.
+// A rule may return an option label, { label, why } or { stop: reason } (recorded answers contradict each other: nothing is chosen).
+function autoChoice(node, state) {
+  const r = typeof node.auto === "function" && state ? node.auto(state) : null;
+  if (!r) return null;
+  if (typeof r === "string") return { label: r, why: "the classification" };
+  return r.stop ? { stop: r.stop } : r;
+}
+function withAutoAnswers(schema, answers, state) {
+  const out = { ...(answers || {}) };
+  if (!schema || !state) return out;
+  let id = schema.start;
+  for (let guard = 0; id && guard < 50; guard++) {
+    const node = schema.nodes[id];
+    if (!node) break;
+    if (node.type === "info") { id = node.next; continue; }
+    if (node.type !== "question") break;
+    if (!out[id] && typeof node.auto === "function") {
+      const label = (autoChoice(node, state) || {}).label;
+      if (label && node.options.some((o) => o.label === label)) out[id] = label;
+    }
+    const branch = node.options.find((o) => o.label === out[id]);
+    id = branch ? branch.next : null;
+  }
+  return out;
+}
+// For the note: a route the surgeon has not touched is written once it reaches its end, or once treatment has started and the next
+// question is a later review ("Improving?"). While the next question is still a treatment decision, nothing is written.
+const PATHWAY_REVIEW_RE = /persist|improv|review|progress|\bstill\b|\bremain|ready for|satisfactor/i;
+function answersForNote(schema, answers, state) {
+  const all = withAutoAnswers(schema, answers, state);
+  if (Object.keys(answers || {}).length || !Object.keys(all).length) return all;
+  const last = walkPathwayTrail(schema, all).at(-1);
+  return last && last.node.type === "question" && !PATHWAY_REVIEW_RE.test(last.node.title || last.node.text || "") ? {} : all;
+}
+const autoSideState = (state, side) => ({ ...state, ...((state.limbData || {})[side] || {}) });
 
 function walkPathwayTrail(schema, answers, startId) {
   const trail = [];
@@ -20889,7 +21530,7 @@ function buildManagementPlan(condition, state) {
     const priorTx = (state.prevTreatment || []).length > 0;
     const parts = [];
     (state.affectedDigits || []).forEach((digit) => {
-      const digitAnswers = state.pathwayAnswersByDigit?.[digit] || {};
+      const digitAnswers = answersForNote(condition.pathway, state.pathwayAnswersByDigit?.[digit], state);
       const digitAlt = state.pathwayAltByDigit?.[digit] || {};
       const digitDiscussion = state.surgicalDiscussionByDigit?.[digit];
       const digitAgreement = state.pathwaySurgeryAgreementByDigit?.[digit];
@@ -20926,8 +21567,8 @@ function buildManagementPlan(condition, state) {
   };
 
   if (state.side === "Bilateral") {
-    const right = sidePlan(state.pathwayAnswersRight, ((state.limbData?.right?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementRight, state.surgicalDiscussionRight, state.injectionDetailRight, { mriFinding: state.limbData?.right?.mriFinding });
-    const left = sidePlan(state.pathwayAnswersLeft, ((state.limbData?.left?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementLeft, state.surgicalDiscussionLeft, state.injectionDetailLeft, { mriFinding: state.limbData?.left?.mriFinding });
+    const right = sidePlan(answersForNote(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right")), ((state.limbData?.right?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementRight, state.surgicalDiscussionRight, state.injectionDetailRight, { mriFinding: state.limbData?.right?.mriFinding });
+    const left = sidePlan(answersForNote(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left")), ((state.limbData?.left?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementLeft, state.surgicalDiscussionLeft, state.injectionDetailLeft, { mriFinding: state.limbData?.left?.mriFinding });
     const parts = [];
     const r = formatPlan(right.decided, right.guidance), l = formatPlan(left.decided, left.guidance);
     if (r) parts.push(`Right side:\n${r}`);
@@ -20937,7 +21578,7 @@ function buildManagementPlan(condition, state) {
     return parts.length ? parts.join("\n\n") : null;
   }
 
-  const plan = sidePlan(state.pathwayAnswers, (state.prevTreatment || []).length > 0, state.pathwaySurgeryAgreement, state.surgicalDiscussion, state.injectionDetail, state);
+  const plan = sidePlan(answersForNote(condition.pathway, state.pathwayAnswers, state), (state.prevTreatment || []).length > 0, state.pathwaySurgeryAgreement, state.surgicalDiscussion, state.injectionDetail, state);
   // The clinician's own choices sit with the other decisions, ahead of the consent's extras.
   const extrasStart = plan.decided.findIndex((b) => /^(Specific risks discussed|Injection|An? .*injection)/.test(b));
   if (extrasStart < 0) plan.decided.push(...altPlan); else plan.decided.splice(extrasStart, 0, ...altPlan);
@@ -22331,6 +22972,590 @@ function buildCombinedPostopNote(session, conditionIds) {
   return tidyNoteText(lines.join("\n"));
 }
 
+// ---- Automatic pathway branches, by classification (27 December 2026) -------------------------------------------------------
+// DRAFT FOR SURGEON REVIEW. One table for every template except the mallet finger, which has its own. Each entry answers a pathway
+// question from what is already recorded: a class, a stage, a measured finding. A rule returns
+//   { label, why }  the option it chooses and the finding it came from (shown under the question);
+//   { stop }        the recorded answers contradict each other, so nothing is chosen and the reason is shown;
+//   null            not enough is recorded, or the question is the surgeon's to judge.
+// Questions about the response to treatment, fitness, demand or whether a joint can be reconstructed are never answered here unless
+// a finding settles them. A tapped answer always stands over a rule. `guide` adds lines where a class changes the choice of
+// operation but the pathway does not branch on it.
+const autoPick = (label, why) => ({ label, why });
+const autoStop = (stop) => ({ stop });
+const autoHas = (s, k, ...vals) => vals.some((v) => (s[k] || []).includes(v));
+const autoNum = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
+const atzeiForPathway = (s) => {
+  const rec = s.atzeiClass ? Number(s.atzeiClass.match(/\d/)[0]) : null, found = atzeiFromFindings(s).stage;
+  if (rec != null && found != null && rec !== found) return autoStop(`Atzei class ${rec} is recorded, but the findings give class ${found}`);
+  const n = rec != null ? rec : found;
+  return n == null ? null : { n, why: `Atzei class ${n}` };
+};
+// GTIM from its five answers (the same points as the pathway text), or the total typed in.
+const gtimFromAnswers = (s) => {
+  const parts = [["gtimAge", "Yes", 2], ["gtimCompetitive", "Yes", 2], ["gtimContactOverhead", "Yes", 1], ["gtimHyperlaxity", "Yes", 1], ["gtimTrack", "Off-track", 4]];
+  const sum = parts.every(([k]) => s[k]) ? parts.reduce((n, [k, v, p]) => n + (s[k] === v ? p : 0), 0) : null, typed = autoNum(s.gtimTotal);
+  if (sum != null && typed != null && sum !== typed) return autoStop(`the GTIM total is recorded as ${typed}, but the answers add up to ${sum}`);
+  const n = sum != null ? sum : typed;
+  return n == null ? null : { n, why: `GTIM score ${n}` };
+};
+// Dupuytren: the worst finger's total extension deficit gives the Tubiana stage (45 degree steps).
+function tubianaFromGrid(s) {
+  const g = (s || {}).contractureMeasurement || {};
+  let worst = null;
+  ["Index", "Middle", "Ring", "Little"].forEach((d) => {
+    const r = g[d] || {}, v = ["MCP", "PIP", "DIP"].map((c) => autoNum(r[c]));
+    if (v.every((x) => x == null)) return;
+    const t = { digit: d, mcp: Math.max(0, v[0] || 0), pip: Math.max(0, v[1] || 0), total: v.reduce((n, x) => n + Math.max(0, x || 0), 0) };
+    if (!worst || t.total > worst.total) worst = t;
+  });
+  if (!worst) return null;
+  return { ...worst, stage: worst.total === 0 ? "0" : worst.total <= 45 ? "I" : worst.total <= 90 ? "II" : worst.total <= 135 ? "III" : "IV" };
+}
+const watsonStage = (s) => (/^(SLAC|SNAC)/.test(s.pattern || "") && s.slacStage ? s.slacStage.match(/^Stage (I{1,3}|IV)\b/)[1] : null);
+const herbertStart = (s) => (s.herbertClass || "")[0];
+function herbertClash(s) {
+  if (herbertStart(s) === "A") {
+    const f = ((s.instabilityFeatures || []).filter((x) => />1 mm|Humpback|Comminution|DISI|Proximal pole/.test(x)))[0];
+    if (s.displacementClass === "Unstable") return `Herbert ${s.herbertClass} is a stable type, but the fracture is recorded as unstable`;
+    if (f) return `Herbert ${s.herbertClass} is a stable type, but ${lowerFirst(f)} is recorded`;
+    if (s.fractureLocation === "Proximal pole") return `Herbert ${s.herbertClass} does not describe a proximal pole fracture`;
+  }
+  if (s.herbertClass === "B3" && s.fractureLocation && s.fractureLocation !== "Proximal pole") return `Herbert B3 is a proximal pole fracture, but the location is recorded as ${s.fractureLocation.toLowerCase()}`;
+  return null;
+}
+const ulnarMotorSign = (s) => (["fdiMRC", "admMRC", "adductorPollicisMRC"].some((k) => autoNum(s[k]) != null && autoNum(s[k]) < 5) ? "weakness on examination" : /^Stage [456]/.test(s.nerveFailureLadder || "") ? s.nerveFailureLadder.replace(/^Stage \d . /, "").toLowerCase() : /Motor/.test(s.functionalSeverity || "") ? "motor involvement" : null);
+const kienbockClash = (s) => {
+  const st = (s.lichtmanStage || "").replace("Stage ", "");
+  if (["I", "II"].includes(st) && ["Collapse", "Arthritic"].includes(s.mechanicalStatus)) return `Lichtman stage ${st} is recorded, but the mechanical status is ${s.mechanicalStatus.toLowerCase()}`;
+  if (st && st !== "IV" && s.mechanicalStatus === "Arthritic") return `Lichtman stage ${st} is recorded, but the wrist is recorded as arthritic (stage IV)`;
+  if (["IIIB", "IV"].includes(st) && s.mechanicalStatus === "Stable") return `Lichtman stage ${st} is recorded, but the mechanical status is stable`;
+  return null;
+};
+const drfStableRule = (s) => {
+  const ao = String(s.aoOtaClassification || ""), fern = (String(s.fernandezClassification || "").match(/^Type (I{1,3}|IV|V)\b/) || [])[1] || "";
+  if (s.openFracture === "Yes" || s.compartmentSyndrome === "Suspected" || s.medianNerve === "Acute CTS") return autoStop("an open fracture, suspected compartment syndrome or acute carpal tunnel syndrome is recorded, which comes first");
+  if (ao[0] === "B" || ao.startsWith("C3")) return autoPick("No (unstable)", `AO/OTA ${ao.slice(0, 2)}`);
+  if (["II", "IV", "V"].includes(fern)) return autoPick("No (unstable)", `Fernandez type ${fern}`);
+  if (s.drfFractureDislocation) return autoPick("No (unstable)", "the fracture-dislocation");
+  const rows = drfAlignmentRows(s).filter((r) => r.ok !== null), out = rows.filter((r) => !r.ok);
+  if (out.length && s.drfAlignmentFilms === "After closed reduction") return autoPick("No (unstable)", `${out.map((r) => `${r.name.toLowerCase()} ${r.value}`).join(", ")} after reduction`);
+  // Within limits is a statement about the whole alignment: it needs the tilt, a measure of length, and the step in a joint fracture.
+  const has = (n) => rows.some((r) => r.name === n), enough = has("Tilt") && (has("Radial height") || has("Ulnar variance")) && (ao[0] !== "C" || has("Articular step"));
+  if (enough && !out.length && drfInstabilityFactors(s).length < 3) return autoPick("Yes", "alignment within limits and fewer than three instability factors");
+  return null;
+};
+
+const PATHWAY_AUTO = {
+  // ---- shoulder
+  "rotator-cuff": {
+    auto: {
+      tearTypeQ: (s) => ({ "Tendinopathy": autoPick("No tear", "the diagnosis (tendinopathy)"), "Partial thickness tear": autoPick("Partial-thickness tear", "the diagnosis"), "Full thickness tear": autoPick("Full-thickness tear", "the diagnosis"), "Massive tear": autoPick("Full-thickness tear", "the diagnosis (massive tear)"), "Irreparable tear": autoPick("Full-thickness tear", "the diagnosis (irreparable tear)"), "Cuff tear arthropathy": autoPick("Full-thickness tear", "the diagnosis (cuff tear arthropathy)") }[s.diagPrimary] || null),
+      partialGradeQ: (s) => (/^Grade [12]/.test(s.ellmanGrade || "") ? autoPick("Lower grade (Ellman 1\u20132, under 50%)", `Ellman ${s.ellmanGrade.slice(0, 7).toLowerCase()}`) : /^Grade 3/.test(s.ellmanGrade || "") ? autoPick("High grade (Ellman 3, over 50%, or over 6 mm of footprint uncovered)", "Ellman grade 3") : null),
+      suitableForRepair: (s) => (["Irreparable tear", "Cuff tear arthropathy"].includes(s.diagPrimary) ? autoPick("No", `the diagnosis (${s.diagPrimary.toLowerCase()})`) : /^(4A|4B|5)$/.test(s.hamadaGrade || "") ? autoPick("No", `Hamada grade ${s.hamadaGrade}`) : null),
+    },
+  },
+  "glenohumeral-instability": {
+    auto: {
+      presentationType: (s) => {
+        if (s.diagPrimary === "First-time traumatic anterior instability") return s.firstEpisode === "No" ? autoStop("a first-time dislocation is recorded, but the history says this is not the first episode") : autoPick("First-time traumatic dislocation", "the diagnosis");
+        if (s.diagPrimary === "Recurrent anterior instability") return s.firstEpisode === "Yes" ? autoStop("recurrent instability is recorded, but the history says this is the first episode") : autoPick("Recurrent instability", "the diagnosis");
+        return s.diagPrimary === "Multidirectional instability" ? autoPick("Multidirectional instability", "the diagnosis") : null;
+      },
+      highRecurrenceRisk: (s) => (autoNum(s.age) != null && autoNum(s.age) >= 14 && autoNum(s.age) <= 20 ? autoPick("Yes", `age ${s.age}, the highest risk group`) : null),
+      gtimQ: (s) => { const g = gtimFromAnswers(s); return !g || g.stop ? g : autoPick(g.n >= 4 ? "4 or above" : "Below 4", g.why); },
+      gtimLowQ: (s) => { const lax = s.gtimHyperlaxity === "Yes", loss = autoHas(s, "diagAssociated", "Glenoid bone loss", "Bony Bankart"); return lax && !loss ? autoPick("Constitutional hyperlaxity", "hyperlaxity recorded") : null; },
+      gtimHighQ: (s) => (s.gtimTrack === "Off-track" ? autoPick("Off-track Hill-Sachs / significant bone loss", "an off-track Hill-Sachs lesion") : s.gtimTrack === "On-track" && !autoHas(s, "diagAssociated", "Glenoid bone loss", "Bony Bankart") ? autoPick("High-risk factors without significant bone loss", "an on-track lesion with no glenoid bone loss recorded") : null),
+    },
+  },
+  "slap-lesion": {
+    guide: {
+      youngAthleteQ: (s) => ({ "Type I": ["Snyder type I (fraying, stable anchor): if surgery is needed, debridement; repair is not needed because the biceps anchor is intact."], "Type II": ["Snyder type II (detached anchor): repair or biceps tenodesis, decided by age and sport below."], "Type III": ["Snyder type III (bucket-handle, stable anchor): if surgery is needed, excision of the bucket-handle fragment."], "Type IV": ["Snyder type IV (bucket-handle into the biceps): excision of the fragment, with biceps tenodesis or repair by how much of the tendon is involved."] }[s.slapType] || []),
+    },
+  },
+  "gh-osteoarthritis": {
+    auto: { cuffIntact: (s) => {
+      if (s.cuffStatus === "Deficient") return autoPick("No", "a deficient cuff");
+      if (s.cuffStatus !== "Intact") return null;
+      if (/^(4A|4B|5)$/.test(s.hamadaGrade || "")) return autoStop(`the cuff is recorded as intact, but Hamada grade ${s.hamadaGrade} describes cuff tear arthropathy`);
+      return /^(B2|B3|C)$/.test(s.walchType || "") || s.glenoidStatus === "Severe bone loss" ? null : autoPick("Yes", "an intact cuff");
+    } },
+    guide: { cuffIntact: (s) => (s.cuffStatus === "Intact" && (/^(B2|B3|C)$/.test(s.walchType || "") || s.glenoidStatus === "Severe bone loss") ? [`${/^(B2|B3|C)$/.test(s.walchType || "") ? `Walch ${s.walchType} glenoid` : "Severe glenoid bone loss"} with an intact cuff: a reverse replacement is often considered too, so the branch is left to you.`] : []) },
+  },
+  "avn-humeral-head": {
+    auto: {
+      cuffIntact: (s) => (s.cuffStatus === "Intact" ? autoPick("Yes", "an intact cuff") : s.cuffStatus === "Deficient" ? autoPick("No", "a deficient cuff") : null),
+    },
+  },
+  "proximal-humerus-fracture": {
+    auto: { displacementQ: (s) => {
+      if (!s.neerClassification) return null;
+      if (s.neerClassification !== "One-part") return autoPick("No", `Neer ${s.neerClassification.toLowerCase()}`);
+      const f = (s.additionalFeatures || []).find((x) => ["Head split", "Fracture-dislocation", "Tuberosity displacement"].includes(x));
+      return f ? autoStop(`a Neer one-part fracture is recorded with ${f.toLowerCase()}`) : autoPick("Yes", "Neer one-part (minimally displaced)");
+    } },
+    guide: { treatmentChoice: (s) => [autoHas(s, "additionalFeatures", "Head split", "Fracture-dislocation") && "Head split or fracture-dislocation: needs individual surgical assessment; do not rely on the trials of non-operative care for this pattern.", s.boneQuality === "Osteoporotic" && ["Three-part", "Four-part"].includes(s.neerClassification) && `Neer ${s.neerClassification.toLowerCase()} in osteoporotic bone: loss of fixation is more likely after ORIF.`].filter(Boolean) },
+  },
+  "clavicle-fracture": {
+    auto: {
+      urgent: (s) => (autoHas(s, "diagAssociated", "Open fracture") ? autoPick("Yes", "an open fracture") : null),
+      displaced: (s) => (!s.diagDisplacement ? null : /^Displaced/.test(s.diagDisplacement) ? autoPick("Yes", "the recorded displacement") : autoPick("No", `the recorded displacement (${s.diagDisplacement.toLowerCase()})`)),
+    },
+  },
+  "scapular-dyskinesis": {
+    auto: {
+      associatedPathologyQ: (s) => { const a = (s.diagAssociated || []).filter((x) => x !== "None identified" && !/^Facio/.test(x)); return a.length && autoHas(s, "diagAssociated", "None identified") ? autoStop("an associated pathology and \u201cNone identified\u201d are both recorded") : a.length ? autoPick("Yes", a.map(lowerListItem).join(", ")) : autoHas(s, "diagAssociated", "None identified") ? autoPick("No", "no associated pathology identified") : null; },
+      stamTypeQ: (s) => { const t = s.stamType; if (!t) return null; return autoPick(/2/.test(t) ? "STAM 2A / 2B" : /6|7/.test(t) ? "STAM 6 / 7A / 7B" : t, t); },
+      stam5Q: (s) => (s.fshdStage == null || s.fshdStage === "" ? null : autoPick(Number(s.fshdStage) <= 1 ? "Stage 0 or 1" : `Stage ${s.fshdStage}`, `FSHD stage ${s.fshdStage}`)),
+    },
+  },
+  "calcific-tendinitis": { auto: { presentationType: (s) => (s.diseasePhase === "Resorptive" ? autoPick("Acute severe pain (resorptive phase)", "the resorptive phase") : null) } },
+  "pec-major-rupture": { auto: {
+    completeRuptureQ: (s) => (s.severity === "Complete" ? autoPick("Yes", "a complete rupture") : s.severity === "Partial" ? autoPick("No", "a partial tear") : null),
+    activePatientQ: (s) => (/^Chronic/.test(s.timing || "") ? autoPick("No", "a chronic rupture (over 6 weeks)") : null),
+    delayedPresentationQ: (s) => (/^Chronic/.test(s.timing || "") ? autoPick("Yes", "a chronic rupture (over 6 weeks)") : /^Acute/.test(s.timing || "") ? autoPick("No", "an acute rupture (under 6 weeks)") : null),
+  } },
+  "sc-joint": { auto: {
+    presentationQ: (s) => (/^(Anterior|Posterior) dislocation$/.test(s.scDiagnosis || "") ? (/^Acute/.test(s.scChronicity || "") ? autoPick("Acute traumatic displacement", `an acute ${s.scDiagnosis.toLowerCase()}`) : null) : s.scDiagnosis === "Subluxation / instability" ? autoPick("Instability without displacement", "the diagnosis") : ["Degenerative arthritis", "Septic arthritis", "Inflammatory arthropathy", "Condensing osteitis"].includes(s.scDiagnosis) ? autoPick("Atraumatic pain or swelling", "the diagnosis") : null),
+    directionQ: (s) => (/^(Anterior|Posterior) dislocation$/.test(s.scDiagnosis || "") ? autoPick(s.scDiagnosis.split(" ")[0], "the diagnosis") : null),
+    atraumaticQ: (s) => (["Septic arthritis", "Inflammatory arthropathy"].includes(s.scDiagnosis) ? autoPick("Yes", `the diagnosis (${s.scDiagnosis.toLowerCase()})`) : ["Degenerative arthritis", "Condensing osteitis"].includes(s.scDiagnosis) ? autoPick("No \u2014 degenerative or idiopathic", `the diagnosis (${s.scDiagnosis.toLowerCase()})`) : null),
+  } },
+  "parsonage-turner-syndrome": { auto: { phase: (s) => (s.diagPhase === "Acute pain phase" ? autoPick("Yes", "the acute pain phase") : s.diagPhase ? autoPick("No \u2014 in weakness/recovery phase", `the ${s.diagPhase.toLowerCase()}`) : null) } },
+  // ---- elbow
+  "radial-head-fracture": { auto: {
+    stableQ: (s) => {
+      const inj = [...(s.associatedInjuries || []).filter((x) => /LCL|MCL|Essex/.test(x)), ...(s.softTissueStability || []).filter((x) => /suspected/.test(x))];
+      if (s.mechanicalInstability === "Present") return autoPick("No", "instability on examination");
+      if ((s.associatedInjuries || []).includes("Essex-Lopresti lesion")) return s.mechanicalInstability === "Absent" ? autoStop("an Essex-Lopresti lesion is recorded, but no instability") : autoPick("No", "an Essex-Lopresti lesion");
+      return s.mechanicalInstability === "Absent" && !inj.length ? autoPick("Yes", "no instability on examination") : null;
+    },
+    masonSelect: (s) => ({ "Type I": autoPick("Type I (undisplaced)", "Mason type I"), "Type II": autoPick("Type II (partial articular displacement)", "Mason type II"), "Type III": autoPick("Type III\u2013IV (comminuted / associated dislocation)", "Mason type III"), "Type IV": autoPick("Type III\u2013IV (comminuted / associated dislocation)", "Mason type IV") }[s.masonClass] || null),
+    mason2BlockQ: (s) => (s.mechanicalBlockExam ? autoPick(s.mechanicalBlockExam, s.mechanicalBlockExam === "Yes" ? "a mechanical block on examination" : "no mechanical block on examination") : null),
+  } },
+  "olecranon-fracture": {
+    auto: {
+      extensorQ: (s) => (/^Absent/.test(s.extensorMechanism || "") ? (/^Type I /.test(s.diagMayoType || "") ? autoStop("a Mayo type I (undisplaced) fracture is recorded with an absent extensor mechanism") : autoPick("No \u2014 disrupted", "an absent extensor mechanism")) : s.extensorMechanism === "Intact" ? autoPick("Yes \u2014 intact", "an intact extensor mechanism") : null),
+      displaced: (s) => (!s.diagMayoType ? null : /^Type I /.test(s.diagMayoType) ? autoPick("No \u2014 undisplaced, extensor mechanism intact", "Mayo type I") : autoPick("Yes", `Mayo type ${/^Type III/.test(s.diagMayoType) ? "III" : "II"}`)),
+    },
+    guide: { demandQ: (s) => (/^Type III/.test(s.diagMayoType || "") ? ["Mayo type III (unstable elbow): the evidence for non-operative care is in stable displaced fractures, so it should not be relied on here."] : []) },
+  },
+  "coronoid-terrible-triad": {
+    auto: {
+      stableQ: (s) => {
+        if (/instability/.test(s.terribleTriadStatus || "")) return autoPick("No", `${s.terribleTriadStatus.toLowerCase()} recorded`);
+        if (s.terribleTriadStatus !== "Stable after reduction") return null;
+        return s.oDriscollClass === "Anteromedial facet" ? null : autoPick("Yes", "an elbow recorded as stable after reduction");
+      },
+      wrightingtonQ: (s) => (s.wrightingtonType ? autoPick(s.wrightingtonType, `Wrightington type ${s.wrightingtonType}`) : s.oDriscollClass ? autoPick("Plan by O'Driscoll type instead", `O'Driscoll type (${s.oDriscollClass.toLowerCase()}), with no Wrightington type recorded`) : null),
+    },
+    guide: { stableQ: (s) => (s.oDriscollClass === "Anteromedial facet" && s.terribleTriadStatus === "Stable after reduction" ? ["Anteromedial facet fracture recorded as stable: varus posteromedial instability is easily missed, so the branch is left to you. Non-operative care suits a small, minimally displaced fragment in a congruent elbow with no subluxation on CT."] : []) },
+  },
+  "distal-humerus-fracture": { auto: { aoQ: (s) => (s.aoOtaGroup ? autoPick({ A: "13A \u2014 extra-articular", B: "13B \u2014 partial articular", C: "13C \u2014 complete articular" }[s.aoOtaGroup[0]], `AO/OTA 13${s.aoOtaGroup}`) : null) } },
+  "distal-biceps-rupture": { auto: {
+    completeRuptureQ: (s) => (s.tearType === "Complete" ? autoPick("Yes", "a complete rupture") : s.tearType === "Partial" ? autoPick("No", "a partial tear") : null),
+    chronicQ: (s) => (/^Chronic/.test(s.timing || "") ? autoPick("Yes", "a chronic rupture (over 6 weeks)") : /^Acute/.test(s.timing || "") ? autoPick("No", "an acute rupture (under 3 weeks)") : null),
+  } },
+  "distal-triceps-rupture": { auto: {
+    completeQ: (s) => (s.tearPattern === "Complete" ? autoPick("Yes", "a complete tear") : null),
+    delayedQ: (s) => (/^Chronic/.test(s.timing || "") ? autoPick("Yes", "a chronic tear (over 6 weeks)") : /^Acute/.test(s.timing || "") ? autoPick("No", "an acute tear (under 3 weeks)") : null),
+  } },
+  "elbow-ucl-injury": { auto: {
+    tearQ: (s) => { const full = autoHas(s, "mriCommon", "Complete tear"), part = autoHas(s, "mriCommon", "Partial undersurface tear"); return full && part ? autoStop("both a partial and a complete tear are recorded on MRI") : full ? autoPick("Complete tear", "the MRI") : part ? autoPick("Partial tear", "the MRI") : null; },
+    completeQ: (s) => (s.uclTearSite === "Mid-substance" ? autoPick("No \u2014 mid-substance or poor tissue", "a mid-substance tear") : null),
+  } },
+  "athletic-elbow-ocd-veo": { auto: {
+    pathologyQ: (s) => (s.ocdStatus && !s.veoSeverity ? autoPick("Osteochondritis Dissecans (OCD)", "the recorded OCD status") : s.veoSeverity && !s.ocdStatus ? autoPick("Valgus Extension Overload (VEO)", "the recorded VEO severity") : null),
+    ocdStabilityQ: (s) => (!s.ocdStatus ? null : s.ocdStatus === "Stable" ? autoPick("Yes", "a stable lesion") : autoPick("No", s.ocdStatus === "Unstable" ? "an unstable lesion" : "a detached fragment")),
+  } },
+  "olecranon-bursitis": { auto: { septic: (s) => {
+    const a = /^Suspected/.test(s.septicScreen || "") || s.diagType === "Septic", b = /^Non-septic/.test(s.septicScreen || "") || (s.diagType && s.diagType !== "Septic");
+    return a && b ? autoStop("the clinical impression and the recorded type disagree about infection") : a ? autoPick("Yes", "suspected septic bursitis") : b ? autoPick("No \u2014 aseptic bursitis", "an aseptic impression") : null;
+  } } },
+  // ---- wrist
+  "scapholunate-injury": { auto: { stageQ: (s) => {
+    const rec = s.garciaEliasStage ? Number(s.garciaEliasStage.match(/\d/)[0]) : null, found = garciaEliasFromWorkup(s).stage;
+    if (rec && found && rec !== found) return autoStop(`Garcia-Elias stage ${rec} is recorded, but the work-up gives stage ${found}`);
+    const n = rec || found, L = { 1: "Stage 1 \u2014 partial tear", 2: "Stage 2 \u2014 repairable complete tear", 3: "Stage 3 \u2014 not repairable, scaphoid aligned", 4: "Stage 4 \u2014 reducible rotatory subluxation", 5: "Stage 5 \u2014 irreducible, normal cartilage", 6: "Stage 6 \u2014 cartilage degeneration (SLAC)" };
+    return n ? autoPick(L[n], `Garcia-Elias stage ${n}${rec ? "" : " (from the work-up)"}`) : null;
+  } } },
+  "tfcc-injury": { auto: {
+    tearTypeQ: (s) => {
+      const f = ulnarSideFacts(s), p = s.palmerClass || "";
+      if (f.arthritic) return f.atzei === 5 ? autoPick("Peripheral tear (Palmer 1B) \u2014 grade by Atzei", "Atzei class 5") : null;
+      if (f.radiusWrong) return autoPick("Radius malunion (tilt, DRUJ congruity, rotation)", f.radiusReasons.join("; "));
+      if (/^Class 2/.test(p)) return f.ulnaLong ? autoPick("Ulnar-positive degenerative overload", "Palmer class 2 with positive ulnar variance") : null;
+      if (f.ulnaLong) return null;
+      return /1A/.test(p) ? autoPick("Central tear (selected cases)", "Palmer class 1A") : /1B/.test(p) ? autoPick("Peripheral tear (Palmer 1B) \u2014 grade by Atzei", "Palmer class 1B") : null;
+    },
+    atzeiQ: (s) => { const a = atzeiForPathway(s); return !a || a.stop ? a : autoPick(["Class 0 \u2014 styloid fracture, TFCC intact", "Class 1 \u2014 distal tear, repairable", "Class 2 \u2014 distal and foveal tear, repairable", "Class 3 \u2014 foveal tear only, repairable", "Class 4 \u2014 not repairable, good cartilage", "Class 5 \u2014 DRUJ arthritis"][a.n], a.why); },
+  } },
+  "druj-instability": { auto: {
+    arthritis: (s) => {
+      const f = ulnarSideFacts(s);
+      if (s.diagType === "Instability without arthritis" && f.arthritic) return autoStop("instability without arthritis is recorded, but so is DRUJ arthritis");
+      return f.arthritic ? autoPick("Yes", "DRUJ arthritis recorded") : s.diagType === "Instability without arthritis" || (s.drujCartilage === "Normal" && !s.diagType) ? autoPick("No \u2014 instability without significant arthritis", "no arthritis recorded") : null;
+    },
+    radiusQ: (s) => { const f = ulnarSideFacts(s); return f.radiusWrong ? autoPick("Yes", f.radiusReasons.join("; ")) : f.tilt != null && s.drujCongruent === "Congruent" ? autoPick("No", "an aligned radius and a congruent DRUJ") : null; },
+    atzeiQ: (s) => { const a = atzeiForPathway(s); return !a || a.stop ? a : autoPick(a.n <= 1 ? "Class 0\u20131 \u2014 styloid or distal tear" : a.n <= 3 ? "Class 2\u20133 \u2014 repairable foveal tear" : a.n === 4 ? "Class 4 \u2014 irreparable, good cartilage" : "Class 5 \u2014 arthritic DRUJ", a.why); },
+  } },
+  "ulnar-impaction": { auto: { causeQ: (s) => {
+    const f = ulnarSideFacts(s);
+    if (f.arthritic) return null;
+    if (f.radiusWrong) return autoPick("Distal radius malunion present (Decision Point 3)", f.radiusReasons.join("; "));
+    if (f.ulnaLong) {
+      if (f.unstable || f.ltUnstable) return autoPick("Positive ulnar variance", `positive ulnar variance with ${f.unstable ? "DRUJ laxity" : "LT instability"}`);
+      if (f.mm == null || (f.mm <= 4 && !f.tested)) return null;
+      return f.mm <= 4 ? autoPick("Radius aligned, ulna long up to 4 mm, DRUJ stable", `ulnar variance +${f.mm} mm with a stable DRUJ`) : autoPick("Positive ulnar variance", `ulnar variance +${f.mm} mm`);
+    }
+    return s.ulnarVariance && s.palmerDegenerative ? autoPick("Central/degenerative overload (selected cases)", `Palmer class ${s.palmerDegenerative.slice(0, 2)} without positive ulnar variance`) : null;
+  } } },
+  "distal-radius-fracture": { auto: {
+    stableQ: drfStableRule,
+    functionalDemandQ: (s) => {
+      const age = autoNum(s.age), ao = String(s.aoOtaClassification || "");
+      if (age == null || ao[0] === "B" || /^Type (II|IV) /.test(s.fernandezClassification || "") || s.drfFractureDislocation) return null;
+      if (age >= 65) return s.workDemand === "Heavy manual" ? null : autoPick("Lower functional demand / older", `age ${age} (65 or over)`);
+      return autoPick("Higher functional demand", `age ${age} (under 65)`);
+    },
+  } },
+  "scaphoid-fracture": { auto: {
+    suspicionQ: (s) => (s.herbertClass ? autoPick("No", "a classified fracture") : null),
+    stableQ: (s) => { if (!s.herbertClass) return null; const c = herbertClash(s); return c ? autoStop(c) : herbertStart(s) === "A" ? autoPick("Yes", `Herbert ${s.herbertClass}`) : autoPick("No (unstable, proximal pole, displaced, or nonunion)", `Herbert ${s.herbertClass}`); },
+    herbertQ: (s) => { const h = s.herbertClass || "", c = herbertClash(s); if (c) return autoStop(c); const l = { B1: "B1/B2 \u2014 unstable acute", B2: "B1/B2 \u2014 unstable acute", B3: "B3 \u2014 proximal pole", B4: "B4 \u2014 trans-scaphoid perilunate", B5: "B5 \u2014 comminuted", C: "C \u2014 delayed union", D1: "D1/D2 \u2014 established non-union", D2: "D1/D2 \u2014 established non-union" }[h]; return l ? autoPick(l, `Herbert ${h}`) : null; },
+  } },
+  "perilunate-injury": { auto: {
+    dislocationQ: (s) => (/^(Perilunate|Lunate) dislocation$/.test(s.pattern || "") ? autoPick("Yes", `the pattern (${s.pattern.toLowerCase()})`) : null),
+    medianNerveQ: (s) => (s.medianNerve === "Acute compression" ? autoPick("Yes", "acute median nerve compression") : s.medianNerve === "Normal" ? autoPick("No", "a normal median nerve") : null),
+    chronicQ: (s) => (s.presentation ? autoPick(s.presentation === "Chronic" ? "Yes" : "No", `the ${s.presentation.toLowerCase()} presentation`) : null),
+  } },
+  "lt-instability": { auto: {
+    varianceQ: (s) => (s.ulnarVariance ? autoPick(s.ulnarVariance === "Positive" ? "Positive" : "Neutral or negative", `${s.ulnarVariance.toLowerCase()} ulnar variance`) : null),
+    chronicityQ: (s) => (/^Acute/.test(s.ltChronicity || "") ? autoPick("Acute", "the chronicity") : s.ltChronicity === "Chronic" ? autoPick("Chronic", "the chronicity") : null),
+  } },
+  "wrist-oa": {
+    auto: {
+      patternQ: (s) => (watsonStage(s) === "IV" ? autoPick("Diffuse pancarpal arthritis", "Watson stage IV") : /^(SLAC|SNAC)/.test(s.pattern || "") ? autoPick("Localized SLAC/SNAC", `the pattern (${s.pattern.replace(" wrist", "")})`) : s.pattern === "Pancarpal arthritis" ? autoPick("Diffuse pancarpal arthritis", "the pattern") : null),
+      slacSnacQ: (s) => { const w = watsonStage(s); return w === "III" ? autoPick("Yes", "Watson stage III (midcarpal arthritis)") : (w === "I" || w === "II") && s.flexExtArc !== "Reduced" ? autoPick("No", `Watson stage ${w}`) : null; },
+    },
+    guide: Object.fromEntries(["slacSnacQ", "motionPreservingDiscussion", "fusionDiscussion", "pancarpalTerminal"].map((n) => [n, (s) => ({
+      I: ["Watson stage I: radial styloidectomy, with or without wrist denervation, is the usual limited option."],
+      II: ["Watson stage II: proximal row carpectomy, or scaphoid excision with four-corner fusion."],
+      III: ["Watson stage III: scaphoid excision with four-corner fusion. Proximal row carpectomy is not indicated, because the head of the capitate is arthritic."],
+      IV: ["Watson stage IV: total wrist fusion, or wrist replacement in selected low-demand patients."],
+    }[watsonStage(s)] || [])])),
+  },
+  "stt-arthritis": { auto: { combinedQ: (s) => (/^Isolated/.test(s.sttExtent || "") ? autoPick("No \u2014 isolated STT disease", "isolated STT arthritis") : /pantrapezial/.test(s.sttExtent || "") ? autoPick("Yes \u2014 combined STT and CMC disease", "pantrapezial arthritis") : null) } },
+  "thumb-cmc-oa": {
+    guide: Object.fromEntries(["persistentQ2", "operativeTerminal"].map((n) => [n, (s) => [...({
+      "Stage I": ["Eaton stage I (laxity, joint preserved): if surgery is needed, ligament reconstruction or a metacarpal extension osteotomy."],
+      "Stage II": ["Eaton stage II: trapeziectomy, arthrodesis or joint replacement; osteotomy is still an option in early narrowing."],
+      "Stage III": ["Eaton stage III: trapeziectomy, with or without ligament reconstruction and tendon interposition; arthrodesis or joint replacement in selected patients."],
+      "Stage IV": ["Eaton stage IV (STT joint also arthritic): trapeziectomy, checking the scaphotrapezoid joint at surgery. CMC arthrodesis or replacement alone leaves the STT joint untreated."],
+    }[s.eatonLittlerStage] || []), ...(s.eatonLittlerStage && autoHas(s, "associatedFindings", "MCP hyperextension") ? ["MCP hyperextension recorded: address it at the same operation if significant."] : [])]])),
+  },
+  "kienbock-disease": {
+    auto: {
+      earlyDiseaseQ: (s) => { const st = (s.lichtmanStage || "").replace("Stage ", ""), c = kienbockClash(s); return c ? autoStop(c) : !st ? null : autoPick(["I", "II"].includes(st) ? "Yes" : "No", `Lichtman stage ${st}`); },
+      progressionQ: (s) => { const st = (s.lichtmanStage || "").replace("Stage ", ""); return ["IIIA", "IIIB", "IV"].includes(st) && !kienbockClash(s) ? autoPick("Yes", `Lichtman stage ${st}`) : null; },
+      collapseQ: (s) => { const st = (s.lichtmanStage || "").replace("Stage ", ""); return kienbockClash(s) ? null : st === "IIIA" ? autoPick("No", "Lichtman stage IIIA (lunate collapse, carpal height kept)") : ["IIIB", "IV"].includes(st) ? autoPick("Yes", `Lichtman stage ${st}`) : null; },
+      arthritisQ: (s) => { const st = (s.lichtmanStage || "").replace("Stage ", ""); return kienbockClash(s) ? null : st === "IV" ? autoPick("Yes", "Lichtman stage IV") : st === "IIIB" ? autoPick("No", "Lichtman stage IIIB") : null; },
+    },
+    guide: {
+      motionPreservingTerminal: (s) => (s.lichtmanStage === "Stage IIIB" ? ["Lichtman IIIB: scaphocapitate or STT fusion, or proximal row carpectomy. Joint-levelling is also reported at this stage with similar function and more motion kept."] : []),
+      salvageTerminal: (s) => (s.lichtmanStage === "Stage IV" ? ["Lichtman IV: total wrist fusion or wrist replacement. Proximal row carpectomy needs caution, because early failure is reported at this stage."] : []),
+    },
+  },
+  // ---- hand
+  "trigger-finger": { auto: { fixedLockingQ: (s) => {
+    const g = (s.quinnellGrade || "").match(/^Grade (IV|V|I{1,3})\b/);
+    return !g || (s.affectedDigits || []).length !== 1 ? null : autoPick(["IV", "V"].includes(g[1]) ? "Yes" : "No", `Quinnell grade ${g[1]}`);
+  } } },
+  "dupuytren-disease": {
+    auto: {
+      functionalLimitationQ: (s) => { const f = tubianaFromGrid(s); return f && f.total > 0 && s.tubianaStage === "Stage 0" ? autoStop(`Tubiana stage 0 is recorded, but the ${f.digit.toLowerCase()} finger has ${f.total}\u00b0 of contracture`) : s.tubianaStage === "Stage 0" || (f && f.total === 0 && !s.tubianaStage) ? autoPick("No", "Tubiana stage 0 (no contracture)") : null; },
+      contractureTypeQ: (s) => { const f = tubianaFromGrid(s); return s.recurrence === "Yes" || autoHas(s, "diseasePattern", "Recurrent disease") ? autoPick("Recurrent disease", "recurrent disease recorded") : !f ? null : f.pip >= 20 ? autoPick("Significant PIP contracture", `PIP contracture of ${f.pip}\u00b0 (${f.digit.toLowerCase()} finger)`) : f.mcp >= 30 ? autoPick("Progressive MCP contracture", `MCP contracture of ${f.mcp}\u00b0 (${f.digit.toLowerCase()} finger)`) : null; },
+    },
+    guide: { functionalLimitationQ: (s) => { const f = tubianaFromGrid(s); return !f || !f.total ? [] : [`Worst finger (${f.digit.toLowerCase()}): MCP ${f.mcp}\u00b0, PIP ${f.pip}\u00b0. ${f.mcp >= 30 || f.pip > 0 ? "This reaches the usual level for discussing treatment (MCP 30\u00b0 or more, or any PIP contracture), if it limits function." : "This is below the usual level for discussing treatment (MCP 30\u00b0 or more, or any PIP contracture)."}`]; } },
+  },
+  "jersey-finger": {
+    auto: {
+      confirmedQ: (s) => (s.leddyPackerType ? autoPick("Yes", "a recorded Leddy\u2013Packer type") : null),
+      chronicityQ: (s) => { const t = (s.leddyPackerType || "").replace("Type ", ""), c = s.chronicity || ""; return /^Acute/.test(c) ? autoPick("No", "an acute injury (under 2 weeks)") : /^Chronic/.test(c) ? autoPick("Yes", "a chronic injury (over 6 weeks)") : /^Delayed/.test(c) && t ? (["II", "III"].includes(t) ? autoPick("No", `Leddy\u2013Packer type ${t}, still repairable at 2\u20136 weeks`) : autoPick("Yes", `Leddy\u2013Packer type ${t} at 2\u20136 weeks`)) : null; },
+      bonyAvulsionQ: (s) => { const t = (s.leddyPackerType || "").replace("Type ", ""); return !t ? null : autoPick(["I", "II"].includes(t) ? "No" : "Yes", `Leddy\u2013Packer type ${t}`); },
+    },
+    guide: Object.fromEntries(["urgentReferralStep", "tendonRepairTerminal", "boneFixationTerminal"].map((n) => [n, (s) => ({
+      "Type I": ["Type I (retracted to the palm): the most urgent. Repair is usually needed within 7\u201310 days."],
+      "Type II": ["Type II (held at the PIP joint): repair is best early, and is usually still possible for some weeks. It can retract further and become a type I."],
+      "Type III": ["Type III (large fragment held at the A4 pulley): fixation of the fragment restores the tendon."],
+      "Type IV": ["Type IV (fragment with the tendon torn off it): fix the fragment first, then repair the tendon to bone. Treat the timing as for a type I, since the tendon may be in the palm."],
+      "Type V": ["Type V (avulsion with a separate distal phalanx fracture): both the avulsion and the phalanx fracture need addressing."],
+    }[s.leddyPackerType] || [])])),
+  },
+  "boutonniere-deformity": {
+    guide: Object.fromEntries(["splint", "surgDiscuss"].map((n) => [n, (s) => (/^Stage I /.test(s.diagStage || "") ? ["Stage I (correctable): splinting is the main treatment."] : /^Stage II /.test(s.diagStage || "") ? ["Stage II (mild fixed deformity): regain passive extension with splinting or serial casting first; soft tissue reconstruction needs a supple joint."] : /^Stage III/.test(s.diagStage || "") ? ["Stage III (fixed deformity): where the PIP joint is arthritic, arthrodesis or arthroplasty is preferred to soft tissue reconstruction."] : [])])),
+  },
+  "extensor-tendon-injuries": { auto: {
+    biteQ: (s) => (s.wound === "Bite" ? autoPick("Yes", "a bite wound") : s.wound ? autoPick("No", `the wound (${s.wound.toLowerCase()})`) : null),
+    injuryTypeQ: (s) => (s.injury === "Complete" ? autoPick("Complete laceration", "a complete injury") : s.injury === "Partial" && s.wound === "Clean" ? autoPick("Partial (clean)", "a clean partial injury") : null),
+  } },
+  "tendon-laceration": { auto: {
+    completePartialQ: (s) => (s.injuryType === "Complete laceration" ? autoPick("Complete laceration (Decision Point 1)", "the injury type") : s.injuryType === "Partial laceration" ? autoPick("Partial laceration (Decision Point 2)", "the injury type") : null),
+    nerveInjuryQ: (s) => { const n = autoHas(s, "associatedInjury", "Nerve"); return s.digitalNerve === "Injured" || n ? (s.digitalNerve === "Intact" ? autoStop("a nerve injury is recorded, but the digital nerve is recorded as intact") : autoPick("Yes", "a recorded nerve injury")) : s.digitalNerve === "Intact" ? autoPick("No", "an intact digital nerve") : null; },
+  } },
+  "sagittal-band-injury": { auto: {
+    stableQ: (s) => { const off = ["Dynamic subluxation", "Fixed dislocation"].includes(s.injuryPattern); if (off && s.dynamicTendonTracking === "Central") return autoStop(`${s.injuryPattern.toLowerCase()} is recorded, but the tendon tracks centrally`); return off ? autoPick("No", s.injuryPattern.toLowerCase()) : s.dynamicTendonTracking === "Central" && /^Acute/.test(s.chronicity || "") ? autoPick("Yes", "an acute injury with a centrally tracking tendon") : null; },
+    subluxationQ: (s) => (s.injuryPattern === "Dynamic subluxation" ? autoPick("Yes", "dynamic subluxation") : s.injuryPattern === "Fixed dislocation" ? autoPick("No (fixed dislocation)", "a fixed dislocation") : null),
+  } },
+  "pip-dislocation-volar-plate": { auto: { stability: (s) => {
+    const p = s.diagPattern || "", loose = s.pipStability === "Grossly unstable";
+    if (/^Fracture-dislocation/.test(p)) return autoPick("Unstable or incongruent joint / large fragment", "a fracture-dislocation");
+    if (!p) return null;
+    return loose ? autoStop("a stable pattern is recorded, but the joint is grossly unstable on examination") : autoPick("Stable, congruent joint", `the pattern (${lowerFirst(p)})`);
+  } } },
+  "thumb-ucl-injury": { auto: {
+    stableQ: (s) => { const lax = [s.valgusExtension, s.valgus30Flexion].includes("No endpoint"); if (s.injuryClass === "Partial tear") return lax || s.stenerLesionClass === "Present" ? autoStop(`a partial tear is recorded with ${lax ? "no endpoint on stress testing" : "a Stener lesion"}`) : autoPick("Yes", "a partial tear"); return s.injuryClass === "Complete tear" ? autoPick("No", "a complete tear") : s.injuryClass === "Chronic instability" ? autoPick("No", "chronic instability") : s.stenerLesionClass === "Present" ? autoPick("No", "a Stener lesion") : null; },
+    stenerCheckQ: (s) => (s.stenerLesionClass === "Present" ? autoPick("Yes", "a Stener lesion") : s.injuryClass === "Complete tear" ? autoPick("Yes", "a complete tear") : null),
+  } },
+  "thumb-rcl-injury": { auto: {
+    acuteQ: (s) => (/^Acute/.test(s.rclChronicity || "") ? autoPick("Yes", "an acute injury (under 3 weeks)") : /^Chronic/.test(s.rclChronicity || "") ? autoPick("No", "a chronic injury (3 weeks or more)") : null),
+    gradeQ: (s) => { const g = (s.rclInjuryGrade || "").match(/^Grade (\d)/); if (!g) return null; return g[1] !== "3" && [s.varusExtension, s.varus30Flexion].includes("No endpoint") ? autoStop(`grade ${g[1]} is recorded, but there is no endpoint on varus stress`) : autoPick(g[1] === "3" ? "No" : "Yes", `grade ${g[1]}`); },
+    completeQ: (s) => (autoHas(s, "rclAssociated", "Volar subluxation of the proximal phalanx") ? autoPick("Yes", "volar subluxation of the proximal phalanx") : null),
+    chronicQ: (s) => (autoHas(s, "rclAssociated", "MCP arthritis") ? autoPick("No, arthritis present", "MCP arthritis") : null),
+  } },
+  "metacarpal-fracture": { auto: {
+    openFightBiteQ: (s) => (s.openFractureClass === "Yes" ? autoPick("Yes", "an open fracture") : null),
+    rotationQ: (s) => (!s.fingerCascade ? null : s.fingerCascade === "Normal cascade" ? (autoHas(s, "unstableFeatures", "Rotation") ? autoStop("rotation is recorded, but the finger cascade is normal") : autoPick("No", "a normal finger cascade")) : autoPick("Yes", s.fingerCascade.toLowerCase())),
+    stableQ: (s) => (s.alignmentStability === "Unstable" || s.alignmentAngulation === "Excessive" ? autoPick("No", s.alignmentStability === "Unstable" ? "an unstable fracture" : "excessive angulation") : s.alignmentStability === "Stable" && s.alignmentAngulation === "Acceptable" && !(s.unstableFeatures || []).length ? autoPick("Yes", "a stable fracture with acceptable angulation") : null),
+  } },
+  "phalangeal-fracture": { auto: {
+    openQ: (s) => (s.openFractureClassification ? autoPick(s.openFractureClassification, s.openFractureClassification === "Yes" ? "an open fracture" : "a closed fracture") : null),
+    rotationQ: (s) => (!s.fingerCascade ? null : s.fingerCascade === "Normal cascade" ? (autoHas(s, "unstableFeatures", "Rotation") ? autoStop("rotation is recorded, but the finger cascade is normal") : autoPick("No", "a normal finger cascade")) : autoPick("Yes", s.fingerCascade.toLowerCase())),
+    stableQ: (s) => (s.alignmentStability === "Unstable" || s.alignmentAngulation === "Excessive" ? autoPick("No", s.alignmentStability === "Unstable" ? "an unstable fracture" : "excessive angulation") : s.alignmentStability === "Stable" && s.alignmentAngulation === "Acceptable" && !(s.unstableFeatures || []).length ? autoPick("Yes", "a stable fracture with acceptable angulation") : null),
+  } },
+  "bennett-rolando-fracture": { auto: {
+    patternQ: (s) => (/^Extra-articular/.test(s.injuryPattern || "") ? autoPick("Extra-articular (oblique or transverse)", "the fracture pattern") : ["Bennett", "Rolando", "Comminuted intra-articular"].includes(s.injuryPattern) ? autoPick(s.injuryPattern, "the fracture pattern") : null),
+    bennettQ: (s) => {
+      const off = ["Subluxed", "Dislocated"].includes(s.baseStability) || autoHas(s, "unstableFeatures", "Subluxation", "Articular displacement"), good = (s.stableFeatures || []).length >= 2 || (s.baseStability === "CMC congruent" && autoHas(s, "stableFeatures", "Minimal displacement"));
+      if (off && good) return autoStop("a congruent, minimally displaced joint is recorded together with subluxation or displacement");
+      if (["Type 1", "Type 3"].includes(s.geddaType)) return good ? autoStop(`Gedda ${s.geddaType.toLowerCase()} describes a subluxed joint, but a congruent joint is recorded`) : autoPick("No", `Gedda ${s.geddaType.toLowerCase()}`);
+      return off ? autoPick("No", "subluxation or displacement recorded") : good ? autoPick("Yes", "a congruent joint with minimal displacement") : null;
+    },
+    extraQ: (s) => (s.stabilityClass === "Unstable" ? autoPick("No", "an unstable fracture") : null),
+  } },
+  "fingertip-injury": { auto: {
+    viableQ: (s) => { const bad = (s.compromisedFeatures || []).filter((x) => x !== "Contamination"); return bad.length || s.tissueLossLevel === "Severe" ? autoPick("No (bone exposed or major tissue loss)", bad.length ? bad.map((x) => x.toLowerCase()).join(", ") : "severe tissue loss") : s.tissueLossLevel === "Minimal" ? autoPick("Yes", "minimal tissue loss") : null; },
+    nailBedQ: (s) => (autoHas(s, "injuryType", "Nail bed") ? autoPick("Yes", "a nail bed injury") : null),
+  } },
+  "amputation-replantation": { auto: {
+    levelQ: (s) => {
+      const l = s.amputationLevel || "", d = s.digitsInvolved || [], age = autoNum(s.age);
+      if (/^Through|^Proximal to wrist/.test(l)) return autoPick("Hand, wrist or more proximal", `the level (${lowerFirst(l)})`);
+      const pick = age != null && age < 18 ? autoPick("Any level in a child", `age ${age}`) : d.includes("Thumb") ? autoPick("Thumb", "thumb involvement") : d.length > 1 ? autoPick("Multiple digits", `${d.length} digits`) : d.length === 1 ? autoPick("Single digit", "a single finger") : null;
+      return pick && pick.label !== "Single digit" && ["Crush", "Avulsion", "Degloving", "Blast"].includes(s.mechanism) ? autoStop(`the mechanism is ${s.mechanism.toLowerCase()}, which can rule out replantation, so the branch is left to you`) : pick;
+    },
+    singleDigitQ: (s) => (/^(Fingertip|Distal phalanx|Middle phalanx)/.test(s.amputationLevel || "") ? autoPick("Distal to FDS insertion", "the level") : /^Proximal to FDS/.test(s.amputationLevel || "") ? autoPick("Proximal to FDS insertion", "the level") : null),
+  } },
+  "flexor-tenosynovitis": { auto: { kanavel: (s) => { const n = s.diagKanavelCount == null || s.diagKanavelCount === "" ? null : parseInt(s.diagKanavelCount, 10); return n > 0 ? autoPick("Yes", `${n} Kanavel ${n === 1 ? "sign" : "signs"}`) : /^Severe/.test(s.diagSeverity || "") ? autoPick("Yes", "severe infection or sepsis") : n === 0 ? autoPick("No \u2014 early/equivocal presentation", "no Kanavel signs") : null; } } },
+  "hand-infection": { auto: { typeQ: (s) => { const l = { "Paronychia": "Paronychia", "Felon": "Felon (pulp space)", "Cellulitis": "Cellulitis without collection", "Web space abscess": "Deep space or web space abscess", "Deep space infection": "Deep space or web space abscess", "Septic arthritis": "Septic arthritis", "Bite-related infection": "Bite injury" }[s.infectionType]; return l ? autoPick(l, "the infection type") : null; } } },
+  "crps": { auto: {
+    criteriaQ: (s) => (s.budapestMet ? autoPick(s.budapestMet === "Yes" ? "Yes" : "No \u2014 criteria not met", "the Budapest criteria") : null),
+    durationQ: (s) => (s.crpsDuration ? autoPick(/^Under/.test(s.crpsDuration) ? "Early (under 3 months)" : "Established (3 months or more)", "the duration") : null),
+  } },
+  // ---- nerve
+  "carpal-tunnel-syndrome": { auto: { severeFeaturesQ: (s) => {
+    const w = autoNum(s.apbStrengthMRC), bad = w != null && w < 5 ? `APB strength ${w}/5` : /^Stage [456]/.test(s.nerveFailureLadder || "") ? s.nerveFailureLadder.replace(/^Stage \d . /, "").toLowerCase() : s.functionalSeverity === "Motor involvement" ? "motor involvement" : s.electrodiagnosticSeverity === "Severe" ? "severe electrodiagnostic changes" : s.clinicalSeverity === "Severe" ? "severe clinical grade" : null;
+    if (bad) return autoPick("Yes", bad);
+    return /^Stage [123]/.test(s.nerveFailureLadder || "") && ["Mild", "Moderate"].includes(s.clinicalSeverity) ? autoPick("No", `${s.clinicalSeverity.toLowerCase()} disease with no motor signs recorded`) : null;
+  } } },
+  "cubital-tunnel-syndrome": { auto: {
+    severityQ: (s) => { const g = s.mcgowanGrade, m = ulnarMotorSign(s); return !g ? null : g === "I" ? (m ? autoStop(`McGowan grade I is recorded, but so is ${m}`) : autoPick("Yes", "McGowan grade I")) : autoPick("No (motor involvement present, Decision Point 2)", `McGowan grade ${g}`); },
+    mcgowanQ: (s) => (s.mcgowanGrade && !(s.mcgowanGrade === "I" && ulnarMotorSign(s)) ? autoPick(s.mcgowanGrade, `McGowan grade ${s.mcgowanGrade}`) : null),
+  } },
+  "guyons-canal-syndrome": { auto: { zonePatternQ: (s) => {
+    const a = (String(s.guyonsZoneExam || "").match(/^Zone (\d)/) || [])[1], b = (String(s.anatomicalZone || "").match(/^Zone (\d)/) || [])[1];
+    if (a && b && a !== b) return autoStop(`zone ${a} is recorded on examination, but zone ${b} in the diagnosis`);
+    const z = b || a; return z ? autoPick({ 1: "Mixed motor and sensory findings (Decision Point 3)", 2: "Motor weakness without sensory loss (Decision Point 2)", 3: "Predominantly sensory (Decision Point 1)" }[z], `Guyon zone ${z}`) : null;
+  } } },
+  "thoracic-outlet-syndrome": { auto: { subtype: (s) => (/^(Venous|Arterial)/.test(s.diagSubtype || "") ? autoPick("Yes", `the ${s.diagSubtype.split(" ")[0].toLowerCase()} subtype`) : s.diagSubtype ? autoPick("No \u2014 neurogenic or disputed TOS", "the subtype") : null) } },
+  "suprascapular-neuropathy": { auto: { cyst: (s) => (/cyst/.test(s.diagCause || "") || autoHas(s, "mriCommon", "Compressive mass or ganglion") ? autoPick("Yes", "a compressive cyst or mass") : null) } },
+};
+
+// What a rule sees: the state without answers whose question is no longer on screen (a conditional field that has been closed).
+function visibleAnswers(condition, state) {
+  const hidden = new Set(), shown = new Set();
+  const walk = (fields, on) => (fields || []).forEach((f) => {
+    if (f.type === "conditional") return walk(f.fields, on && !!f.when(state));
+    if (f.key) (on ? shown : hidden).add(f.key);
+  });
+  (condition.sections || []).forEach((sec) => walk(sec.fields, true));
+  const out = { ...state };
+  hidden.forEach((k) => { if (!shown.has(k)) delete out[k]; });
+  return out;
+}
+const nodeName = (n) => String(n.title || String(n.text || "").split("\u2192")[0]).replace(/\s*\(Decision Points? [^)]*\)/g, "").trim();
+// The preview under Diagnosis Classification: where the recorded findings lead, before the pathway is opened.
+function pathwayPreview(condition, state) {
+  const schema = condition.pathway, s = state || {}, answers = withAutoAnswers(schema, {}, s), lines = [];
+  const steps = []; let id = schema.start, last = null;
+  for (let k = 0; id && k < 50; k++) {
+    const n = schema.nodes[id]; if (!n) break; last = { id, n };
+    if (n.type === "question") { const a = autoChoice(n, s); if (a && a.stop) lines.push(`Not chosen: ${a.stop}.`); if (!answers[id]) break; steps.push(a.why); id = n.options.find((o) => o.label === answers[id]).next; }
+    else id = n.next;
+  }
+  if (last && last.n.type === "terminal") lines.push(`From ${[...new Set(steps)].join("; ")}: pathway suggests \u201c${nodeName(last.n)}\u201d.`);
+  else if (steps.length && last) lines.push(`From ${[...new Set(steps)].join("; ")}: the pathway has moved on to \u201c${nodeName(last.n)}\u201d, which is yours to answer.`);
+  // answers ready for questions further on
+  if (last && last.n.type === "question" && !answers[last.id]) {
+    const seen = new Set([last.id]), queue = last.n.options.map((o) => o.next), ready = [];
+    while (queue.length) { const q = queue.shift(); if (!q || seen.has(q)) continue; seen.add(q); const n = schema.nodes[q]; if (!n) continue; const a = n.type === "question" ? autoChoice(n, s) : null; if (a && a.label) { ready.push(`${a.why} (\u201c${nodeName(n)}\u201d)`); const o = n.options.find((x) => x.label === a.label); if (o) queue.push(o.next); } else if (a && a.stop) lines.push(`To resolve before a later step: ${a.stop}.`); else if (n.type === "question") n.options.forEach((o) => queue.push(o.next)); else if (n.next) queue.push(n.next); }
+    if (ready.length) lines.push(`Ready for later steps: ${[...new Set(ready)].join("; ")}.`);
+  }
+  return { stage: null, lines };
+}
+Object.entries(PATHWAY_AUTO).forEach(([id, rules]) => {
+  const c = findConditionById(id); if (!c || !c.pathway) return;
+  Object.entries(rules.auto || {}).forEach(([n, fn]) => { const node = c.pathway.nodes[n]; if (node) { node.auto = (s) => fn(visibleAnswers(c, s || {})); node.autoRule = fn; } });
+  Object.entries(rules.guide || {}).forEach(([n, fn]) => { const node = c.pathway.nodes[n]; if (node && !node.guidance) node.guidance = (s) => fn(visibleAnswers(c, s || {})); });
+  // templates with their own assessment box keep it; the others get the preview at the end of the classification
+  const dx = c.sections.find((x) => x.id === "diagnosis");
+  if (rules.auto && dx && dx.fields && !dx.fields.some((f) => f.type === "stageDetect" && !f.recordKey) && !["scapholunate-injury", "tfcc-injury", "druj-instability", "ulnar-impaction"].includes(id)) dx.fields.push({ type: "stageDetect", title: "Where the pathway goes from here", key: null, hideWhenEmpty: true, detect: (s) => pathwayPreview(c, s) });
+});
+
+// ---- "What's missing": the few answers that would move the pathway on (28 December 2026) ------------------------------------
+// Works from the rules themselves, so it cannot drift from them: it sees which answers a rule reads, tries the possible answers,
+// and asks for the one most likely to settle the next step. Screen only: nothing here is written to the note, and nothing is
+// required. PATHWAY_ASK lists the answers for the few rules that need several together, in the order they are best asked.
+// { key, when } asks only in some cases; only: true stops there, instead of looking for another answer that might settle it.
+const drfOutsideOnInjuryFilms = (s) => s.drfAlignmentFilms === "Injury films" && drfAlignmentRows(s).some((r) => r.ok === false);
+const ATZEI_ASK = { list: ["drujCartilage", "hookTest", "tfccRepairable", "trampolineTest"] };
+const PATHWAY_ASK = {
+  "glenohumeral-instability": { gtimQ: { list: ["gtimAge", "gtimCompetitive", "gtimContactOverhead", "gtimHyperlaxity", "gtimTrack"] } },
+  "gh-osteoarthritis": { cuffIntact: { list: ["walchType", "cuffStatus"] } },
+  "athletic-elbow-ocd-veo": { pathologyQ: { list: [], only: true } },
+  "scapholunate-injury": { stageQ: { list: ["slDorsalLigament", { key: "slReducibility", when: (s) => s.slDorsalLigament === "Torn, not repairable" }, { key: "slCartilage", when: (s) => s.slReducibility === "Not reducible" }] } },
+  "tfcc-injury": { tearTypeQ: { list: ["radiusMalunion", "ulnarVariance", "palmerClass"], only: true }, atzeiQ: ATZEI_ASK },
+  "druj-instability": { arthritis: { list: ["drujCartilage", "diagType"] }, radiusQ: { list: ["drujCongruent", "tiltDirection", { key: "volarTiltDeg", when: (s) => s.tiltDirection !== "Neutral" }, "radiusMalunion"], only: true }, atzeiQ: ATZEI_ASK },
+  "ulnar-impaction": { causeQ: { list: ["radiusMalunion", "ulnarVariance", { key: "ulnarVarianceMm", when: (s) => s.ulnarVariance === "Positive" }, { key: "ring3", when: (s) => s.ulnarVariance === "Positive" }, { key: "palmerDegenerative", when: (s) => s.ulnarVariance !== "Positive" }], only: true } },
+  "distal-radius-fracture": { stableQ: { list: ["aoOtaClassification", "drfAlignmentFilms", ...["tiltDirection", ["volarTiltDeg", (s) => s.tiltDirection !== "Neutral"], "radialHeightMm", "ulnarVariance", ["intraArticularStepMm", (s) => /^C/.test(s.aoOtaClassification || "")], "instabilityFeatures"].map((k) => ({ key: Array.isArray(k) ? k[0] : k, when: (s) => !drfOutsideOnInjuryFilms(s) && (!Array.isArray(k) || k[1](s)) }))], only: true } },
+  "trigger-finger": { fixedLockingQ: { list: ["affectedDigits", "quinnellGrade"], only: true } },
+  "amputation-replantation": { levelQ: { list: ["amputationLevel", "age", "mechanism", "digitsInvolved"], only: true } },
+  "carpal-tunnel-syndrome": { severeFeaturesQ: { list: ["nerveFailureLadder", "clinicalSeverity"] } },
+  "mallet-finger": {
+    patternQ: { list: ["chronicity", "malletWound", { key: "malletPhysis", when: (s) => s.age != null && s.age !== "" && Number(s.age) < 18 }, "malletFragment", { key: "jointAlignment", when: (s) => s.malletFragment !== "No fracture" }] },
+    chronicQ: { list: ["malletDipJoint", "malletPip", "prevTreatment", "passiveCorrection"], only: true },
+  },
+};
+const NEEDS_SKIP_TYPES = new Set(["text", "date", "info", "table", "redflag", "stageDetect", "vas"]);
+// Every answerable field of a template, with its section and the conditions that show it.
+const needsFieldCache = new Map();
+function needsFields(condition) {
+  if (needsFieldCache.has(condition.id)) return needsFieldCache.get(condition.id);
+  const out = new Map();
+  (condition.sections || []).forEach((sec) => {
+    const walk = (fields, whens) => (fields || []).forEach((f) => {
+      if (f.type === "conditional") return walk(f.fields, [...whens, f.when]);
+      if (!f.key || NEEDS_SKIP_TYPES.has(f.type)) return;
+      if (!out.has(f.key)) out.set(f.key, []);
+      out.get(f.key).push({ field: f, section: sec, whens });
+    });
+    walk(sec.fields, []);
+  });
+  needsFieldCache.set(condition.id, out);
+  return out;
+}
+const needsEmpty = (v) => v == null || v === "" || (Array.isArray(v) ? !v.length : typeof v === "object" && !Object.keys(v).length);
+const needsShown = (entry, s) => entry.whens.every((w) => { try { return !!w(s); } catch (e) { return false; } });
+// The answers tried for a field: every option, or a spread of values.
+function needsSamples(f) {
+  if (f.type === "select") return f.options || [];
+  if (f.type === "checkbox") return (f.options || []).map((o) => [o]);
+  if (f.key === "age") return [10, 16, 19, 30, 50, 60, 70, 80];
+  if (f.type === "number") return [0, 1, 2, 3, 4, 5, 8, 15, 40];
+  if (f.type === "angleSlider") { const a = f.min ?? 0, b = f.max ?? 90; return [0, 0.25, 0.5, 0.75, 1].map((x) => Math.round(a + (b - a) * x)); }
+  if (f.type === "grid") return [0, 25, 40].map((v) => ({ [f.rows[f.rows.length - 1]]: { [f.columns[0]]: v, ...(v === 25 ? { [f.columns[1]]: 30 } : {}) } }));
+  if (f.type === "testGrid") return (f.options || []).flatMap((t) => ((f.itemOptions && f.itemOptions[t]) || f.defaultOptions || ["Positive", "Negative"]).map((o) => ({ [t]: o.trim().toLowerCase() })));
+  return [];
+}
+const readsOf = (fn, s) => { const keys = new Set(); try { fn(new Proxy(s, { get: (t, k) => { if (typeof k === "string") keys.add(k); return t[k]; } })); } catch (e) { /* a rule that cannot read a trial answer has nothing to add */ } return keys; };
+// The best field for one question in one state, or null when no answer on the form would settle it.
+function bestAsk(condition, nodeId, s, skip) {
+  const node = condition.pathway.nodes[nodeId], all = needsFields(condition), rule = node.autoRule || node.auto;
+  const usable = (k, st) => { const e = (all.get(k) || []).find((x) => needsShown(x, st)); return e && needsEmpty(st[k]) && !skip.has(k) ? e : null; };
+  const given = (PATHWAY_ASK[condition.id] || {})[nodeId];
+  for (const x of given ? given.list : []) { const k = x.key || x; if (x.when && !x.when(s)) continue; const e = usable(k, s); if (e) return { key: k, ...e }; }
+  if (given && given.only) return null;
+  const settles = (st) => { try { return !!autoChoice(node, st); } catch (e) { return false; } };
+  const candidates = (st) => {
+    const keys = readsOf((x) => rule(x), st), out = new Set();
+    keys.forEach((k) => {
+      if (usable(k, st)) out.add(k);
+      // a field that is still closed: the answer that opens it comes first
+      else (all.get(k) || []).forEach((e) => { if (needsEmpty(st[k]) && !needsShown(e, st)) e.whens.forEach((w) => readsOf(w, st).forEach((c) => { if (usable(c, st)) out.add(c); })); });
+    });
+    return [...out];
+  };
+  const score = (st, depth) => {
+    let best = null;
+    candidates(st).forEach((k) => {
+      const e = usable(k, st), tries = needsSamples(e.field); if (!tries.length) return;
+      let total = 0;
+      tries.forEach((v) => { const next = { ...st, [k]: v }; if (settles(next)) total += 1; else if (depth > 1) { const b = score(next, depth - 1); if (b) total += 0.5 * b.score; } });
+      const sc = (total / tries.length) * (e.field.type === "select" ? 1 : 0.8);
+      if (sc > 0 && (!best || sc > best.score + 1e-9)) best = { key: k, ...e, score: sc, tries };
+    });
+    return best;
+  };
+  // An answer that would settle it only rarely is not worth asking for: the pathway's own question is quicker.
+  for (const depth of [1, 2, 3]) { const b = score(s, depth); if (b) return b.score >= 0.2 || depth > 1 ? b : null; }
+  return null;
+}
+// Where the pathway stands now: { kind: "done" | "check" | "need" | "yours", node, nodeId, ask, then, stop }.
+function pathwayNeeds(condition, state, tapped, skipped) {
+  const schema = condition.pathway, s = state || {}, skip = new Set(skipped || []);
+  const at = (st) => { const answers = withAutoAnswers(schema, tapped || {}, st), trail = walkPathwayTrail(schema, answers); return { ...trail.at(-1), answers, trail }; };
+  const now = at(s), base = { nodeId: now.id, node: now.node, answers: now.answers, trail: now.trail, then: [] };
+  if (!now.node || now.node.type !== "question") return { ...base, kind: "done" };
+  const auto = autoChoice(now.node, s);
+  if (auto && auto.stop) return { ...base, kind: "check", stop: auto.stop };
+  const ask = now.node.auto ? bestAsk(condition, now.id, s, skip) : null;
+  // What is asked after that, in the states the first answer can lead to (at most two more).
+  const ahead = (states, seen) => {
+    const votes = new Map();
+    states.forEach((st) => { const n = at(st); if (!n.node || n.node.type !== "question" || !n.node.auto || autoChoice(n.node, st)) return; const b = bestAsk(condition, n.id, st, skip); if (b && !seen.has(b.key)) { const v = votes.get(b.key) || { ask: b, states: [] }; v.states.push(st); votes.set(b.key, v); } });
+    return [...votes.values()].sort((a, b) => b.states.length - a.states.length)[0] || null;
+  };
+  const spread = (st, a) => needsSamples(a.field).slice(0, 10).map((v) => ({ ...st, [a.key]: v }));
+  if (ask) {
+    const then = [], seen = new Set([ask.key]);
+    let states = spread(s, ask);
+    for (let i = 0; i < 2; i++) { const n = ahead(states, seen); if (!n || n.states.length < Math.max(1, states.length * 0.3)) break; then.push(n.ask); seen.add(n.ask.key); states = n.states.slice(0, 3).flatMap((st) => spread(st, n.ask)).slice(0, 12); }
+    return { ...base, kind: "need", ask, then };
+  }
+  // The surgeon's own question. Anything a later step will need can be recorded meanwhile.
+  const later = [], visited = new Set([now.id]), queue = now.node.options.map((o) => o.next);
+  while (queue.length && later.length < 2) {
+    const q = queue.shift(), n = schema.nodes[q]; if (!n || visited.has(q)) continue; visited.add(q);
+    if (n.type === "question" && n.auto) { const a = autoChoice(n, s); if (a) { const o = n.options.find((x) => x.label === a.label); if (o) queue.push(o.next); continue; } const b = bestAsk(condition, q, s, skip); if (b && !later.some((x) => x.key === b.key)) later.push(b); continue; }
+    if (n.type === "question") n.options.forEach((o) => queue.push(o.next)); else if (n.next) queue.push(n.next);
+  }
+  return { ...base, kind: "yours", then: later };
+}
+const pathwayAnswersItself = (condition) => !!condition.pathway && Object.values(condition.pathway.nodes).some((n) => n.auto);
+const ASK_NAMES = { drujCongruent: "DRUJ congruity", radiusMalunion: "Radius malunion", drfAlignmentFilms: "Which films were measured", ocdStatus: "OCD stability", nerveFailureLadder: "Nerve failure ladder" };
+const askName = (a) => {
+  if (ASK_NAMES[a.key]) return ASK_NAMES[a.key];
+  const l = String(a.field.label || a.field.key).replace(/\?$/, "").trim(), m = l.match(/^(.*?)\s+[\u2014\u2013]\s+(.*)$/);
+  const x = !m ? l : /Principle|Assessment|Rings|Column|^GTIM/.test(m[1]) ? (/^GTIM/.test(m[1]) ? l : m[2]) : m[1].split(" ").length > 1 ? m[1] : `${m[1]}: ${m[2]}`;
+  return x.replace(/\s*\([^()]*\)\s*$/, "").replace(/\?$/, "").trim();
+};
+// The one line shown under the template's title.
+function needsLine(n) {
+  if (n.kind === "check") return { label: "Please check", text: n.stop, tone: "amber" };
+  if (n.kind === "need") return { label: "Still needed", text: [n.ask, ...n.then].map(askName).join(", "), tone: "teal" };
+  if (n.kind === "yours") return { label: "Your decision", text: nodeName(n.node), tone: "ink" };
+  return { label: "Pathway suggests", text: n.node ? nodeName(n.node) : "", tone: "done" };
+}
+
 function sectionHasContent(section, state, conditionId) {
   // The review section is complete once surgery is agreed - its question is
   // replaced by "The patient will be scheduled for surgery".
@@ -22338,9 +23563,10 @@ function sectionHasContent(section, state, conditionId) {
   const bilateral = state.side === "Bilateral";
   const isPerDigit = conditionId === "trigger-finger";
   if (section.id === "pathway") {
-    if (isPerDigit) return Object.values(state.pathwayAnswersByDigit || {}).some((a) => Object.keys(a || {}).length > 0);
-    if (bilateral) return Object.keys(state.pathwayAnswersRight || {}).length > 0 || Object.keys(state.pathwayAnswersLeft || {}).length > 0;
-    return Object.keys(state.pathwayAnswers || {}).length > 0;
+    const pathway = (findConditionById(conditionId) || {}).pathway;
+    if (isPerDigit) return Object.values(state.pathwayAnswersByDigit || {}).some((a) => Object.keys(a || {}).length > 0) || Object.keys(withAutoAnswers(pathway, {}, state)).length > 0;
+    if (bilateral) return Object.keys(withAutoAnswers(pathway, state.pathwayAnswersRight, autoSideState(state, "right"))).length > 0 || Object.keys(withAutoAnswers(pathway, state.pathwayAnswersLeft, autoSideState(state, "left"))).length > 0;
+    return Object.keys(withAutoAnswers(pathway, state.pathwayAnswers, state)).length > 0;
   }
   if (isPerDigit && section.id === "exam") {
     const digitSpecificKeys = new Set(["palpation", "activeFlexion", "activeExtension", "passiveMotion", "compositeFist", "tendonGliding", "triggerSeverity"]);
@@ -23508,6 +24734,145 @@ function SidePanel({ open, onClose, recentIds, recentNotes, onOpenCondition, onO
   );
 }
 
+// ---- Pathway guide: "what's missing", one tap from anywhere in the template (28 December 2026) -------------------------------
+// A line under the title says what is still needed, whose turn it is, or what the pathway suggests. Tapping it opens a sheet that
+// asks one question at a time, with the template's own controls, so the answers land in the template and the note as usual.
+// Worked out again only when an answer the rules could use has changed, so typing free text costs nothing.
+function usePathwayNeeds(condition, state, tapped, skipped, perFinger) {
+  const signature = useMemo(() => {
+    if (!condition || perFinger) return null;
+    const pickAnswers = {}; needsFields(condition).forEach((_, k) => { if (!needsEmpty(state[k])) pickAnswers[k] = state[k]; });
+    return JSON.stringify([condition.id, pickAnswers, tapped || {}, skipped || []]);
+  }, [condition, state, tapped, skipped, perFinger]);
+  return useMemo(() => {
+    if (!condition) return null;
+    if (perFinger) return { kind: "perFinger", then: [] };
+    return pathwayNeeds(condition, state, tapped, skipped);
+    // state and tapped are read through the signature
+  }, [signature, condition, perFinger]);
+}
+function PathwayGuideBar({ needs, side, onOpen }) {
+  const line = needs.kind === "perFinger" ? { label: "Pathway", text: "answer it for each finger", tone: "ink" } : needsLine(needs);
+  const look = { amber: [T.amberTint, T.amberText], teal: [T.tealTint, T.tealDark], ink: [T.slateChip, T.ink], done: [T.tealTint, T.tealDark] }[line.tone];
+  return (
+    <button onClick={onOpen} data-ut-guide className="w-full flex items-center gap-2 px-4 text-left active:opacity-70" style={{ minHeight: 44, background: look[0], borderTop: `1px solid ${T.border}` }} aria-label={`${side ? `${side} side. ` : ""}${line.label}: ${line.text}. Open the pathway guide.`}>
+      <span className="flex-1 min-w-0 truncate text-[13px]" style={{ color: look[1] }}>
+        {side && <span className="font-semibold capitalize">{side}: </span>}<span className="font-semibold">{line.label}:</span> {line.text}
+      </span>
+      <ChevronRight size={17} color={look[1]} aria-hidden="true" className="shrink-0" />
+    </button>
+  );
+}
+const guideValue = (f, v) => (Array.isArray(v) ? v.join(", ") : v && typeof v === "object" ? "recorded" : `${v}${f.suffix && typeof v !== "string" ? f.suffix : ""}`);
+function PathwayGuideSheet({ condition, needs, guide, side, onSide, region, skipped, onSkip, onUnskip, flags, onOpenFlags, onOpenSection, onClose }) {
+  const { state, tapped, setAnswers, setField } = guide;
+  const [focus, setFocus] = useState(null);   // a question kept open: being changed, or one that takes several taps
+  const [asked, setAsked] = useState([]);     // what has been answered here, so it can be changed here
+  const bodyRef = useRef(null);
+  const entryFor = (key) => { const e = (needsFields(condition).get(key) || []).find((x) => needsShown(x, state)); return e ? { key, ...e } : null; };
+  const open = (focus && entryFor(focus)) || (needs.kind === "need" ? needs.ask : null);
+  const oneTap = open && open.field.type === "select";
+  const step = `${needs.kind}|${open ? open.key : needs.nodeId}`;
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [step]);
+  const answer = (key, v) => {
+    // a field's own control may also write a companion value (a "Full" toggle); it goes the same way
+    setField(open.key === key ? open.field : { key }, v);
+    setAsked((a) => (a.includes(key) ? a : [...a, key]));
+    setFocus(oneTap ? null : open.key);
+  };
+  const next = () => { if (needsEmpty(state[open.key])) onSkip(open.key); setFocus(null); };
+  const change = (key) => { onUnskip(key); setFocus(key); };
+  const own = needs.trail ? needs.trail.filter((t) => t.node.type === "question" && tapped[t.id]) : [];
+  const why = needs.trail ? [...new Set(needs.trail.filter((t) => t.node.type === "question" && !tapped[t.id] && needs.answers[t.id]).map((t) => (autoChoice(t.node, state) || {}).why).filter(Boolean))] : [];
+  const askedShown = asked.map(entryFor).filter((e) => e && !needsEmpty(state[e.key]) && !(open && e.key === open.key));
+  const guidance = needs.node && typeof needs.node.guidance === "function" && !open ? needs.node.guidance(state) || [] : [];
+  const drop = (id) => { const a = { ...tapped }; delete a[id]; setAnswers(a); };
+  const link = { minHeight: 44, color: T.tealDark };
+  const options = needs.node && needs.node.type === "question" && !open && (
+    <div className="grid grid-cols-1 gap-2 mt-3" role="group" aria-label={nodeName(needs.node)}>
+      {needs.node.options.map((o) => <button key={o.label} aria-pressed={false} onClick={() => setAnswers({ ...tapped, [needs.nodeId]: o.label })} className="rounded-xl px-3.5 py-2.5 text-[14px] font-semibold text-left active:scale-95 transition" style={{ minHeight: 48, background: T.surface, color: T.ink, border: `1px solid ${T.borderStrong}` }}>{o.label}</button>)}
+    </div>
+  );
+  const later = needs.then || [];
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" style={{ background: "rgba(16,30,43,0.45)" }} onClick={onClose}>
+      <DragSheet onClose={onClose} className="w-full sm:max-w-md lg:max-w-xl rounded-t-2xl sm:rounded-2xl flex flex-col" style={{ background: T.surface, maxHeight: "85vh", boxShadow: "0 -8px 28px rgba(16,30,43,0.18)" }}>
+        <div data-sheet-drag className="flex items-center gap-2 px-4 py-2 shrink-0" style={{ background: T.tealTint, borderBottom: `1px solid ${T.border}`, touchAction: "none", cursor: "grab" }}>
+          <span className="font-medium text-[15px] flex-1" style={{ color: T.tealDark }}>Pathway guide</span>
+          <button onClick={onClose} aria-label="Close pathway guide" className="shrink-0 flex items-center justify-center p-1 active:opacity-60" style={{ minHeight: 44, minWidth: 44 }}><X size={20} color={T.tealDark} /></button>
+        </div>
+        <div ref={bodyRef} className="px-4 py-3" role="dialog" aria-label="Pathway guide" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+          {side && <div className="mb-3"><ButtonSelect label="Side" options={["Right", "Left"]} value={side === "right" ? "Right" : "Left"} onChange={(v) => v && onSide(v.toLowerCase())} columns={2} /></div>}
+          {flags.kind === "present" && (
+            <button onClick={onOpenFlags} className="w-full text-left rounded-xl px-3 py-2.5 mb-3 text-[14px] font-medium flex items-center gap-2" style={{ minHeight: 44, background: T.redTint, color: T.red, border: `1px solid ${T.red}` }}><AlertTriangle size={17} className="shrink-0" /> {flags.count} red flag{flags.count === 1 ? "" : "s"} recorded. Reconsider these before following the pathway.</button>
+          )}
+          {needs.kind === "perFinger" && (<>
+            <div className="text-[14px]" style={{ color: T.ink }}>More than one finger is recorded, and each can need different treatment. Answer the pathway for each finger.</div>
+            <button onClick={() => onOpenSection("pathway")} className="w-full rounded-xl px-4 mt-3 text-[15px] font-semibold" style={{ minHeight: 48, background: T.tealDark, color: "#fff" }}>Open management pathway</button>
+          </>)}
+          {(askedShown.length > 0 || own.length > 0) && (
+            <div className="mb-3 rounded-xl px-3" style={{ border: `1px solid ${T.border}` }}>
+              {[...askedShown.map((e) => ({ id: e.key, name: askName(e), value: guideValue(e.field, state[e.key]), act: () => change(e.key) })), ...own.map((t) => ({ id: t.id, name: nodeName(t.node), value: tapped[t.id], act: () => { setFocus(null); drop(t.id); } }))].map((r, i) => (
+                <button key={r.id} onClick={r.act} aria-label={`Change ${r.name}: ${r.value}`} className="w-full flex items-center gap-2 text-left text-[13px] py-1.5 active:opacity-60" style={{ minHeight: 44, borderTop: i ? `1px solid ${T.border}` : "none" }}>
+                  <span className="flex-1 min-w-0"><span style={{ color: T.inkSoft }}>{r.name}: </span><span className="font-medium" style={{ color: T.ink }}>{r.value}</span></span>
+                  <span className="font-semibold shrink-0" style={{ color: T.tealDark }}>Change</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {open && (
+            <div data-ut-ask={open.key}>
+              <Field field={open.field} state={state} setField={answer} region={region} />
+              <div className="flex gap-2 mt-3">
+                <button onClick={next} className="flex-1 rounded-xl px-3 text-[14px] font-semibold active:scale-95 transition" style={oneTap || needsEmpty(state[open.key]) ? { minHeight: 48, background: T.surface, color: T.ink, border: `1px solid ${T.borderStrong}` } : { minHeight: 48, background: T.tealDark, color: "#fff", border: `1px solid ${T.tealDark}` }}>
+                  {!needsEmpty(state[open.key]) ? "Next" : open.field.type === "checkbox" ? "None of these, or not known" : "Not known, skip"}
+                </button>
+                <button onClick={() => onOpenSection(open.section.id)} className="rounded-xl px-3 text-[14px] font-semibold active:opacity-60" style={{ ...link, minHeight: 48 }}>Open section</button>
+              </div>
+              {later.filter((x) => x.key !== open.key).length > 0 && <div className="text-[13px] mt-3" style={{ color: T.inkSoft }}>Then, depending on the answer: {later.filter((x) => x.key !== open.key).map(askName).join(", ")}</div>}
+            </div>
+          )}
+          {!open && needs.kind === "check" && (
+            <div className="rounded-xl px-4 py-3" style={{ background: T.amberTint, border: `1px solid ${T.amber}` }}>
+              <div className="text-[14px] font-semibold" style={{ color: T.amberText }}>Please check</div>
+              <div className="text-[14px]" style={{ color: T.ink }}>{needs.stop[0].toUpperCase() + needs.stop.slice(1)}.</div>
+              <button onClick={() => onOpenSection("diagnosis")} className="text-[14px] font-semibold" style={link}>Open diagnosis classification</button>
+            </div>
+          )}
+          {!open && (needs.kind === "yours" || needs.kind === "check") && (
+            <div className={needs.kind === "check" ? "mt-3" : ""}>
+              <div className="text-[13px] font-medium" style={{ color: T.tealDark }}>{needs.kind === "check" ? "Or choose the step yourself" : "Your decision"}</div>
+              <div className="text-[16px] font-semibold" style={{ color: T.ink }}>{nodeName(needs.node)}</div>
+              {needs.node.title && <div className="text-[14px] mt-0.5" style={{ color: T.inkSoft }}>{needs.node.text}</div>}
+              {guidance.length > 0 && <ul className="mt-2 rounded-lg px-3 py-2.5" style={{ border: `1px dashed ${T.teal}` }}>{guidance.map((l) => <li key={l} className="text-[13px] mb-1 last:mb-0" style={{ color: T.ink }}>{l}</li>)}</ul>}
+              {options}
+              {later.length > 0 && (
+                <div className="mt-4">
+                  <div className="text-[13px] mb-1.5" style={{ color: T.inkSoft }}>Needed for a later step, if you want to record it now</div>
+                  <div className="flex flex-wrap gap-2">{later.map((x) => <button key={x.key} onClick={() => setFocus(x.key)} className="rounded-full px-3.5 text-[14px] font-medium" style={{ minHeight: 44, border: `1px dashed ${T.teal}`, color: T.tealDark, background: T.surface }}>{askName(x)}</button>)}</div>
+                </div>
+              )}
+            </div>
+          )}
+          {!open && needs.kind === "done" && needs.node && (
+            <>
+              <div className="rounded-xl px-4 py-3" style={{ background: T.tealTint, border: `1px solid ${T.teal}` }}>
+                {needs.node.title && <div className="text-[16px] font-semibold mb-0.5" style={{ color: T.tealDark }}>{nodeName(needs.node)}</div>}
+                <div className="text-[14px]" style={{ color: T.ink }}>{needs.node.text}</div>
+                {guidance.length > 0 && <ul className="mt-2">{guidance.map((l) => <li key={l} className="text-[13px] mb-1 last:mb-0" style={{ color: T.ink }}>{l}</li>)}</ul>}
+              </div>
+              {flags.kind === "unreviewed" && <button onClick={onOpenFlags} className="w-full text-left rounded-xl px-3 py-2.5 mt-3 text-[14px] font-medium flex items-center gap-2" style={{ minHeight: 44, background: T.amberTint, color: T.amberText, border: `1px solid ${T.amber}` }}><AlertTriangle size={17} className="shrink-0" /> Red flags not reviewed yet</button>}
+              <button onClick={() => onOpenSection("pathway")} className="w-full rounded-xl px-4 mt-3 text-[15px] font-semibold active:scale-95 transition" style={{ minHeight: 48, background: T.tealDark, color: "#fff" }}>Open management pathway</button>
+            </>
+          )}
+          {why.length > 0 && <div className="text-[13px] mt-3" style={{ color: T.inkSoft }}>Based on {why.join("; ")}.</div>}
+          <div className="text-[12px] mt-3 italic" style={{ color: T.inkSoft }}>The pathway suggests; clinical judgement remains central.{skipped.length ? " Skipped questions can still be answered in their sections." : ""}</div>
+        </div>
+      </DragSheet>
+    </div>
+  );
+}
+
 function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCondition, onAddCondition, onRevealCondition, onResetCondition, onBack, onGoHome, onNoteSaved, noteComments, onNoteCommentsChange }) {
   const [openSection, setOpenSection] = useState(condition.sections[0]?.id || null);
   const [flagsOpen, setFlagsOpen] = useState(false);
@@ -23669,7 +25034,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
     () => {
       if (noteType === "physio") return buildPhysioReferral(condition, state);
       const base = hasMultipleActive ? buildCombinedNote(session) : buildNote(condition, state);
-      return withAdditionalComments(base, noteComments);
+      return withAdditionalComments(dashBullets(base), noteComments);
     },
     [condition, state, noteType, hasMultipleActive, session, noteComments]
   );
@@ -23700,7 +25065,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
   };
 
   const copyNote = async () => {
-    const ok = await copyTextRobust(note);
+    const ok = await copyTextRobust(noteType === "physio" ? note : wrapForRecord(note));
     if (ok) {
       setCopied(true);
       setCopyError(false);
@@ -23727,6 +25092,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
     onResetCondition();
     setConfirmReset(false);
     setNoteOpen(false);
+    setGuideSkipped({});
     setOpenSection(condition.sections[0]?.id || null);
   };
 
@@ -23784,6 +25150,23 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
     : condition.sections;
   const countableSections = visibleSections.filter((s) => s.id !== "outcomes");
   const sectionsDone = countableSections.filter((s) => sectionHasContent(s, state, condition.id)).length;
+  // The pathway guide: what is still needed, always one tap away under the title.
+  const guideOn = pathwayAnswersItself(condition);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideSkipped, setGuideSkipped] = useState({});
+  const [guideTab, setGuideTab] = useState("right");
+  const guideDigit = isPerDigitCondition && affectedDigitsList.length === 1 ? affectedDigitsList[0] : null;
+  const guideFor = (side) => {
+    if (side) { const K = side === "right" ? "pathwayAnswersRight" : "pathwayAnswersLeft"; const setLimb = side === "right" ? setRightField : setLeftField;
+      return { state: autoSideState(state, side), tapped: state[K] || {}, setAnswers: (a) => onFieldChange({ [K]: a }), setField: (f, v) => (isPatientLevelField(f) ? setField(f.key, v) : setLimb(f.key, v)) }; }
+    return guideDigit
+      ? { state, tapped: state.pathwayAnswersByDigit?.[guideDigit] || {}, setAnswers: (a) => onFieldChange({ pathwayAnswersByDigit: { ...(state.pathwayAnswersByDigit || {}), [guideDigit]: a } }), setField: (f, v) => setField(f.key, v) }
+      : { state, tapped: state.pathwayAnswers || {}, setAnswers: (a) => onFieldChange({ pathwayAnswers: a }), setField: (f, v) => setField(f.key, v) };
+  };
+  const guideSide = isBilateral ? guideTab : null;
+  const guide = guideFor(guideSide);
+  const guideNeeds = usePathwayNeeds(guideOn ? condition : null, guide.state, guide.tapped, guideSkipped[guideSide || "one"], isPerDigitCondition && affectedDigitsList.length > 1);
+  const openSectionFromGuide = (id) => { setGuideOpen(false); if (!visibleSections.some((x) => x.id === id)) setBriefMode(false); setOpenSection(id); };
   const progressPct = countableSections.length ? sectionsDone / countableSections.length : 0;
 
   return (
@@ -23799,6 +25182,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
           </div>
           <RedFlagChip condition={condition} state={state} onOpen={() => setFlagsOpen(true)} />
         </div>
+        {guideOn && <PathwayGuideBar needs={guideNeeds} side={guideSide} onOpen={() => setGuideOpen(true)} />}
         <div style={{ height: 3, background: T.tealTint }} aria-label={`${sectionsDone} of ${countableSections.length} sections documented`}>
           <div style={{ height: "100%", width: `${Math.round(progressPct * 100)}%`, background: T.gradientTeal, transition: "width 0.3s ease" }} />
         </div>
@@ -23856,7 +25240,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
         {visibleSections.map((section, sectionIdx) => {
           const nextSection = visibleSections[sectionIdx + 1];
           return (
-          <div key={section.id} ref={(el) => { sectionRefs.current[section.id] = el; }} style={{ scrollMarginTop: SECTION_LANDING }}>
+          <div key={section.id} ref={(el) => { sectionRefs.current[section.id] = el; }} style={{ scrollMarginTop: guideOn ? SECTION_LANDING_GUIDE : SECTION_LANDING_TEMPLATE }}>
           <CollapsibleSection
             index={section.index}
             title={section.title}
@@ -23879,14 +25263,14 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                   </div>
                 ) : (
                   affectedDigitsList.map((digit) => {
-                    const digitAnswers = state.pathwayAnswersByDigit?.[digit] || {};
+                    const digitAnswers = withAutoAnswers(condition.pathway, state.pathwayAnswersByDigit?.[digit], state);
                     const digitAlt = state.pathwayAltByDigit?.[digit] || {};
                     return (
                       <div key={digit}>
                         <DigitHeader digit={digit} />
                         <PathwayFlow
                           schema={condition.pathway}
-                          answers={digitAnswers}
+                          answers={digitAnswers} chosen={state.pathwayAnswersByDigit?.[digit] || {}} guidanceState={state}
                           onAnswer={(q, a) => setDigitPathwayAnswer(digit, q, a)}
                           priorTreatmentGiven={(state.prevTreatment || []).length > 0}
                         />
@@ -23959,8 +25343,8 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                 {isBilateral ? (
                   <>
                     <LimbHeader limb="right" />
-                    <PathwayFlow schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.right || {}) }} answers={state.pathwayAnswersRight || {}} onAnswer={(q, a) => setField("pathwayAnswersRight", { ...(state.pathwayAnswersRight || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.right?.prevTreatment) || []).length > 0} />
-                    {pathwayTrailInvolvesSurgery(condition.pathway, state.pathwayAnswersRight || {}) && (
+                    <PathwayFlow schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.right || {}) }} answers={withAutoAnswers(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right"))} chosen={state.pathwayAnswersRight || {}} onAnswer={(q, a) => setField("pathwayAnswersRight", { ...(state.pathwayAnswersRight || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.right?.prevTreatment) || []).length > 0} />
+                    {pathwayTrailInvolvesSurgery(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right"))) && (
                       <>
                         <SubLabel>Right side — did the patient agree to proceed with surgery?</SubLabel>
                         <ButtonSelect options={["Agreed", "Not agreed"]} value={state.pathwaySurgeryAgreementRight || null} onChange={(v) => setField("pathwaySurgeryAgreementRight", v)} columns={2} />
@@ -23979,12 +25363,12 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                         patientState={state}
                       />
                     )}
-                    {planInvolvesInjection(condition.pathway, state.pathwayAnswersRight || {}, state.pathwayAltOptions) && (
+                    {planInvolvesInjection(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right")), state.pathwayAltOptions) && (
                       <InjectionPrompt label="Right side" detail={state.injectionDetailRight} onChange={(d) => setField("injectionDetailRight", d)} />
                     )}
                     <LimbHeader limb="left" />
-                    <PathwayFlow schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.left || {}) }} answers={state.pathwayAnswersLeft || {}} onAnswer={(q, a) => setField("pathwayAnswersLeft", { ...(state.pathwayAnswersLeft || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.left?.prevTreatment) || []).length > 0} />
-                    {pathwayTrailInvolvesSurgery(condition.pathway, state.pathwayAnswersLeft || {}) && (
+                    <PathwayFlow schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.left || {}) }} answers={withAutoAnswers(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left"))} chosen={state.pathwayAnswersLeft || {}} onAnswer={(q, a) => setField("pathwayAnswersLeft", { ...(state.pathwayAnswersLeft || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.left?.prevTreatment) || []).length > 0} />
+                    {pathwayTrailInvolvesSurgery(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left"))) && (
                       <>
                         <SubLabel>Left side — did the patient agree to proceed with surgery?</SubLabel>
                         <ButtonSelect options={["Agreed", "Not agreed"]} value={state.pathwaySurgeryAgreementLeft || null} onChange={(v) => setField("pathwaySurgeryAgreementLeft", v)} columns={2} />
@@ -24003,14 +25387,14 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                         patientState={state}
                       />
                     )}
-                    {planInvolvesInjection(condition.pathway, state.pathwayAnswersLeft || {}, state.pathwayAltOptions) && (
+                    {planInvolvesInjection(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left")), state.pathwayAltOptions) && (
                       <InjectionPrompt label="Left side" detail={state.injectionDetailLeft} onChange={(d) => setField("injectionDetailLeft", d)} />
                     )}
                   </>
                 ) : (
                   <>
-                    <PathwayFlow schema={condition.pathway} guidanceState={state} answers={state.pathwayAnswers || {}} onAnswer={(q, a) => setField("pathwayAnswers", { ...(state.pathwayAnswers || {}), [q]: a })} priorTreatmentGiven={(state.prevTreatment || []).length > 0} />
-                    {pathwayTrailInvolvesSurgery(condition.pathway, state.pathwayAnswers || {}) && (
+                    <PathwayFlow schema={condition.pathway} guidanceState={state} answers={withAutoAnswers(condition.pathway, state.pathwayAnswers, state)} chosen={state.pathwayAnswers || {}} onAnswer={(q, a) => setField("pathwayAnswers", { ...(state.pathwayAnswers || {}), [q]: a })} priorTreatmentGiven={(state.prevTreatment || []).length > 0} />
+                    {pathwayTrailInvolvesSurgery(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswers, state)) && (
                       <>
                         <SubLabel>Did the patient agree to proceed with surgery?</SubLabel>
                         <ButtonSelect options={["Agreed", "Not agreed"]} value={state.pathwaySurgeryAgreement || null} onChange={(v) => setField("pathwaySurgeryAgreement", v)} columns={2} />
@@ -24028,7 +25412,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                         patientState={state}
                       />
                     )}
-                    {planInvolvesInjection(condition.pathway, state.pathwayAnswers || {}, state.pathwayAltOptions) && (
+                    {planInvolvesInjection(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswers, state), state.pathwayAltOptions) && (
                       <InjectionPrompt detail={state.injectionDetail} onChange={(d) => setField("injectionDetail", d)} />
                     )}
                   </>
@@ -24272,6 +25656,15 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
         </div>
       )}
 
+      {guideOn && guideOpen && (
+        <PathwayGuideSheet
+          key={guideSide || "one"} condition={condition} needs={guideNeeds} guide={guide} side={guideSide} onSide={setGuideTab} region={condition.region}
+          skipped={guideSkipped[guideSide || "one"] || []} onSkip={(k) => setGuideSkipped((m) => ({ ...m, [guideSide || "one"]: [...(m[guideSide || "one"] || []), k] }))}
+          onUnskip={(k) => setGuideSkipped((m) => ({ ...m, [guideSide || "one"]: (m[guideSide || "one"] || []).filter((x) => x !== k) }))}
+          flags={getRedFlagState(condition, state)} onOpenFlags={() => { setGuideOpen(false); setFlagsOpen(true); }}
+          onOpenSection={openSectionFromGuide} onClose={() => setGuideOpen(false)}
+        />
+      )}
       <RedFlagPanel
         redFlags={condition.redFlags}
         checked={redFlagsChecked}
@@ -25333,7 +26726,7 @@ function SavedNoteView({ note }) {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const copy = async () => {
-    const ok = await copyTextRobust(note.text);
+    const ok = await copyTextRobust(note.kind === "note" ? wrapForRecord(note.text) : note.text);
     setCopied(ok);
     setFailed(!ok);
     setTimeout(() => setCopied(false), 1800);
@@ -25814,11 +27207,11 @@ function FollowupVisitScreen({ conditionIds, session, onFieldChange, onBack, onG
   const sharedFollowupDefaults = conditions.length > 1
     ? followupSharedDefaults((session.statesByConditionId[conditions[0].id] || {}).followup || {})
     : null;
-  const note = useMemo(() => withAdditionalComments(buildCombinedFollowupNote(session, conditionIds), noteComments), [session, conditionIds, noteComments]);
+  const note = useMemo(() => withAdditionalComments(dashBullets(buildCombinedFollowupNote(session, conditionIds)), noteComments), [session, conditionIds, noteComments]);
 
   const ed = useNoteEdit(note, noteOverride, setNoteOverride);
   const copyNote = async () => {
-    const ok = await copyTextRobust(ed.text);
+    const ok = await copyTextRobust(wrapForRecord(ed.text));
     if (ok) {
       setCopied(true);
       setCopyError(false);
@@ -26178,11 +27571,11 @@ function PostopVisitScreen({ conditionIds, session, onFieldChange, onBack, onGoH
   const sharedPostopDefaults = conditions.length > 1
     ? postopSharedDefaults((session.statesByConditionId[conditions[0].id] || {}).postop || {})
     : null;
-  const note = useMemo(() => withAdditionalComments(buildCombinedPostopNote(session, conditionIds), noteComments), [session, conditionIds, noteComments]);
+  const note = useMemo(() => withAdditionalComments(dashBullets(buildCombinedPostopNote(session, conditionIds)), noteComments), [session, conditionIds, noteComments]);
 
   const ed = useNoteEdit(note, noteOverride, setNoteOverride);
   const copyNote = async () => {
-    const ok = await copyTextRobust(ed.text);
+    const ok = await copyTextRobust(wrapForRecord(ed.text));
     if (ok) {
       setCopied(true);
       setCopyError(false);
@@ -27957,8 +29350,9 @@ function classificationIndex() {
           // covered: the same grade, or a subtype of a described group ("A1" under "A")
           const covered = (r, g) => r.grades.some((rg) => { const a = classifCore(rg.grade), b = classifCore(g.grade); return a === b || classifIsSubtype(a, b); });
           // The system named in the title first: "Ellman ... (grade)" goes with the Ellman reference, not with Patte, whose
-          // stages 1-3 happen to share the numbers. Only a choice naming no system is matched by its grades.
-          const same = items.find((r) => classifWords(r.title).some((w) => words.includes(w))) || items.find((r) => r.grades.length && x.grades.every((g) => covered(r, g)));
+          // stages 1-3 happen to share the numbers. Only a choice naming no system is matched by its grades
+          // (ownSystem: a second system in the same template whose grades share the first one's numerals, as Wehbé-Schneider and Doyle do).
+          const same = items.find((r) => classifWords(r.title).some((w) => words.includes(w))) || (fieldObjs[fi].ownSystem ? null : items.find((r) => r.grades.length && x.grades.every((g) => covered(r, g))));
           if (same) { x.grades.forEach((g) => { if (!covered(same, g)) same.grades.push(g); }); if (same.title.length > x.title.length + 25) same.title = x.title; }
           else items.push(x);
           CLASSIF_FIELD_ITEM.set(fieldObjs[fi], same || x);
@@ -30340,25 +31734,27 @@ const OP_PROCS_HAND = [
   }),
   opProc({
     id: "mallet-finger-repair", family: "hand-tendon", variantName: "Mallet finger repair", name: "Mallet finger repair",
-    clinicNames: ["Extension block pinning", "ORIF (large bony fragment)"], region: "hand", sided: "hand", planPriority: 60,
-    preop: ["Bony mallet finger with DIP joint subluxation"],
+    clinicNames: ["Extension block pinning", "ORIF (large bony fragment)", "DIP joint pinning in extension"], region: "hand", sided: "hand", planPriority: 60,
+    preop: ["Bony mallet finger with DIP joint subluxation", "Mallet finger in a patient unable to wear a splint full time"],
     reference: opRef(
       ["Bony mallet finger with a large articular fragment (typically over 30\u201350% of the articular surface) and/or volar subluxation of the distal phalanx", "Failed conservative (splinting) treatment of a soft-tissue or small bony mallet injury", "Chronic mallet deformity causing functional or cosmetic concern", "Preferred over splinting alone (first-line for most acute soft-tissue and small-fragment injuries) when there is a large fragment with joint subluxation, or splinting has failed or is not feasible"],
       ["Small bony fragment without joint subluxation (favour splinting)", "Soft-tissue mallet injury without displacement (splinting first-line)", "Significant pre-existing DIP arthritis (may favour arthrodesis)"],
       ["K-wires for extension block pinning and/or DIP transfixion", "Mini-fragment screw(s) or a hook plate system for selected bony fragment fixation", "Fluoroscopy", "Tourniquet"],
       ["An extension block wire placed too dorsal or proximal can fail to block and reduce the fragment; confirm fragment reduction fluoroscopically before placing the definitive extension pin", "Skin necrosis over the dorsal DIP joint is a risk with excessive hyperextension; avoid extreme hyperextension when reducing the joint", "Pin placement too close to the germinal matrix risks nail bed injury or growth disturbance; confirm the pin trajectory", "Even well-treated bony mallet injuries may have some residual extensor lag; counsel accordingly"]),
     findings: [OP_SINGLE_DIGIT, opN("fragment", "Articular fragment", "% of the joint surface"), opS("subluxation", "DIP joint", ["Reduced", "Volar subluxation"], 2), OP_FIELD_OTHER_FINDINGS],
-    technique: [opS("method", "Technique", ["Extension block pinning", "ORIF of the bony fragment"], 1), opT("fixationDetail", "Implant details", "e.g. K-wire size, mini-fragment screw, hook plate")],
+    technique: [opS("method", "Technique", ["Extension block pinning", "ORIF of the bony fragment", "DIP joint pinning in extension"], 1), opT("fixationDetail", "Implant details", "e.g. K-wire size, mini-fragment screw, hook plate")],
     closure: [opT("splint", "Splint or pin protection", "e.g. splint with the DIP joint in extension")],
     summary: (v) => (v.method ? v.method.toLowerCase() : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("DIP joint flexed under fluoroscopic guidance; K-wire placed dorsally into the head of the middle phalanx just proximal to the bony fragment to act as an extension block; DIP joint then extended, reducing the fragment against the block; a second K-wire placed longitudinally across the DIP joint in extension to maintain reduction", (v) => v.method !== "ORIF of the bony fragment"),
+      st("DIP joint flexed under fluoroscopic guidance; K-wire placed dorsally into the head of the middle phalanx just proximal to the bony fragment to act as an extension block; DIP joint then extended, reducing the fragment against the block; a second K-wire placed longitudinally across the DIP joint in extension to maintain reduction", (v) => !v.method || v.method === "Extension block pinning"),
+      st("K-wire passed longitudinally from the fingertip across the DIP joint, held in neutral extension, under fluoroscopic guidance", (v) => v.method === "DIP joint pinning in extension"),
       st("Dorsal longitudinal incision made over the DIP joint; extensor tendon and bony fragment complex identified; fragment reduced anatomically under direct vision and fluoroscopic guidance; fixation with mini-fragment screw(s) or a hook plate construct, compressing the fragment against the distal phalanx", (v) => v.method === "ORIF of the bony fragment"),
-      st("Reduction of both the articular fragment and the DIP subluxation confirmed with fluoroscopy in multiple planes"),
-      st("DIP stability and fragment fixation confirmed with gentle range of motion testing (if not otherwise pinned in extension)"),
+      st("Reduction of both the articular fragment and the DIP subluxation confirmed with fluoroscopy in multiple planes", (v) => v.method !== "DIP joint pinning in extension"),
+      st("Joint position and wire placement confirmed with fluoroscopy in two planes", (v) => v.method === "DIP joint pinning in extension"),
+      st("DIP stability and fragment fixation confirmed with gentle range of motion testing (if not otherwise pinned in extension)", (v) => v.method !== "DIP joint pinning in extension"),
     ],
-    closureSteps: ["[[method:K-wires left percutaneous, bent and capped=Extension block pinning|Standard layered closure=ORIF of the bony fragment]]", "Sterile dressing and splint applied for additional protection"],
+    closureSteps: ["[[method:K-wires left percutaneous, bent and capped=Extension block pinning|Standard layered closure=ORIF of the bony fragment|K-wire cut beneath the skin=DIP joint pinning in extension]]", "Sterile dressing and splint applied for additional protection"],
     plan: opPlanLines({ imm: "Splint or pin protection for 4\u20136 weeks, keeping the DIP joint in extension throughout", wound: "Wound and pin site care: keep dry, then as instructed", pain: "Standard pain management", red: "Red flags: fever, pin site drainage, numbness, loss of reduction", follow: "Follow-up in 10\u201314 days; serial radiographs; K-wire removal typically at 4\u20136 weeks" }),
     rehab: opRehab(["Phase 1 (Protection, 0\u20134 to 6 weeks): splint or pin immobilisation with the DIP in extension continuously", "Phase 2 (Early mobilisation, 4\u20136 to 8 weeks): pins removed, progressive active DIP flexion introduced gradually, often with continued night extension splinting", "Phase 3 (Strengthening, 8\u201312 weeks): progressive strengthening", "Phase 4 (Return to activity, 3 months): return to full activity"], "Return to driving 1\u20132 weeks; desk work 1 week; manual labour 8\u201310 weeks", "Red flags: recurrent extensor lag, pin site infection, new deformity"),
   }),
@@ -31232,7 +32628,7 @@ const OP_PROCS_MORE_1 = [
       ["Ulnar impaction syndrome with positive ulnar variance and ulnocarpal pain refractory to non-operative treatment", "Chronic ulnar-sided wrist pain with TFCC pathology and ulnar-positive variance"],
       ["Distal radioulnar joint arthritis or instability, which contraindicates shortening", "Amount of shortening needed, planned from neutral-rotation radiographs"],
       ["Oscillating saw and cutting jig", "Compression plate with a lag screw", "Image intensifier"],
-      ["Aim to bring the ulna to neutral or slightly negative variance and avoid overshortening, which affects the distal radioulnar joint", "Take care to make a parallel oblique cut with a jig so the osteotomy compresses accurately", "Plate prominence is a common cause of symptoms"]),
+      ["Aim to bring the ulna to neutral or slightly negative variance and avoid overshortening, which affects the distal radioulnar joint", "With a Tolat type 3 (reverse oblique) sigmoid notch, shortening pushes the ulnar head into the notch and can overload the DRUJ: weigh a wafer, less shortening or a radius-sided correction", "Take care to make a parallel oblique cut with a jig so the osteotomy compresses accurately", "Plate prominence is a common cause of symptoms"]),
     positioning: ["Supine with the arm on a hand table"],
     findings: [opN("variance", "Ulnar variance before surgery", "mm"), opS("tfcc", "TFCC", ["Intact", "Degenerative tear", "Traumatic tear"], 3), OP_FIELD_OTHER_FINDINGS],
     technique: [opN("shortening", "Shortening achieved", "mm"), opS("fixation", "Fixation", ["Compression plate with a lag screw", "Locking plate"], 2)],
@@ -31558,8 +32954,8 @@ const OP_PROCS_MORE_1 = [
   }),
   opProc({
     id: "ip-arthrodesis", family: "finger-arthroplasty", variantName: "Interphalangeal arthrodesis", name: "Finger interphalangeal joint arthrodesis",
-    clinicNames: ["PIP joint arthrodesis", "Joint arthrodesis (fusion)"], region: "hand", sided: "hand", planPriority: 90,
-    preop: ["Painful interphalangeal joint osteoarthritis", "Inflammatory arthritis of the proximal interphalangeal joint"],
+    clinicNames: ["PIP joint arthrodesis", "Joint arthrodesis (fusion)", "DIP arthrodesis"], region: "hand", sided: "hand", planPriority: 90,
+    preop: ["Painful interphalangeal joint osteoarthritis", "Inflammatory arthritis of the proximal interphalangeal joint", "Chronic mallet finger with a fixed or arthritic distal interphalangeal joint"],
     reference: opRef(
       ["Painful, unstable or deformed interphalangeal joint arthritis refractory to non-operative treatment, where fusion is preferred to arthroplasty", "Index and middle finger proximal interphalangeal joints that need stability for pinch, or distal interphalangeal joint pain"],
       ["Position of fusion, planned according to the digit: more flexion progressively towards the ulnar side", "Neighbouring joint stiffness, which affects the choice of position"],
@@ -32850,6 +34246,73 @@ const OP_PROCS_MORE_6 = [
     phases: [["Rest", "0–3 days", "rest and elevation, avoid forceful use"], ["Manipulation", "1–4 days", "manipulation of the cord and extension"], ["Maintenance", "1–6 weeks", "night splint and exercises"], ["Return to activity", "6 weeks", "return to full activity, review for recurrence"]],
     ret: "Return to driving and desk work within days; manual labour 1–2 weeks", rf: "Red flags: tendon rupture, skin tears, allergic reaction, recurrence",
   }),
+  // ---- mallet finger: the operations its classification leads to (26 December 2026). Draft for surgeon review.
+  opMini({
+    id: "mallet-open-tendon-repair", family: "hand-tendon", variant: "Open mallet: terminal tendon repair", name: "Terminal extensor tendon repair at the distal interphalangeal joint", cls: "tendon-hand", pri: 80, region: "hand",
+    names: ["Terminal tendon repair (open)"],
+    preop: ["Open mallet finger with terminal tendon laceration (Doyle type II)", "Open mallet finger with skin or tendon loss (Doyle type III)"],
+    ind: ["Open mallet finger with a lacerated terminal tendon (Doyle type II)", "Open mallet finger with skin or tendon loss, where repair is possible at the first stage (Doyle type III)"],
+    cons: ["Contamination or skin loss, which may need staged tendon reconstruction and soft tissue cover", "An open growth plate, where a Seymour fracture should be excluded first"],
+    eq: ["Loupes, fine instruments and fine sutures", "K-wires and an image intensifier"],
+    pit: ["The terminal tendon is thin and holds sutures poorly, so skin and tendon may be sutured together (tenodermodesis suture)", "Avoid shortening the tendon, which limits flexion", "Keep the wire clear of the germinal matrix"],
+    pos: ["Supine with the hand on a table"],
+    find: [OP_SINGLE_DIGIT, opS("doyle", "Doyle type", ["II (laceration)", "III (skin or tendon loss)"], 2), opS("jointOpen", "Distal interphalangeal joint", ["Open", "Not breached"], 2)],
+    tech: [opS("repair", "Repair", ["Tendon sutured alone", "Skin and tendon sutured together", "Tendon reattached to bone"], 1), opS("pin", "Joint pinned in extension", ["Yes", "No"], 2)],
+    steps: ["Wound extended as needed, debrided and irrigated", ["Distal interphalangeal joint washed out", (v) => v.jointOpen !== "Not breached"], ["Tendon ends identified and repaired with fine sutures", (v) => !v.repair || v.repair === "Tendon sutured alone"], ["Skin and tendon repaired together with full-thickness sutures", (v) => v.repair === "Skin and tendon sutured together"], ["Tendon reattached to the base of the distal phalanx with [[a suture anchor|a pull-out suture]]", (v) => v.repair === "Tendon reattached to bone"], ["K-wire passed across the distal interphalangeal joint in extension under fluoroscopy", (v) => v.pin !== "No"], "Resting posture of the finger and perfusion of the dorsal skin checked"],
+    close: ["Skin closed without tension", "Sterile dressing and extension splint applied"],
+    imm: "Splint or K-wire holding the distal interphalangeal joint in extension for 6\u20138 weeks, with the proximal joint free", restr: "No forced flexion of the distal joint until healed", red: "Red flags: fever, wound drainage, pin site problems, skin necrosis, recurrent lag", follow: "Follow-up in 5\u20137 days for a wound check; pin removal at about 6 weeks",
+    phases: [["Protection", "0\u20136 weeks", "splint or pin, free motion of the other joints"], ["Early mobilisation", "6\u20138 weeks", "gentle active flexion of the distal joint, night splint"], ["Strengthening", "8\u201312 weeks", "progressive grip"], ["Return to activity", "3 months", "return to full activity"]],
+    ret: "Return to driving 2\u20134 weeks; desk work 1\u20132 weeks; manual labour 3 months", rf: "Red flags: recurrent lag, infection, stiffness",
+  }),
+  opMini({
+    id: "seymour-fracture-fixation", family: "hand-tendon", variant: "Seymour fracture washout and reduction", name: "Washout, reduction and nail bed repair for a Seymour fracture", cls: "fracture", pri: 90, region: "hand",
+    names: ["Seymour fracture washout and reduction"],
+    preop: ["Seymour fracture (open distal phalanx growth plate fracture with nail bed laceration)"],
+    ind: ["Displaced distal phalanx growth plate or juxta-epiphyseal fracture with a nail bed laceration or avulsed nail plate", "Closed growth plate mallet fracture that cannot be reduced, or does not hold"],
+    cons: ["Best treated within 24 hours, because infection is more common after delay or incomplete treatment", "Established infection, which may need staged debridement and changes the choice of fixation"],
+    eq: ["Fine instruments, loupes and fine absorbable sutures", "Smooth K-wires and an image intensifier"],
+    pit: ["Look for the germinal matrix trapped in the fracture: it blocks reduction and keeps the fracture open", "Use a smooth wire and as few passes as possible across the growth plate", "Replace the nail plate or a substitute under the nail fold to splint the reduction"],
+    pos: ["Supine with the hand on a table"],
+    find: [OP_SINGLE_DIGIT, opS("interposed", "Nail bed trapped in the fracture", ["Yes", "No"], 2), opS("infection", "Infection", ["None", "Present"], 2)],
+    tech: [opS("pin", "K-wire", ["Placed", "Not needed (stable)"], 2)],
+    steps: ["Nail plate removed and the nail bed and fracture exposed", "Fracture opened, debrided and irrigated", ["Specimens sent for culture", (v) => v.infection === "Present"], ["Trapped germinal matrix lifted out of the fracture", (v) => v.interposed !== "No"], "Fracture reduced and checked with fluoroscopy", ["Smooth K-wire passed across the fracture and the distal interphalangeal joint", (v) => v.pin !== "Not needed (stable)"], "Nail bed repaired with fine absorbable sutures", "[[Nail plate|Nail substitute]] placed under the nail fold as a splint"],
+    close: ["Sterile non-adherent dressing applied", "Protective splint applied with the distal joint in extension"],
+    imm: "Splint for 3\u20134 weeks, with the distal joint in extension", restr: "No contact sport until the fracture has healed", general: "Antibiotics as prescribed", red: "Red flags: fever, increasing pain, redness or discharge at the nail fold, loss of reduction", follow: "Follow-up in 5\u20137 days for a wound check and radiograph; K-wire removal at about 3\u20134 weeks",
+    phases: [["Protection", "0\u20134 weeks", "splint, free motion of the other joints"], ["Early mobilisation", "4\u20136 weeks", "active motion of the distal joint"], ["Strengthening", "6\u20138 weeks", "normal use"], ["Return to activity", "6\u20138 weeks", "return to sport once healed"]],
+    ret: "Return to school 1 week; contact sport 6\u20138 weeks", rf: "Red flags: osteomyelitis, growth arrest, nail deformity, recurrent flexion deformity",
+  }),
+  opMini({
+    id: "central-slip-tenotomy", family: "hand-tendon", variant: "Central slip tenotomy (chronic mallet)", name: "Central slip tenotomy (Fowler) for chronic mallet finger", cls: "soft-moderate", pri: 65, region: "hand",
+    names: ["Central slip tenotomy (Fowler)"],
+    preop: ["Chronic mallet finger with extensor lag after splinting", "Supple swan-neck deformity after a mallet finger"],
+    ind: ["Supple chronic mallet finger with a troublesome lag despite a full course of splinting", "Early supple swan-neck deformity secondary to a mallet finger"],
+    cons: ["Fixed or arthritic distal interphalangeal joint", "An acute or recent mallet injury: the terminal tendon scar must be mature first", "Marked proximal interphalangeal hyperextension, where oblique retinacular ligament reconstruction may correct better"],
+    eq: ["Loupes and a small blade", "Fine instruments"],
+    pit: ["Divide only the central slip at its insertion and preserve the triangular ligament and lateral bands, or a boutonni\u00e8re deformity can follow", "Not the same operation as the terminal tendon tenotomy for a chronic boutonni\u00e8re deformity"],
+    pos: ["Supine with the hand on a table"],
+    find: [OP_SINGLE_DIGIT, opN("lag", "Extensor lag before surgery", "\u00b0"), opN("lagAfter", "Extensor lag after release", "\u00b0")],
+    tech: [opS("anaesthesia", "Active motion checked during surgery", ["Yes, patient awake", "No"], 2)],
+    steps: ["[[Midlateral|Dorsal]] incision made at the proximal interphalangeal joint", "Lateral band identified and lifted to show the deep surface of the central slip", "Central slip divided at its insertion on the middle phalanx, preserving the lateral bands and the triangular ligament", ["Active extension of the distal interphalangeal joint checked with the patient awake", (v) => v.anaesthesia === "Yes, patient awake"], ["Balance checked by wrist tenodesis", (v) => v.anaesthesia !== "Yes, patient awake"], "Absence of a proximal interphalangeal extension lag confirmed"],
+    imm: "Distal interphalangeal joint splinted in extension, with early motion of the proximal joint", restr: "No forced flexion of the distal joint for 6 weeks", red: "Red flags: fever, wound drainage, a new proximal interphalangeal extension lag", follow: "Follow-up in 10\u201314 days",
+    phases: [["Protection", "0\u20132 weeks", "distal joint splint, early proximal joint motion"], ["Early mobilisation", "2\u20136 weeks", "active motion, distal splint between exercises"], ["Strengthening", "6\u201310 weeks", "progressive grip"], ["Return to activity", "10\u201312 weeks", "return to full activity"]],
+    ret: "Return to driving 1\u20132 weeks; desk work 1 week; manual labour 8\u201310 weeks", rf: "Red flags: boutonni\u00e8re deformity, residual lag",
+  }),
+  opMini({
+    id: "sorl-reconstruction", family: "hand-tendon", variant: "Oblique retinacular ligament reconstruction", name: "Spiral oblique retinacular ligament reconstruction", cls: "tendon-hand", pri: 80, region: "hand",
+    names: ["Oblique retinacular ligament reconstruction"],
+    preop: ["Supple swan-neck deformity after a mallet finger"],
+    ind: ["Supple swan-neck deformity secondary to a chronic mallet finger, with proximal interphalangeal hyperextension", "Failed central slip tenotomy or terminal tendon reconstruction with a supple finger"],
+    cons: ["Fixed deformity or arthritis at either interphalangeal joint", "A lag without proximal interphalangeal hyperextension, where a smaller operation may be enough"],
+    eq: ["Tendon graft instruments, fine drill and sutures", "K-wires and an image intensifier"],
+    pit: ["Pass the graft volar to the axis of the proximal interphalangeal joint", "Set the tension with the proximal joint slightly flexed and the distal joint straight, because over-tightening causes a flexion contracture", "Protect the digital nerves as the graft crosses the finger"],
+    pos: ["Supine with the arm on a table"],
+    find: [OP_SINGLE_DIGIT, opN("lag", "Extensor lag before surgery", "\u00b0"), opN("hyperextension", "Proximal interphalangeal hyperextension", "\u00b0")],
+    tech: [opS("graft", "Graft", ["Palmaris longus", "Lateral band", "Other tendon graft"], 1), opS("pins", "Joints pinned", ["Both joints", "Distal joint only", "None"], 3)],
+    steps: ["Dorsal incision made over the distal interphalangeal joint and the base of the distal phalanx exposed", ["Palmaris longus graft harvested", (v) => v.graft === "Palmaris longus"], ["Lateral band raised, left attached distally", (v) => v.graft === "Lateral band"], ["Tendon graft harvested", (v) => v.graft === "Other tendon graft"], ["Graft fixed to the dorsal base of the distal phalanx", (v) => v.graft !== "Lateral band"], "Graft passed in a spiral along the middle phalanx, volar to the axis of the proximal interphalangeal joint", "Graft fixed to the [[proximal phalanx|flexor sheath]] with the proximal joint in slight flexion and the distal joint straight", ["Both interphalangeal joints held with K-wires", (v) => v.pins === "Both joints"], ["Distal interphalangeal joint held with a K-wire", (v) => v.pins === "Distal joint only"], "Tenodesis effect checked: the distal joint extends as the proximal joint extends"],
+    imm: "Splint with the proximal joint slightly flexed and the distal joint straight for 4\u20136 weeks", restr: "No full extension of the proximal joint for 6 weeks", red: "Red flags: fever, wound drainage, pin site problems, numbness", follow: "Follow-up in 10\u201314 days; pin removal at about 4\u20136 weeks",
+    phases: [["Protection", "0\u20134 weeks", "splint, free motion of the other fingers"], ["Early mobilisation", "4\u20138 weeks", "active motion with a splint blocking full proximal joint extension"], ["Strengthening", "8\u201312 weeks", "progressive grip"], ["Return to activity", "3\u20134 months", "return to full activity"]],
+    ret: "Return to driving 6 weeks; desk work 2 weeks; manual labour 3\u20134 months", rf: "Red flags: recurrent swan-neck deformity, proximal joint flexion contracture, stiffness",
+  }),
   opMini({
     id: "mallet-finger-chronic-repair", family: "hand-tendon", variant: "Chronic mallet repair", name: "Reconstruction for chronic mallet finger", cls: "tendon-hand", pri: 70, region: "hand",
     names: ["Tendon repair (chronic)"],
@@ -33213,6 +34676,87 @@ const OP_PROCS_MORE_6 = [
     imm: "Below-elbow cast or splint for about 8 weeks with the K-wires in place", wound: "Pin site care: keep the dressings dry and clean as instructed", red: "Red flags: fever, pin site drainage or infection, numbness, uncontrolled pain", follow: "Follow-up in 10\u201314 days; radiographs; K-wire removal at about 8 weeks",
     phases: [["Protection", "0\u20138 weeks", "cast with the K-wires in place, finger motion"], ["Early mobilisation", "8\u201312 weeks", "wires removed, dart-thrower's motion and active wrist motion in a removable splint"], ["Strengthening", "12\u201320 weeks", "progressive grip and wrist strengthening, proprioceptive training"], ["Return to activity", "5\u20136 months", "return to full activity"]],
     ret: "Return to driving after the cast is off; desk work 6\u20138 weeks; manual labour 5\u20136 months", rf: "Red flags: recurrent DISI or instability, pin site infection, stiffness",
+  }),
+  // Ulnar-sided wrist: fix the bone that is wrong, then grade the TFCC (19 December 2026). DRAFT FOR SURGEON REVIEW: from
+  // Fernandez and Prommersberger on malunion correction, Atzei (J Hand Surg Eur, 2009) and Adams and Berger (J Hand Surg Am, 2002).
+  opMini({
+    id: "distal-radius-corrective-osteotomy", family: "druj", variant: "Distal radius corrective osteotomy", name: "Distal radius corrective osteotomy", cls: "fracture", pri: 90, region: "wrist",
+    names: ["Distal radius corrective osteotomy"],
+    preop: ["Symptomatic distal radius malunion", "DRUJ instability or ulnar impaction from malunion"],
+    ind: ["Symptomatic extra-articular distal radius malunion: tilt changed by about 20\u00b0 or more from normal, an incongruent DRUJ or lost rotation, lost length, translation or adaptive carpal malalignment", "DRUJ instability or ulnocarpal impaction caused by the malunion"],
+    cons: ["Plan from the other wrist: tilt, inclination, length and rotation (CT where rotation is lost)", "Opening wedge with graft restores length; a closing wedge with ulnar shortening suits an older patient", "Retest the DRUJ after correction: restoring the sigmoid notch often restores stability; a TFCC procedure only if it does not", "Established radiocarpal or DRUJ arthritis favours salvage"],
+    eq: ["Volar locking plate (or dorsal plate)", "Oscillating saw, osteotomes, lamina spreader", "Bone graft or substitute (iliac crest or allograft) for an opening wedge", "K-wires as joysticks and for planning", "Image intensifier"],
+    pit: ["Place the distal K-wire parallel to the joint surface on the lateral and the plate on the shaft, so correcting the tilt is levering the distal fragment onto the plate", "Correct rotation and translation as well as tilt and inclination", "Avoid overlengthening, which overloads the DRUJ and the ulnocarpal joint", "Protect the FPL and the radial artery in the volar approach"],
+    pos: ["Supine with the arm on a hand table"],
+    find: [opS("deformity", "Deformity", ["Dorsal tilt", "Volar tilt"], 2), opS("druj", "DRUJ before correction", ["Stable", "Unstable"], 2), opS("cartilage", "Joint cartilage", ["Normal", "Degenerative change"], 2)],
+    tech: [opS("approach", "Approach", ["Volar", "Dorsal"], 2), opS("wedge", "Osteotomy", ["Opening wedge with graft", "Closing wedge"], 2), opS("graft", "Graft", ["Iliac crest autograft", "Allograft or substitute", "None"], 3), opS("drujAfter", "DRUJ after correction", ["Stable", "Still unstable"], 2)],
+    steps: [
+      "[[approach:Volar approach through the FCR sheath, pronator quadratus elevated=Volar|Dorsal approach through the third compartment=Dorsal]], exposing the malunion",
+      "Distal K-wire placed parallel to the articular surface on the lateral view, at the planned correction to the shaft",
+      "Plate applied distally and the osteotomy made parallel to the joint at the site of the malunion",
+      "[[wedge:Osteotomy opened, correcting tilt, inclination, length and rotation, and the distal fragment brought onto the plate=Opening wedge with graft|Dorsal wedge removed and the osteotomy closed, correcting the deformity=Closing wedge]]",
+      ["Defect filled with iliac crest autograft", (v) => v.graft === "Iliac crest autograft"],
+      ["Defect filled with allograft or bone substitute", (v) => v.graft === "Allograft or substitute"],
+      "Plate fixed to the shaft and the correction confirmed on fluoroscopy (tilt, inclination, ulnar variance)",
+      "DRUJ retested in neutral, pronation and supination",
+      ["DRUJ stable after correction, so no TFCC procedure needed", (v) => v.drujAfter === "Stable"],
+      ["DRUJ still unstable after correction: the TFCC is addressed as a separate procedure", (v) => v.drujAfter === "Still unstable"],
+    ],
+    close: ["Pronator quadratus repaired where possible", "Skin closed", "Sterile dressing and a below-elbow splint applied"],
+    imm: "Below-elbow splint for 2 weeks, then a removable splint until union", restr: "No lifting or loaded rotation until union, typically 8\u201312 weeks", red: "Red flags: fever, wound drainage, numbness, increasing pain", follow: "Follow-up in 10\u201314 days; radiographs at 6 weeks and until union",
+    phases: [["Protection", "0\u20132 weeks", "splint, finger and elbow motion"], ["Early mobilisation", "2\u20136 weeks", "wrist motion and forearm rotation out of the splint"], ["Strengthening", "6\u201312 weeks", "progressive strengthening once union progresses"], ["Return to activity", "3\u20134 months", "return to full activity"]],
+    ret: "Return to driving 4\u20136 weeks; desk work 2\u20134 weeks; manual labour 3\u20134 months", rf: "Red flags: nonunion, loss of correction, tendon irritation, persistent DRUJ instability",
+  }),
+  opMini({
+    id: "tfcc-foveal-repair-arthroscopic", family: "wrist-arthroscopy", variant: "TFCC foveal repair", name: "Arthroscopic foveal TFCC repair", cls: "soft-moderate", pri: 80, region: "wrist",
+    names: ["Arthroscopic foveal repair"],
+    preop: ["Foveal TFCC tear (Atzei class 2 or 3)", "DRUJ instability"],
+    ind: ["Repairable foveal (proximal) TFCC tear with a positive hook test and DRUJ instability (Atzei class 2 or 3)", "A radius that is aligned, or already corrected"],
+    cons: ["An irreparable tear (Atzei 4) needs tendon graft reconstruction; an arthritic DRUJ (Atzei 5) needs salvage", "A displaced ulnar styloid base fragment carrying the fovea can be fixed instead"],
+    eq: ["Small-joint arthroscope (2.7 mm), wrist traction tower", "Suture anchor (or transosseous drill guide)", "Shaver and probe", "K-wires if the DRUJ is to be protected", "Image intensifier"],
+    pit: ["Confirm the foveal tear with the hook test, and from the DRUJ portal where possible", "Debride the fovea to bleeding bone before refixation", "Tie the repair with the DRUJ reduced; pin in supination only to protect the repair", "Protect the dorsal sensory branch of the ulnar nerve near the 6U portal"],
+    pos: ["Supine, arm suspended in a traction tower with finger traps, tourniquet applied"],
+    prep: ["Supine position, arm suspended in a traction tower with finger traps, tourniquet applied", "Standard prep and drape"],
+    find: [opS("atzei", "Atzei class", ["Class 2", "Class 3"], 2), opS("hook", "Hook test", ["Positive", "Negative"], 2), opS("cartilage", "DRUJ cartilage", ["Normal", "Chondral change"], 2)],
+    tech: [opS("fixation", "Refixation", ["Suture anchor", "Transosseous"], 2), opS("pinning", "DRUJ protection", ["None", "K-wires in supination"], 2)],
+    steps: [
+      "Radiocarpal portals (3-4 and 6R) established; diagnostic arthroscopy and the hook test performed",
+      "Distal DRUJ or 6U portal used to inspect and debride the fovea to bleeding bone",
+      "[[fixation:Suture anchor placed in the fovea and its sutures passed through the proximal TFCC=Suture anchor|Transosseous tunnel drilled from the ulnar neck to the fovea and the sutures passed through the proximal TFCC=Transosseous]]",
+      "DRUJ reduced and the sutures tied, restoring the foveal attachment",
+      ["DRUJ held with K-wires in supination to protect the repair", (v) => v.pinning === "K-wires in supination"],
+      "Trampoline and hook tests repeated and DRUJ stability checked in three positions",
+    ],
+    close: ["Portals closed", "Sterile dressing and an above-elbow splint applied"],
+    imm: "Above-elbow splint or cast for 4\u20136 weeks (in supination if pinned), then a below-elbow splint", restr: "No loaded rotation or gripping for 3 months", red: "Red flags: fever, wound drainage, numbness, recurrent instability", follow: "Follow-up in 10\u201314 days; K-wires, if used, removed at about 4\u20136 weeks",
+    phases: [["Protection", "0\u20136 weeks", "above-elbow splint, finger motion"], ["Early mobilisation", "6\u201310 weeks", "forearm rotation and wrist motion"], ["Strengthening", "10\u201316 weeks", "progressive grip and rotation strengthening"], ["Return to activity", "4\u20136 months", "return to full activity and sport"]],
+    ret: "Return to driving 6\u20138 weeks; desk work 2\u20134 weeks; manual labour and sport 4\u20136 months", rf: "Red flags: recurrent DRUJ instability, ulnar nerve branch irritation, stiffness",
+  }),
+  opMini({
+    id: "adams-berger-reconstruction", family: "druj", variant: "Adams\u2013Berger reconstruction", name: "Adams\u2013Berger distal radioulnar ligament reconstruction", cls: "soft-major", pri: 85, region: "wrist",
+    names: ["Adams\u2013Berger reconstruction"],
+    preop: ["Chronic DRUJ instability with an irreparable TFCC (Atzei class 4)"],
+    ind: ["Chronic DRUJ instability with an irreparable TFCC (Atzei class 4), good DRUJ cartilage and a competent sigmoid notch", "A radius that is aligned, or already corrected"],
+    cons: ["Sigmoid notch deficiency or malunion, and radius malalignment, must be corrected first", "DRUJ arthritis (Atzei 5) needs salvage", "Palmaris longus must be present (otherwise a slip of FCR or a toe extensor)"],
+    eq: ["Palmaris longus graft", "Drill (3.5 mm) and guide wires", "Tendon passer", "K-wires if the DRUJ is to be protected", "Image intensifier"],
+    pit: ["Place the radial tunnel just proximal to the lunate fossa and a few millimetres radial to the sigmoid notch, from dorsal to volar", "Make the ulnar tunnel from the ulnar neck to the fovea", "Tension the graft with the DRUJ reduced in neutral rotation", "Protect the dorsal sensory branch of the ulnar nerve"],
+    pos: ["Supine with the arm on a hand table"],
+    find: [opS("instability", "Instability", ["Dorsal", "Volar", "Bidirectional"], 3), opS("cartilage", "DRUJ cartilage", ["Normal", "Chondral change"], 2), opS("notch", "Sigmoid notch", ["Competent", "Deficient"], 2)],
+    tech: [opS("graft", "Graft", ["Palmaris longus", "FCR slip", "Toe extensor"], 3), opS("pinning", "DRUJ protection", ["None", "K-wires"], 2)],
+    steps: [
+      "[[graft:Palmaris longus graft harvested=Palmaris longus|Slip of flexor carpi radialis harvested=FCR slip|Toe extensor graft harvested=Toe extensor]]",
+      "Dorsal approach through the fifth extensor compartment, with a DRUJ capsulotomy preserving the dorsal radioulnar ligament remnant",
+      "Radial tunnel drilled from dorsal to volar just proximal to the lunate fossa and radial to the sigmoid notch, through a small volar incision ulnar to the flexor tendons",
+      "Ulnar tunnel drilled from the ulnar neck to the fovea",
+      "Graft passed through the radial tunnel, both limbs brought to the fovea and through the ulnar tunnel to the ulnar neck",
+      "DRUJ reduced in neutral rotation, the limbs tensioned, wrapped around the ulnar neck and sutured to each other",
+      ["DRUJ held with K-wires to protect the reconstruction", (v) => v.pinning === "K-wires"],
+      "Stability confirmed in neutral, pronation and supination",
+    ],
+    close: ["Capsule and retinaculum repaired", "Skin closed, with the donor site closed", "Sterile dressing and an above-elbow splint applied"],
+    imm: "Above-elbow cast for 4\u20136 weeks, then a below-elbow splint", restr: "No loaded rotation for 3 months", red: "Red flags: fever, wound drainage, numbness, recurrent instability", follow: "Follow-up in 10\u201314 days; K-wires, if used, removed at about 4 weeks",
+    phases: [["Protection", "0\u20136 weeks", "above-elbow cast, finger motion"], ["Early mobilisation", "6\u201310 weeks", "forearm rotation and wrist motion"], ["Strengthening", "10\u201316 weeks", "progressive strengthening"], ["Return to activity", "4\u20136 months", "return to full activity"]],
+    ret: "Return to driving 6\u20138 weeks; desk work 2\u20134 weeks; manual labour 6 months", rf: "Red flags: recurrent instability, graft failure, ulnar nerve branch irritation, stiffness",
   }),
 ];
 
@@ -35122,6 +36666,8 @@ const OP_REVIEW_MILESTONES = {
   "sl-blb-reconstruction": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
   "sl-three-ligament-tenodesis": [{ at: "6w", text: "K-wire removal is due at about 8 weeks" }],
   "mallet-finger-repair": [{ at: "6w", text: "K-wire removal is due at about 4\u20136 weeks" }],
+  "mallet-open-tendon-repair": [{ at: "6w", text: "K-wire removal is due at about 6 weeks, if one was placed" }],
+  "sorl-reconstruction": [{ at: "6w", text: "K-wire removal is due at about 4\u20136 weeks, if wires were placed" }],
   "median-nerve-decompression": [{ at: "3m", text: "Clinical and electrodiagnostic review (anterior interosseous nerve syndrome)" }, { at: "6m", text: "Clinical and electrodiagnostic review (anterior interosseous nerve syndrome)" }],
   "radial-nerve-decompression": [{ at: "3m", text: "Clinical and electrodiagnostic review (posterior interosseous nerve syndrome)" }, { at: "6m", text: "Clinical and electrodiagnostic review (posterior interosseous nerve syndrome)" }],
   "suprascapular-nerve-decompression": [{ at: "3m", text: "Clinical and electrodiagnostic review" }, { at: "6m", text: "Clinical and electrodiagnostic review" }],
@@ -37668,13 +39214,13 @@ export default function App() {
     setFollowupSelectedIds([]);
   }, []);
 
-  const combinedNote = useMemo(() => withAdditionalComments(buildCombinedNote(session), noteComments.visit), [session, noteComments.visit]);
+  const combinedNote = useMemo(() => withAdditionalComments(dashBullets(buildCombinedNote(session)), noteComments.visit), [session, noteComments.visit]);
   const [combinedOverride, setCombinedOverride] = useState(null);
   const edCombined = useNoteEdit(combinedNote, combinedOverride, setCombinedOverride);
   // a new patient starts from a clean note
   useEffect(() => { if (!session.order.length) setCombinedOverride(null); }, [session.order.length]);
   const copyCombinedNote = async () => {
-    const ok = await copyTextRobust(edCombined.text);
+    const ok = await copyTextRobust(wrapForRecord(edCombined.text));
     if (ok) {
       setCombinedCopied(true);
       setCombinedCopyError(false);
