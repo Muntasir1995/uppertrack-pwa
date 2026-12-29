@@ -16680,7 +16680,7 @@ const ORTHOGUIDELINES = "https://www.orthoguidelines.org/";
 // The version is the date this build was made (year.month.day). A clinician can
 // read it ("is my copy today's?") and it says more than 5.31.1 ever did. Change
 // it, and add a line to WHATS_NEW, with each release.
-const APP_VERSION = "2026.10.31";
+const APP_VERSION = "2026.12.29";
 
 // Where suggestions and problems go. The one address to change if it moves.
 const CONTACT_EMAIL = "namanimuntasir@gmail.com";
@@ -16689,14 +16689,11 @@ const CONTACT_EMAIL = "namanimuntasir@gmail.com";
 // notice. Dated groups are added as releases are made.
 const WHATS_NEW = [
   {
-    when: "31 October 2026",
+    when: "29 December 2026",
     items: [
-      "Post-operative review from a summary: paste the operation summary on the post-operative screen and the right template opens, filled in. Choosing by operation or diagnosis works as before.",
-      "Notes and Evidence now open as their own screens from the bottom bar, like Classifications and Measures. Notes are colour-coded by kind of visit; on a tablet in landscape or a desktop, the open note sits beside the other notes. Evidence is laid out by region and subsection.",
-      "Classifications: a new tab at the bottom of the home screen (in place of Recent diagnoses, which stays in the sidebar) and in the sidebar, with every classification in the templates by region and subsection. Tap a grade to see what it means; colour ladders run from mild to severe.",
-      "Visits on hold: when a patient leaves for X-rays or an injection, New patient offers to hold the visit; the hourglass at the top right shows how many are on hold and opens them, to resume exactly as they were. Held visits stay in memory only.",
-      "Post-operative reviews: the note now reads history, examination, assessment, plan and follow-up; restrictions set at surgery take priority over the standard protocol and are shown with every procedure\u2019s own; a ticked complication shows a procedure-specific suggested approach; and plans that contradict each other are flagged.",
-      "Operative notes: your audit of the standards is applied; the note reads in seven parts with closure once after all the technique; combined operations show each procedure\u2019s own restrictions to add or confirm; checks before copying; and a Note Summary that carries confirmed details and previews before it fills anything.",
+      "Clinic notes read as written by a clinician: the history of presenting complaint is in full sentences, with the side, and the note opens at the patient line without a title or summary.",
+      "Investigations: every template asks which tests are done, not done or to request. A test to request goes into the management plan, and the pathway says which tests are usually reviewed before an operation.",
+      "The pathway starts from the treatment already received: what was tried, for how long and with what response. Your own tap always wins.",
     ],
   },
 ];
@@ -17500,17 +17497,128 @@ function ensureHistoryEssentials(c) {
     while (host[at] && host[at].type === "conditional" && !host[at].key && (host[at].fields || []).some((g) => g.key === "prevTreatmentOther")) at++;
     host.splice(at, 0, { type: "conditional", when: (s) => (s.prevTreatment || []).some((o) => !/^none$/i.test(String(o))), fields: [{ ...STANDARD_TREATMENT_RESPONSE }] });
   }
+  // How long it was tried, straight after the response: a trial of three weeks and one of six months lead to different next steps.
+  if (!all.some((f) => f.key === "prevTreatmentDuration")) {
+    const lists = [history.fields, ...sections.map((sec) => sec.fields), ...all.map((f) => f.fields).filter(Array.isArray)].filter(Array.isArray);
+    lists.push(...lists.flatMap((fs) => fs.map((f) => f && f.fields).filter(Array.isArray)));
+    const host = lists.find((fs) => fs.some((f) => f && f.key === "treatmentResponse"));
+    if (host) host.splice(host.findIndex((f) => f.key === "treatmentResponse") + 1, 0, { type: "conditional", when: (s) => (s.prevTreatment || []).some((o) => !/^(none|surgery|closed reduction)$/i.test(String(o))), fields: [{ type: "select", key: "prevTreatmentDuration", label: "How long was it tried?", options: ["Under 6 weeks", "6\u201312 weeks", "3\u20136 months", "Over 6 months"], columns: 2, noteLabel: "Duration of previous treatment" }] });
+  }
   // relevant medical history, always with Other
   const pmh = find(["medHistory", "relevantHistory"]);
   if (!pmh) history.fields.push({ ...STANDARD_MED_HISTORY, options: [...STANDARD_MED_HISTORY.options] });
   else if (!pmh.options.some(isOtherOption)) pmh.options = [...pmh.options, "Other"];
 }
 
+// Which tests are usually looked at before an operation is planned. Draft for surgeon review (29 December 2026). Radiographs come
+// first for every template (ACR Appropriateness Criteria: Acute Shoulder Pain 2024, Chronic Shoulder Pain, Chronic Hand and Wrist
+// Pain); any: one of these is enough. Nerve studies are not listed for carpal tunnel syndrome, because the 2024 AAOS guideline
+// supports the CTS-6 in place of routine nerve studies or ultrasound. The table only prompts: it never blocks a step.
+const INV = {
+  cuff: { any: ["MRI", "Ultrasound"], why: "to confirm the tendon and the size of any tear" },
+  tendon: { any: ["MRI", "Ultrasound"], why: "to confirm the tendon injury and rule out other causes" },
+  labrum: { any: ["MRI"], why: "to assess the labrum and associated injury" },
+  ligament: { any: ["MRI"], why: "to assess the ligaments and cartilage" },
+  bone: { any: ["CT"], why: "to define the fracture before fixation is planned" },
+  joint: { any: ["CT"], why: "to assess the joint surface and bone" },
+  nerve: { any: ["Nerve conduction studies"], why: "to localise the lesion and record its severity" },
+  mass: { any: ["MRI", "Ultrasound"], why: "to confirm the mass and its extent" },
+};
+const INVESTIGATIONS_BEFORE_SURGERY = {
+  "rotator-cuff": [INV.cuff], saps: [INV.cuff], "calcific-tendinitis": [], "long-head-biceps": [INV.cuff], "pec-major-rupture": [INV.tendon],
+  "glenohumeral-instability": [{ any: ["MRI", "CT"], why: "to assess the labrum and bone loss" }], "slap-lesion": [INV.labrum],
+  "gh-osteoarthritis": [{ any: ["CT", "MRI"], why: "to assess the glenoid and the rotator cuff" }], "avn-humeral-head": [{ any: ["MRI"], why: "to stage the necrosis" }],
+  "proximal-humerus-fracture": [INV.bone], "sc-joint": [{ any: ["CT"], why: "to show the direction of displacement and the structures behind the joint" }],
+  "scapular-dyskinesis": [INV.nerve], "lateral-epicondylopathy": [INV.tendon], "medial-epicondylopathy": [INV.tendon], "distal-biceps-rupture": [], "distal-triceps-rupture": [INV.tendon],
+  "distal-humerus-fracture": [INV.bone], "coronoid-terrible-triad": [INV.bone], "elbow-ucl-injury": [INV.ligament], "athletic-elbow-ocd-veo": [{ any: ["MRI"], why: "to assess the lesion and its stability" }],
+  "elbow-osteoarthritis": [INV.joint], "elbow-stiffness": [INV.joint], "ecu-tendinopathy": [INV.tendon],
+  "scapholunate-injury": [INV.ligament], "lt-instability": [INV.ligament], "druj-instability": [INV.ligament], "tfcc-injury": [INV.ligament], "ulnar-impaction": [INV.ligament],
+  "scaphoid-fracture": [{ any: ["CT", "MRI"], why: "to confirm the fracture, its displacement and union" }], "hook-of-hamate-fracture": [{ any: ["CT"], why: "plain films often miss this fracture" }],
+  "perilunate-injury": [], "kienbock-disease": [{ any: ["MRI", "CT"], why: "to stage the disease" }], "carpal-boss": [INV.joint], "stt-arthritis": [],
+  "glomus-tumour": [INV.mass], gctts: [INV.mass],
+  "cubital-tunnel-syndrome": [INV.nerve], "guyons-canal-syndrome": [INV.nerve], "ain-syndrome": [INV.nerve], "pin-syndrome": [INV.nerve], "parsonage-turner-syndrome": [INV.nerve], "double-crush-syndrome": [INV.nerve], "thoracic-outlet-syndrome": [INV.nerve],
+  "suprascapular-neuropathy": [{ any: ["MRI"], why: "to look for a cyst or a cuff tear" }, INV.nerve], "lacertus-syndrome": [],
+};
+// ---- Investigations: done, not done or to request (29 December 2026) --------------------------------------------------------
+// Many patients arrive without an MRI, CT or nerve study. Every template asks, at the top of Imaging and again before the pathway,
+// which tests have been done. Findings are asked only for a test that has not been marked as missing; a test to request goes into
+// the management plan as a decision. Recording findings counts as "done", so nothing has to be ticked twice.
+const INV_TESTS = [
+  { id: "X-ray", note: "radiographs", keys: /^(radiographs(Common|Finding)|img(Views|Radiographs|Recommended|WeightedViews)|initialRadiographs|drfAlignmentFilms|radialHeightMm|radialInclinationDeg|tiltDirection|volarTiltDeg|intraArticularStepMm|ulnarVariance|ulnarVarianceMm|drujCongruent|slGap|slGapStress|slAngle|rsAngle|hamadaGrade|shorteningMeasurement|ccDistance)$/ },
+  { id: "Ultrasound", note: "ultrasound", keys: /^ultrasound(Common|Finding)$/ },
+  { id: "MRI", note: "MRI", keys: /^mri(Common|Finding)$/ },
+  { id: "CT", note: "CT", keys: /^ct(Common|Finding)$/ },
+  { id: "Nerve conduction studies", note: "nerve conduction studies", keys: /^(electrodiagnostic|electrodiagnosticReview|electrodiagnosticSeverity|electrodiagnosticCommon|electrodiagnosticFinding|emgCommon|emgFinding)$/ },
+];
+const INV_MISSING = new Set(["not done", "to request"]);
+const invRecorded = (state, id) => (state.investigations || {})[id] || null;
+const invMissing = (state, id) => INV_MISSING.has(invRecorded(state, id));
+// "done" when ticked, or when findings were recorded for it
+function invStatus(condition, state, id) {
+  const said = invRecorded(state, id); if (said) return said;
+  const t = INV_TESTS.find((x) => x.id === id), img = (condition.sections || []).find((s) => s.id === "imaging");
+  const any = img && resolveFields(img.fields, state).some((f) => t.keys.test(f.key || "") && !needsEmpty(state[f.key]) && !(Array.isArray(state[f.key]) && state[f.key].every((v) => /^not performed$/i.test(v))));
+  return any ? "done" : null;
+}
+function ensureInvestigations(c) {
+  const img = (c.sections || []).find((s) => s.id === "imaging"); if (!img || !Array.isArray(img.fields)) return;
+  const testOf = (f) => {
+    if (f.type === "conditional" && !f.key) { const ids = new Set((f.fields || []).map(testOf)); return ids.size === 1 ? [...ids][0] : null; }
+    // imgEssential is a list of X-ray views in most templates and of several kinds of test in a few
+    if (f.key === "imgEssential") return /investigations|^imaging/i.test(f.label || "") ? null : "X-ray";
+    const t = INV_TESTS.find((x) => x.keys.test(f.key || "") || x.keys.test(String(f.key || "").replace(/Other$/, ""))); return t ? t.id : null;
+  };
+  const present = new Set(), out = [];
+  img.fields.forEach((f) => {
+    const id = testOf(f); if (!id) { out.push(f); return; }
+    present.add(id);
+    const last = out[out.length - 1];
+    if (last && last.invTest === id) last.fields.push(f); else out.push({ type: "conditional", invTest: id, when: (s) => !invMissing(s, id), fields: [f] });
+  });
+  const listed = INV_TESTS.map((t) => t.id).filter((id) => id === "X-ray" || present.has(id) || (INVESTIGATIONS_BEFORE_SURGERY[c.id] || []).some((n) => n.any.includes(id)));
+  const more = [...INV_TESTS.map((t) => t.id).filter((id) => !listed.includes(id)), ...(["shoulder", "elbow", "wrist"].includes(c.region) ? ["MR arthrogram"] : []), "Blood tests", "Other"];
+  img.fields = [
+    { type: "testGrid", key: "investigations", label: "Investigations: done or still needed?", options: listed, defaultOptions: ["Done", "Not done", "To request"], noteText: () => null },
+    { type: "checkbox", key: "investigationsRequest", label: "Other investigations to request", options: more, noteText: () => null },
+    { type: "conditional", when: (s) => (s.investigationsRequest || []).includes("Other"), fields: [{ type: "text", key: "investigationsRequestOther", label: "Specify", noteText: () => null }] },
+    ...out,
+  ];
+}
+const invName = (id) => (INV_TESTS.find((t) => t.id === id) || {}).note || lowerListItem(id);
+const invGridTests = (condition) => { const img = (condition.sections || []).find((s) => s.id === "imaging"), f = img && img.fields.find((x) => x.key === "investigations"); return f ? f.options : []; };
+// What the imaging section says about the tests themselves.
+function investigationLines(condition, state) {
+  const tests = [...new Set([...invGridTests(condition), ...Object.keys(state.investigations || {})])], out = [];
+  const missing = tests.filter((id) => invRecorded(state, id) === "not done");
+  const img = (condition.sections || []).find((s) => s.id === "imaging");
+  const bare = tests.filter((id) => invRecorded(state, id) === "done" && !(img && resolveFields(img.fields, state).some((f) => (INV_TESTS.find((t) => t.id === id) || { keys: /$^/ }).keys.test(f.key || "") && !needsEmpty(state[f.key]))) && !(id === "X-ray" && !needsEmpty(state.imgEssential)));
+  if (bare.length) out.push(sentenceOf(`${humanizeList(bare.map(invName), { preserveCase: true })} done; findings not recorded here`));
+  if (missing.length) out.push(sentenceOf(`Not done to date: ${humanizeList(missing.map(invName), { preserveCase: true })}`));
+  return out;
+}
+// "Request MRI of the right shoulder; review with the result before the plan is finalised."
+function investigationRequests(condition, state, sideOverride) {
+  const asked = [...Object.entries(state.investigations || {}).filter(([, v]) => v === "to request").map(([k]) => k), ...resolveOtherItems(state.investigationsRequest || [], state.investigationsRequestOther)];
+  if (!asked.length) return [];
+  const side = String(sideOverride || state.side || "").toLowerCase(), sideW = side === "right" || side === "left" ? `${side} ` : side === "bilateral" ? "both " : "";
+  const region = { shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "hand" }[condition.region] || SYMPTOM_REGION[condition.id] || "upper limb";
+  const place = `the ${sideW}${region}`.replace(/^the both (.*)$/, "both $1s");
+  const imaging = asked.filter((x) => /^(X-ray|Ultrasound|MRI|CT|MR arthrogram)$/.test(x)), nerve = asked.filter((x) => x === "Nerve conduction studies"), rest = asked.filter((x) => !imaging.includes(x) && !nerve.includes(x));
+  const what = [imaging.length ? `${humanizeList(imaging.map(invName), { preserveCase: true })} of ${place}` : null, nerve.length ? `nerve conduction studies of the ${sideW === "both " ? "upper limbs" : `${sideW}upper limb`}` : null, ...rest.map(lowerListItem)].filter(Boolean);
+  return [`Request ${humanizeList(what, { preserveCase: true })}; review with the ${asked.length > 1 ? "results" : "result"} before the plan is finalised.`];
+}
+const NO_XRAY_FIRST = new Set(["lacertus-syndrome", "ain-syndrome", "pin-syndrome", "carpal-tunnel-syndrome", "wartenberg-syndrome", "radial-tunnel-syndrome", "parsonage-turner-syndrome", "trigger-finger", "dupuytren-disease", "de-quervain", "intersection-syndrome", "extensor-tendon-injuries", "sagittal-band-injury", "double-crush-syndrome", "crps", "glomus-tumour", "cubital-tunnel-syndrome", "guyons-canal-syndrome"]);
+const invBefore = (condition) => [...(NO_XRAY_FIRST.has(condition.id) ? [] : [{ any: ["X-ray"], why: "as the first test" }]), ...(INVESTIGATIONS_BEFORE_SURGERY[condition.id] || [])];
+const investigationGaps = (condition, state) => invBefore(condition).filter((n) => !n.any.some((id) => invStatus(condition, state, id) === "done"));
+// The step at which those tests matter: an operation is named, or the step itself says to review imaging.
+const stepNeedsTests = (node) => SURGERY_KEYWORDS.test(`${node.title || ""} ${node.text || ""}`) || /review imaging|\bMRI\b|\bCT\b|nerve conduction|electrodiagnostic/i.test(node.text || "");
+
 // The history essentials first (they add Other options), then every Other gets its box, shown once Other is chosen.
 [...Object.values(REGIONS).flatMap((r) => getRegionConditions(r)), ...Object.values(GENERAL_ASSESSMENTS)].forEach((c) => {
   ensureHistoryEssentials(c);
   (c.sections || []).forEach((sec) => showOtherBoxOnlyWhenChosen(sec.fields));
   ensureOtherFreeText(c);
+  ensureInvestigations(c);
 });
 
 
@@ -18197,11 +18305,13 @@ function CheckboxGroup({ options, selected, onChange, label }) {
 // back to the app's standard active color. This lets new option sets (see
 // itemOptions) get correct coloring automatically without code changes.
 const TESTGRID_CONCERNING = new Set(["positive", "abnormal", "weak", "painful", "absent", "unstable"]);
+const TESTGRID_REQUEST = new Set(["to request"]);
 const TESTGRID_REASSURING = new Set(["negative", "normal", "intact", "present", "stable"]);
 function testGridOptionColor(opt) {
   const o = opt.trim().toLowerCase();
   if (TESTGRID_CONCERNING.has(o)) return T.amber;
   if (TESTGRID_REASSURING.has(o)) return T.green;
+  if (TESTGRID_REQUEST.has(o)) return T.amber;
   return T.tealDark;
 }
 
@@ -18235,8 +18345,8 @@ function TestGrid({ tests, values, onChange, itemOptions, defaultOptions }) {
                     key={opt}
                     aria-pressed={active}
                     onClick={() => onChange(t, active ? null : optKey)}
-                    className="rounded-lg px-3 py-2 text-[13px] font-semibold active:scale-95 transition"
-                    style={{ minHeight: 44, background: active ? color : T.slateChip, color: active ? "#fff" : T.inkSoft, border: `1px solid ${active ? color : T.border}` }}
+                    className={`rounded-lg ${options.includes("To request") ? "px-2" : "px-3"} py-2 text-[13px] font-semibold active:scale-95 transition`}
+                    style={{ minHeight: 44, minWidth: 44, background: active ? color : T.slateChip, color: active ? "#fff" : T.inkSoft, border: `1px solid ${active ? color : T.border}` }}
                   >
                     {opt}
                   </button>
@@ -18802,9 +18912,71 @@ function StrengthGrid({ muscles, values, onChange }) {
   );
 }
 
+// Tests usually reviewed before a step, when they are not recorded as done. One tap records or requests them; nothing is blocked.
+function TestsBeforeStep({ gaps, state, onSet }) {
+  if (!gaps.length) return null;
+  const inv = state.investigations || {};
+  return (
+    <div data-ut-tests className="rounded-lg px-3 py-2.5 mt-2.5" style={{ background: T.amberTint, border: `1px solid ${T.amber}` }}>
+      {gaps.map((g, i) => {
+        const asked = g.any.filter((id) => inv[id] === "to request"), name = g.any.map(invName).join(" or ");
+        const head = `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+        if (asked.length) return <div key={name} className={`text-[13px]${i ? " mt-2.5" : ""}`} style={{ color: T.ink }}><span className="font-semibold">Requested: {humanizeList(asked.map(invName), { preserveCase: true })}.</span> Review the result before this step is settled.</div>;
+        return (
+          <div key={name} className={i ? "mt-3" : ""}>
+            <div className="text-[13px]" style={{ color: T.ink }}><span className="font-semibold">{head}: not recorded as done.</span> Usually reviewed before this step, {g.why}.</div>
+            <div className="grid grid-cols-2 gap-2 mt-2" role="group" aria-label={`${head} before this step`}>
+              {g.any.flatMap((id) => [["done", `${id === "Nerve conduction studies" ? "Nerve studies" : id} done`], ["to request", `Request ${id === "Nerve conduction studies" ? "nerve studies" : id}`]].map(([v, label]) => (
+                <button key={id + v} aria-pressed={false} onClick={() => onSet({ ...inv, [id]: v })} className="rounded-lg px-2 py-2 text-[13px] font-semibold active:scale-95 transition" style={{ minHeight: 44, background: T.surface, color: T.ink, border: `1px solid ${T.borderStrong}` }}>{label}</button>
+              )))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Shown above the pathway: how far treatment has gone and which tests exist, because both decide where the pathway starts.
+function BeforePlanCard({ condition, state, setField, region }) {
+  const [open, setOpen] = useState(false), [others, setOthers] = useState(false);
+  const fields = needsFields(condition), find = (k) => { const e = (fields.get(k) || []).find((x) => needsShown(x, state)); return e ? e.field : null; };
+  const t = treatmentSoFar(state), grid = find("investigations"), more = find("investigationsRequest");
+  const inv = state.investigations || {}, status = grid ? grid.options.map((id) => [id, invStatus(condition, state, id)]) : [];
+  const complete = status.length > 0 && status.every(([, v]) => v), show = open || !complete;
+  const tx = find("prevTreatment"), resp = t.all.length && !state.treatmentResponse ? find("treatmentResponse") : null, dur = t.care.length && !state.prevTreatmentDuration ? find("prevTreatmentDuration") : null;
+  const phrase = t.none ? "none tried yet" : t.all.length ? `${humanizeList(t.all.map(treatmentWords), { preserveCase: true })}${state.prevTreatmentDuration ? `, ${lowerFirst(state.prevTreatmentDuration)}` : ""}${state.treatmentResponse ? `, ${responseWords(state.treatmentResponse).replace(/^and /, "")}` : ""}` : "not recorded";
+  if (!grid && !tx) return null;
+  return (
+    <div data-ut-before-plan className="rounded-xl px-4 py-3 mb-3" style={{ background: T.surface, border: `1px solid ${T.borderStrong}` }}>
+      <div className="text-[14px] font-semibold mb-1.5" style={{ color: T.ink }}>Before the plan</div>
+      {tx && <div className="text-[13px]" style={{ color: T.inkSoft }}>Treatment so far: <span style={{ color: T.ink }}>{phrase}</span></div>}
+      {t.surgery.length > 0 && <div className="text-[13px] mt-1" style={{ color: T.amberText || T.amber }}>Previous surgery is recorded. The pathway is written for a first operation, so allow for this.</div>}
+      {tx && needsEmpty(state.prevTreatment) && <div className="mt-2"><Field field={tx} state={state} setField={setField} region={region} /></div>}
+      {resp && <div className="mt-2"><Field field={resp} state={state} setField={setField} region={region} /></div>}
+      {dur && <div className="mt-2"><Field field={dur} state={state} setField={setField} region={region} /></div>}
+      {grid && !show && (
+        <div className="flex items-center gap-2">
+          <div className="text-[13px] flex-1" style={{ color: T.inkSoft }}>Investigations: <span style={{ color: T.ink }}>{status.map(([id, v]) => `${id} ${v}`).join(", ")}</span></div>
+          <button onClick={() => setOpen(true)} className="text-[13px] font-semibold px-2" style={{ minHeight: 44, color: T.tealDark }} aria-label="Change investigations">Change</button>
+        </div>
+      )}
+      {grid && show && (
+        <div className="mt-2">
+          <Field field={grid} state={{ ...state, investigations: Object.fromEntries(status.filter(([, v]) => v)) }} setField={(k, v) => setField(k, k === "investigations" ? { ...inv, ...v } : v)} region={region} />
+          {more && !others && needsEmpty(state.investigationsRequest) && <button onClick={() => setOthers(true)} className="text-[13px] font-semibold" style={{ minHeight: 44, color: T.tealDark }}>Request another investigation</button>}
+          {more && (others || !needsEmpty(state.investigationsRequest)) && <Field field={more} state={state} setField={setField} region={region} />}
+          {(state.investigationsRequest || []).includes("Other") && find("investigationsRequestOther") && <Field field={find("investigationsRequestOther")} state={state} setField={setField} region={region} />}
+          <div className="text-[12px]" style={{ color: T.inkSoft }}>A test marked “To request” goes into the management plan.</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* Branching pathway flow — reused across every condition's Management Pathway */
 // A node may carry guidance(state): lines worked out from what has been recorded in the template, shown under its text.
-function PathwayFlow({ schema, answers, chosen, onAnswer, priorTreatmentGiven, guidanceState }) {
+function PathwayFlow({ schema, answers, chosen, onAnswer, priorTreatmentGiven, guidanceState, condition, onInvestigations }) {
   const { effectiveStart, skipped } = skipCompletedInfoSteps(schema, priorTreatmentGiven);
   const trail = [];
   let currentId = effectiveStart;
@@ -18822,6 +18994,10 @@ function PathwayFlow({ schema, answers, chosen, onAnswer, priorTreatmentGiven, g
     } else break;
   }
   const toneColors = { green: { bg: T.greenTint, fg: T.green, border: T.green }, teal: { bg: T.tealTint, fg: T.tealDark, border: T.teal }, amber: { bg: T.amberTint, fg: T.amber, border: T.amber } };
+  // Treatment steps the history has already answered for, and the first step that relies on tests not recorded as done.
+  const already = stepsAlreadyDone(schema, trail, guidanceState);
+  const gaps = condition && onInvestigations && guidanceState ? investigationGaps(condition, guidanceState) : [];
+  const gapAt = gaps.length ? (trail.find((t) => !already.has(t.id) && stepNeedsTests(t.node)) || {}).id : null;
   return (
     <div className="flex flex-col">
       {skipped.length > 0 && (
@@ -18836,7 +19012,9 @@ function PathwayFlow({ schema, answers, chosen, onAnswer, priorTreatmentGiven, g
         <div key={id} className="ut-reveal flex flex-col">
           <div className="rounded-xl px-4 py-3" style={{ background: node.type === "terminal" ? toneColors[node.tone]?.bg || T.slateChip : T.slateChip, border: `1px solid ${node.type === "terminal" ? toneColors[node.tone]?.border || T.border : T.border}` }}>
             <div className="text-[13px] font-semibold mb-0.5" style={{ color: node.type === "terminal" ? toneColors[node.tone]?.fg || T.ink : T.ink }}>{node.title}</div>
+            {already.has(id) && <div className="text-[13px] font-medium" style={{ color: T.tealDark }}>Already tried, from the history</div>}
             <div className="text-[14px]" style={{ color: T.inkSoft }}>{node.text}</div>
+            {id === gapAt && <TestsBeforeStep gaps={gaps} state={guidanceState} onSet={onInvestigations} />}
             {typeof node.guidance === "function" && guidanceState && (() => {
               const lines = node.guidance(guidanceState) || [];
               return lines.length ? (
@@ -19369,6 +19547,7 @@ function abnormalCheck({ key, label, ok = "Normal", ...rest }) {
 function lowerListItem(item) {
   if (typeof item !== "string" || !item) return item;
   if (/^[A-Z]{2,}/.test(item)) return item;
+  if (/^[IVX]+[ABC]?(?=$|[\s,.;(\u2013-])/.test(item)) return item; // grade I, not grade i
   if (/^\d/.test(item)) return item;
   if (/^[A-Z]'/.test(item)) return item;
   if (EPONYM_TERMS_RE.test(item)) return item;
@@ -19455,7 +19634,7 @@ function fieldClause(field, state) {
   }
   // The optional scar site is written inside the skin clause (see below), not as a clause of its own.
   if (key === "inspectionScarSite") return null;
-  const label = field.noteLabel || field.label || "";
+  const label = (field.noteLabel || field.label || "").replace(/^never miss checklist\s*\u2014\s*before the patient leaves$/i, "Checked before the patient leaves");
   // Field labels are Title-Case UI text (e.g. "Cervical Spine Screening");
   // embedded mid-sentence in the generic fallbacks below, every word needs
   // lowering, not just the first letter, or "Cervical Spine Screening
@@ -19513,7 +19692,7 @@ function fieldClause(field, state) {
       // "Standard radiographs", ...) and every variant repeats the modality
       // already supplied by the heading, so they all collapse to one phrase.
       if (/^img/i.test(key) && /radiograph|views/i.test(String(label || ""))) {
-        return `views obtained included ${list}`;
+        return `views obtained: ${list}`;
       }
       if (/^diagTendons$/i.test(key)) {
         const expanded = rawItems.map(expandTendon);
@@ -19524,11 +19703,12 @@ function fieldClause(field, state) {
       if (/(medHistory|relevantHistory)/i.test(key)) return `relevant medical history included ${list}`;
       if (/riskFactor/i.test(key)) return `relevant risk factors included ${list}`;
       if (/mechanismOfInjury/i.test(key)) return `the mechanism of injury was ${list}`;
-      if (/injuryFactors/i.test(key)) return `injury factors included ${list}`;
+      if (/injuryFactors/i.test(key)) return `injury factors: ${list}`;
       if (/(patientGoals|patientPriorities)/i.test(key)) return `the patient's goals included ${list}`;
       if (/inspection/i.test(key)) return list;
       if (/palpation/i.test(key)) return list;
-      if (/abnormal in$/i.test(label)) return `abnormal findings were noted in ${list}`;
+      if (/abnormal in$/i.test(label)) return `abnormal findings were noted in ${list.replace(/ intact\b/g, "")}`;
+      if (/^diagnosis$/i.test(label)) return list;
       if (label) {
         // Labels of the form "Special tests — Rotator Cuff" read awkwardly
         // when dropped straight into a sentence ("special tests — rotator
@@ -19552,7 +19732,7 @@ function fieldClause(field, state) {
         if (rawItems.length && rawItems.every((it) => STATE_WORD_RE.test(String(it).trim()))) {
           return `${lowerLabel} was ${list}`;
         }
-        return `${lowerLabel} included ${list}`;
+        return `${lowerLabel}: ${list}`;
       }
       return list;
     }
@@ -19637,6 +19817,8 @@ function fieldClause(field, state) {
         // "Lichtman stage" + "Stage IIIB" reads "Lichtman stage IIIB", not "Lichtman stage was stage IIIB".
         const kind = (lowerLabel.match(/\b(stage|grade|type|class|zone)$/i) || [])[1], item = lowerListItem(v);
         if (kind && item.toLowerCase().startsWith(`${kind.toLowerCase()} `)) return `${lowerLabel}${item.slice(kind.length)}`;
+        const system = lowerLabel.match(/^(.*\S) classification$/i);
+        if (system && /^(class|type|grade|stage|zone) /i.test(item)) return `${system[1]} ${lowerFirst(item)}`; // "Palmer class 1A"
         return echoedNounClause(lowerLabel, v) || `${lowerLabel} was ${item}`;
       }
       return v;
@@ -19672,7 +19854,7 @@ function fieldClause(field, state) {
         if (/^(none|nil|n\/a)$/i.test(String(v).trim())) return null;
         return `participates in ${v}`;
       }
-      if (/(notable finding|additional detail)$/i.test(label)) return v;
+      if (/(notable finding|additional detail|^findings \(optional\))$/i.test(label)) return v;
       if (label) return `${lowerLabel} was ${v}`;
       return v;
     }
@@ -20076,44 +20258,255 @@ function bloodThinnerBullet(state) {
   return `${label}${humanizeList(agents)}${detail ? ` (${detail})` : ""}.`;
 }
 
-function buildHistory(condition, state) {
-  const typical = condition.sections.find((s) => s.id === "typical");
-  const history = condition.sections.find((s) => s.id === "history");
-  const typicalGroups = typical ? historyGroupsFor(typical.fields, state) : null;
-  const openingSentence = typicalPresentationSentence(typical, state, condition.region, condition);
+// ---- History as a clinician writes it (29 December 2026) --------------------------------------------------------------------
+// Prose built from the recorded answers: the complaint with its duration and cause in one sentence, then the other symptoms, the
+// pain score and its course, function, previous treatment and background. Nothing is added: every phrase comes from an answer.
+const anA = (w) => (/^(8|11|18)(\D|$)|^8\d(\D|$)|^[aeiou]/i.test(w) && !/^(ulnar|uni|use|one)/i.test(w) ? "an" : "a");
+const sentenceOf = (t) => { const x = String(t || "").trim().replace(/[.;,\s]+$/, ""); return x ? `${x.charAt(0).toUpperCase()}${x.slice(1)}.` : null; };
+// Answers whose wording does not fit inside a list.
+const SYMPTOM_FORMS = {
+  "Painful arc": "a painful arc", "Pain overhead": "pain with overhead activity", "Overhead pain": "pain with overhead activity", "Pain lifting": "pain on lifting", "Lifting pain": "pain on lifting",
+  "Pain gripping": "pain on gripping", "Pain throwing": "pain on throwing", "Throwing pain": "pain on throwing", "Pain pushing up": "pain on pushing up", "Pain reaching behind back": "pain on reaching behind the back",
+  "Pain lifting objects": "pain on lifting objects", "Cross-body pain": "pain on cross-body movement", "Bench press pain": "pain on bench pressing", "Push-up pain": "pain on push-ups", "Rest pain": "pain at rest",
+  "Unable to sleep": "disturbed sleep", "Unable to sleep on affected side": "inability to sleep on the affected side", "Radiates down anterior arm": "pain radiating down the anterior arm", "Audible pop": "an audible pop at the time of injury",
+  "Sudden severe attack": "sudden severe attacks", "Dead arm episode": "a dead arm episode", "Finger feels weak": "a weak finger", "Finger feels unstable": "an unstable finger", "Finger locks during flexion": "locking of the finger in flexion",
+  "Finger locks in extension": "locking of the finger in extension", "Finger stuck in flexion": "a finger stuck in flexion", "Finger stuck in extension": "a finger stuck in extension", "Palmar nodule": "a palmar nodule", "Cord": "a palmar cord",
+  "Lump fluctuates": "a lump that fluctuates in size", "Painless lump": "a painless lump", "Drooping fingertip": "a drooping fingertip", "Open wound": "an open wound", "Weak grip": "weak grip", "Reduced in ED": "reduction in the emergency department",
+  "Difficulty overhead": "difficulty with overhead activity", "Functional loss": "loss of function", "Muscle wasting noticed": "muscle wasting", "Tendon slipping": "slipping of the tendon", "Median nerve paresthesia": "median nerve paraesthesia",
+  "Finger held in slight flexion at rest": "a finger held in slight flexion at rest", "Interfering with grip": "interference with grip", "Rotational deformity noticed": "a rotational deformity", "Mechanical block": "a mechanical block",
+  "Recent skin break/penetrating injury near the elbow": "a recent skin break or penetrating injury near the elbow", "Pop or tearing sensation": "a pop or tearing sensation", "Fever/systemic upset": "fever or systemic upset", "Fever/chills": "fever or chills",
+};
+const SYMPTOM_SITES = { "Lateral shoulder": "lateral shoulder pain", "Anterior shoulder": "anterior shoulder pain", "Posterior shoulder": "posterior shoulder pain", "Superior shoulder": "superior shoulder pain", "Bicipital groove": "pain over the bicipital groove", "Localized over AC joint": "pain over the AC joint", "Pain localized to the bicipital groove": "pain over the bicipital groove", "Pain localized over the AC joint": "pain over the AC joint", "Pain over A1 pulley": "pain over the A1 pulley", };
+const SYMPTOM_ACTIVITIES = new Set(["Overhead activities", "Reaching behind back", "Throwing", "Lifting", "Sleeping on shoulder", "Carrying heavy objects", "End-range elevation", "Cycling", "Prolonged gripping", "Vibrating tools", "Weightlifting", "Repetitive wrist loading", "Forearm rotation", "Thumb movement"]);
+const ACTIVITY_WORDS = { "Reaching behind back": "reaching behind the back", "Sleeping on shoulder": "sleeping on the shoulder" };
+const SYMPTOM_CAUSES = new Set(["Tight watch or bracelet", "Handcuffs", "Wrist splint"]);
+const DISTRIBUTION_WORDS = { "Thumb": "thumb", "Index": "index finger", "Middle": "middle finger", "Radial ring finger": "radial side of the ring finger", "Entire hand": "entire hand", "Neck": "neck", "Shoulder": "shoulder", "Elbow": "elbow", "Forearm": "forearm", "Wrist": "wrist", "Hand": "hand", "Fingers": "fingers" };
+const PLACE = "superior|anterior|posterior|lateral|medial|posteromedial|deep|radial|ulnar|dorsal|volar|base of thumb|thumb|periscapular|wrist|mcp|hypothenar|joint|shoulder|elbow|finger|forearm|superolateral";
+const LEAD_PAIN_RE = new RegExp(`^((gradual|persistent|progressive|severe|deep,? poorly localised) )*(${PLACE})[a-z/ -]*\\b(pain|ache)\\b`, "i");
+// Template statements about who usually gets the condition: not symptoms, and not written as this patient's complaint.
+const EPIDEMIOLOGY_RE = /^age\b|\byears\b|predominance|^(male|female)$|^usually|^often|^occasionally|^frequently|may be |^symptoms (often|frequently)|incidental|athlete|sports?$|^adult|^younger patient|^elderly patient|^young patient|^manual labourer|^weightlifter|^repetitive overhead worker|^gymnast$|^known |^previous |^osteoporotic|^routine surveillance|^referred|^review after|^long delay|^no significant trauma|^typically/i;
+const SYMPTOM_RE = /pain|\bache|aching|numb|tingl|par(a)?esthe|weak|stiff|swell|swollen|click|clunk|lock|catch|snap|trigger|difficult|inab|unable|loss of|reduced|decreased|poor endurance|deformit|bruis|instab|giving way|sensation|sense of|apprehension|fatigue|discomfort|wasting|winging|sensitiv|fever|crepitus|drop|clums|lump|nodule|cord\b|contracture|redness|warmth|discolour|colour change|wound|bleeding|prominence|tenderness|allodynia|morning|flare|block/i;
+function symptomSort(items) {
+  const out = { lead: [], symptoms: [], activities: [], causes: [], worse: [], better: [], negative: [], distribution: [], none: false };
+  const add = (k, v) => { if (v && !out[k].some((x) => x.toLowerCase() === v.toLowerCase())) out[k].push(v); };
+  items.forEach((raw) => {
+    const it = String(raw).trim();
+    if (/^(none|no symptoms|asymptomatic)$/i.test(it)) { out.none = true; return; }
+    if (SYMPTOM_SITES[it]) return add("lead", SYMPTOM_SITES[it]);
+    if (DISTRIBUTION_WORDS[it]) return add("distribution", DISTRIBUTION_WORDS[it]);
+    if (SYMPTOM_ACTIVITIES.has(it)) return add("activities", ACTIVITY_WORDS[it] || lowerListItem(it));
+    if (SYMPTOM_CAUSES.has(it)) return add("causes", `${it === "Handcuffs" ? "" : "a "}${lowerListItem(it)}`);
+    if (/^(worse|symptoms worse|symptoms worsened)\b/i.test(it)) return add("worse", it.replace(/^(symptoms )?(worse|worsened) (with|by) /i, "").replace(/^(symptoms )?(worse|worsened) (while |after )/i, "$3").replace(/^while /, ""));
+    if (/^(relieved|improved)\b/i.test(it)) return add("better", it.replace(/^(relieved|improved) (by|with|after) /i, "").replace(/^removing/, "removing"));
+    if (it === "Rest improves symptoms") return add("better", "rest");
+    if (/^(no|minimal|minimal or absent) /i.test(it)) return add("negative", lowerListItem(it));
+    if (LEAD_PAIN_RE.test(it) && !/\b(with|on|during|when|after) /i.test(it)) return add("lead", lowerListItem(it));
+    const w = SYMPTOM_FORMS[it] || lowerListItem(it).replace(/^unable to /i, "inability to ").replace(/^worse /, "symptoms worse ").replace(/^pain worse with/, "pain that is worse with");
+    add("symptoms", /^((painless|painful|dorsal|palmar|volar|small|firm|visible|palpable|visible or palpable|cosmetic|mucous|wound|nail bed|bump|progressive|rotational|dorsal wrist|step)\b[ a-z]*)?\b(lump|nodule|bump|deformity|cyst|cord|problem|prominence|contracture)\b/.test(w) && !/s$/.test(w) && !/^(a|an|the|cosmetic deformity|wrist deformity|deformity)\b/.test(w) ? `${anA(w)} ${w}` : w);
+  });
+  return out;
+}
+// "lateral shoulder pain" and "posterior shoulder pain" read as "lateral and posterior shoulder pain".
+function joinLead(list) {
+  const groups = [];
+  list.forEach((x) => { const m = x.match(/^([a-z-]+) ((?:shoulder|elbow|wrist|thumb|forearm) pain)$/); const g = m && !LEAD_ADJECTIVE_RE.test(m[1]) && groups.find((q) => q.end === m[2]); if (g) g.places.push(m[1]); else groups.push(m && !LEAD_ADJECTIVE_RE.test(m[1]) ? { end: m[2], places: [m[1]] } : { text: x }); });
+  return humanizeList(groups.map((g) => g.text || `${humanizeList(g.places)} ${g.end}`), { preserveCase: true });
+}
+const LEAD_ADJECTIVE_RE = /^(severe|gradual|persistent|progressive|deep|diffuse|burning|painful)\b/i;
+// "right" goes next to the place, after a word that describes the pain: "severe right wrist pain".
+function sidedLead(lead, sideW) {
+  if (!sideW) return lead;
+  if (/^base of thumb pain/.test(lead)) return lead.replace("base of thumb pain", `pain at the base of the ${sideW}thumb`);
+  if (/^pain (over|at) the /.test(lead)) return lead.replace(/^(pain (?:over|at) the )/, `$1${sideW}`);
+  const m = lead.match(/^((?:severe|gradual|persistent|progressive|deep)) (?!and|or)(.*)$/);
+  return m ? `${m[1]} ${sideW}${m[2]}` : `${sideW}${lead}`;
+}
+// A symptom already contained in a fuller one is said once: "swelling" beside "swelling over the posterior elbow".
+const symptomWords = (t) => { const w = new Set(String(t).toLowerCase().replace(/\(.*?\)/g, " ").replace(/-sided|\bsided\b/g, "").replace(/ies\b/g, "y").split(/[^a-z]+/).filter((x) => x.length > 2 && !/^(the|and|with|over|affecting|onset|gradual|during|activities|activity|movements?|occasionally|late|area)$/.test(x))); return w; };
+function dropContained(list, against) {
+  const all = [...list, ...(against || [])].map((x) => [x, symptomWords(x)]);
+  return list.filter((x, i) => { const w = all[i][1]; return !w.size || !all.some(([, o], k) => k !== i && (o.size > w.size || (o.size === w.size && k < i)) && [...w].every((q) => o.has(q))); });
+}
+const MECHANISM_PHRASES = [
+  [/^atraumatic$/i, "with no history of trauma"], [/^(spontaneous|gradual)( onset)?$/i, (m) => `of ${m[1].toLowerCase()} onset`], [/^degenerative$/i, "of degenerative origin"],
+  [/^unknown$/i, "of unknown mechanism"], [/^(repetitive overuse|overuse|repetitive overload|repetitive loading|repetitive strain)$/i, (m) => `secondary to ${m[1].toLowerCase()}`],
+  [/^(trauma|traumatic|direct trauma|acute trauma|minor trauma|high-energy trauma)$/i, (m) => `following ${m[1].toLowerCase().replace("traumatic", "trauma")}`],
+  [/^(acute injury|following injury)$/i, "following an acute injury"], [/^sudden during (.*)$/i, (m) => `of sudden onset during ${m[1]}`], [/^gradual with (.*)$/i, (m) => `of gradual onset with ${m[1]}`],
+  [/^(after|following) /i, (m, v) => lowerFirst(v)], [/^part of /i, (m, v) => `as ${lowerFirst(v)}`], [/^no identifiable/i, (m, v) => `with ${lowerFirst(v)}`], [/^post-operative$/i, "after surgery"],
+  [/^heavy lifting$/i, "following heavy lifting"], [/^bench press$/i, "after an injury while bench pressing"], [/^throwing$/i, "related to throwing"], [/^sports?$/i, "after an injury during sport"], [/^contact sport$/i, "after an injury during contact sport"], [/^(golf|baseball\/softball|cricket|racquet sports|ball sports)$/i, (m) => `related to ${m[1].toLowerCase()}`],
+  [/^(mvc|motor vehicle collision)$/i, "following a motor vehicle collision"], [/^(knife|saw)$/i, (m) => `following a ${m[1].toLowerCase()} injury`], [/^glass$/i, "following a glass injury"], [/^machinery$/i, "following a machinery injury"],
+  [/^(foosh|fall onto (an )?outstretched hand|fall on an outstretched hand|fall onto outstretched hand \(foosh\))$/i, "following a fall onto an outstretched hand"], [/^high-energy foosh$/i, "following a high-energy fall onto an outstretched hand"],
+  [/^fall onto (shoulder|point of shoulder|point of elbow)$/i, (m) => `following a fall onto the ${m[1].toLowerCase().replace("point of ", "point of the ")}`], [/^fall onto outstretched hand (.*)$/i, (m) => `following a fall onto an outstretched hand ${m[1]}`],
+  [/^(crush|hyperflexion|avulsion|degloving|blast)$/i, (m) => `following ${anA(m[1])} ${m[1].toLowerCase()} injury`], [/^guillotine \/ sharp$/i, "following a sharp (guillotine) injury"], [/^crush-laceration$/i, "following a crush laceration"],
+  [/^repetitive overhead/i, (m, v) => `secondary to ${lowerFirst(v)}`], [/^chronic\/attritional/i, (m, v) => `of ${lowerFirst(v)} origin`], [/^indirect force/i, (m, v) => `following ${lowerFirst(v)}`], [/^nail or cuticle trauma$/i, "following nail or cuticle trauma"],
+  [/^(.*(flexion|extension|trauma|deviation|clothing)( .*)?|hyperflexion|finger caught.*)$/i, (m, v) => (/^finger caught/i.test(v) ? "after the finger was caught in clothing" : /injury$/i.test(v) ? `following ${anA(v)} ${lowerListItem(v)}` : `following ${lowerListItem(v)}`)],
+  [/^(fall|direct|twisting|forced|sporting|road|crush|motorcycle|cycling|ball|finger|punch|sharp|bite|laceration|volar|industrial|axial|ski|hyper|door|saw|machinery|penetrating|human|animal|splinter|puncture|traction|seizure|open|heavy|acute|minor|high)/i, (m, v) => `following ${anA(v)} ${lowerListItem(v)}`],
+];
+function mechanismPhrase(v, typed) {
+  const t = String(v || "").trim(); if (!t) return null;
+  if (typed) return null;
+  for (const [re, out] of MECHANISM_PHRASES) { const m = t.match(re); if (m) return typeof out === "function" ? out(m, t) : out; }
+  return null;
+}
+const smokingWords = (v) => (v === "Yes" ? "the patient smokes" : v === "No" ? "the patient does not smoke" : `smoking status: ${lowerFirst(v)}`);
+const PROGRESSION_WORDS = { "Improving": ["has been", "progressively improving"], "Worsening": ["has been", "progressively worsening"], "Rapidly worsening": ["has been", "rapidly worsening"], "Stable/unchanged": ["has", "remained stable"], "Fluctuating": ["has", "fluctuated"] };
+// Fields that need a sentence of their own rather than "label was value".
+const HISTORY_SENTENCES = {
+  smoking: smokingWords, smoker: smokingWords, smokingStatus: smokingWords,
+  level: (v) => `the patient plays at a ${v.toLowerCase()} level`, competitionLevel: (v) => `level of play: ${lowerFirst(v)}`, competitiveLevel: (v) => `level of play: ${lowerFirst(v)}`, primarySport: (v) => `the patient's main sport is ${v}`,
+  episodeCount: (v) => `there ${Number(v) === 1 ? "has been 1 episode" : `have been ${v} episodes`} to date`, direction: (v) => `the direction of instability is ${v.toLowerCase()}`,
+  reduction: (v) => ({ "Self-reduced": "the joint reduced spontaneously or was self-reduced", "Emergency Department": "the joint was reduced in the emergency department", "Operating Theatre": "the joint was reduced in the operating theatre" }[v]),
+  associatedFracture: (v) => (v === "Yes" ? "there was an associated fracture" : "there was no associated fracture"), openInjury: (v) => (v === "Yes" ? "the injury is open" : "the injury is closed"), openFracture: (v) => (v === "Yes" ? "the fracture is open" : "the fracture is closed"),
+  polytrauma: (v) => (v === "Yes" ? "the patient has multiple injuries" : "there are no other major injuries"), growthRate: (v) => `it is ${v === "Not changing" ? "not changing in size" : v === "Unknown" ? "not known whether it has grown" : v.toLowerCase()}`,
+  independentADLs: (v) => (v === "Yes" ? "the patient is independent in activities of daily living" : "the patient is not independent in activities of daily living"), patientExpectations: (v) => `the patient's expectations: ${v}`,
+  fineMotorDemands: (v) => `fine motor demands are ${v.toLowerCase()}`, functionalStatusBefore: (v) => ({ "Independent": "the patient was independent before the injury", "Walking aid": "the patient used a walking aid before the injury", "Nursing home": "the patient lived in a nursing home before the injury" }[v]),
+  handDominanceNote: () => null, recurrence: (v) => (v === "Yes" ? "this is recurrent disease" : "there is no previous recurrence"), painLevel: (v) => (v === "None" ? "there is no pain" : `pain is ${v.toLowerCase()}`), progression: (v) => `the contracture is ${v.toLowerCase()}`,
+};
+const treatmentWords = (t) => ({ "Rest": "rest", "Injection": "an injection", "Corticosteroid injection": "a corticosteroid injection", "Steroid injection": "a steroid injection", "Splint": "a splint", "Sling": "a sling", "Splint/brace": "a splint or brace", "Splinting/bracing": "splinting or bracing", "Wrist splint": "a wrist splint", "Brace": "a brace", "Surgery": "surgery", "Observation": "observation", "Thumb spica splint": "a thumb spica splint", "Night elbow splint": "a night elbow splint", "Static splint": "a static splint", "Dynamic splint": "a dynamic splint", "Immobilisation (cast, splint or sling)": "immobilisation in a cast, splint or sling", "Compression/elbow pad": "a compression or elbow pad" }[t] || lowerListItem(t).replace(/^previous (.*)$/, "$1"));
+const responseWords = (v) => (/^good|^complete/i.test(v) ? "with a good response" : /^partial/i.test(v) ? "with only a partial response" : /^temporary/i.test(v) ? "with temporary benefit" : /^(none|no\b)/i.test(v) ? "without benefit" : /^worse/i.test(v) ? "and symptoms became worse" : `with ${anA(v)} ${lowerFirst(v)} response`);
+function durationWords(text) {
+  const t = String(text || "").trim(); if (!t) return null;
+  const m = t.match(/^(\d+(?:\.\d+)?(?:\s*[\u2013-]\s*\d+)?|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s*[- ]?\s*(day|week|month|year|hour|d|w|m|y|wk|wks|mo|mth|mths|yr|yrs)s?$/i);
+  if (m) { const u = { d: "day", w: "week", wk: "week", m: "month", mo: "month", mth: "month", y: "year", yr: "year" }[m[2].toLowerCase().replace(/s$/, "")] || m[2].toLowerCase(); const n = m[1].replace(/\s/g, "").toLowerCase(); return { history: `${anA(n)} ${n}-${u} history of`, ago: `${n} ${u}${n === "1" || n === "one" ? "" : "s"} ago` }; }
+  if (/^(since|for|from|over|about|approximately|around|more than|less than|under|several|a few|few|many)\b/i.test(t)) return { tail: /^(since|for|from|over)\b/i.test(t) ? lowerFirst(t) : `for ${lowerFirst(t)}`, ago: `${lowerFirst(t)} ago` };
+  return { tail: `for ${t}`, ago: /ago$|today|yesterday/i.test(t) ? lowerFirst(t) : `${t} ago` };
+}
+const SYMPTOM_REGION = { "carpal-tunnel-syndrome": "hand", "cubital-tunnel-syndrome": "hand", "guyons-canal-syndrome": "hand", "lacertus-syndrome": "forearm", "ain-syndrome": "hand", "pin-syndrome": "hand", "wartenberg-syndrome": "hand", "suprascapular-neuropathy": "shoulder", "hypothenar": "hand", "radial-tunnel-syndrome": "forearm", "proximal-median-neuropathy": "forearm" };
+function historyNarrative(sections, state, condition, sideOverride) {
+  const fields = sections.flatMap((s) => (s ? resolveFields(s.fields, state) : []));
+  const used = new Set(), val = (re) => { const f = fields.find((x) => re.test(x.key || "") && !needsEmpty(state[x.key])); if (f) used.add(f.key); return f ? { f, v: state[f.key] } : null; };
+  const listOf = (f) => resolveOtherItems(state[f.key] || [], state[`${f.key}Other`]);
+  const side = String(sideOverride || state.side || "").toLowerCase(), sideW = side === "right" || side === "left" ? `${side} ` : "";
+  const region = SYMPTOM_REGION[condition.id] || ({ shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "hand" }[condition.region] || "upper limb");
+  // --- symptoms: the ticked symptom lists, then the typical features that are symptoms
+  const typical = [], symptomItems = [], noneOf = [];
+  fields.forEach((f) => {
+    if (f.type !== "checkbox" || needsEmpty(state[f.key])) return;
+    if (/^typicalPresentation/i.test(f.key)) { used.add(f.key); typical.push(...listOf(f)); }
+    else if ((/symptom/i.test(f.key) || /painChar/i.test(f.key)) && !/mediastinal|^associatedInj/i.test(f.key) && !/associated injur/i.test(f.label || "")) {
+      // "None" under "Neurological symptoms" means no neurological symptoms, not a patient without symptoms.
+      used.add(f.key); const l = listOf(f), only = /^current symptoms$|^symptoms$/i.test(f.label || "") ? null : lowerFirst(f.label || "symptoms");
+      l.forEach((x) => { if (only && /^none$/i.test(x)) { if (l.length === 1) noneOf.push(`no ${only}`); } else symptomItems.push(x); });
+    }
+  });
+  const covered = new Set(symptomItems.flatMap(meaningfulWords));
+  const typicalSymptoms = typical.filter((t) => SYMPTOM_RE.test(t) && !EPIDEMIOLOGY_RE.test(t) && !meaningfulWords(t).every((w) => covered.has(w)));
+  const features = typical.filter((t) => !(SYMPTOM_RE.test(t) && !EPIDEMIOLOGY_RE.test(t)));
+  const s = symptomSort([...symptomItems, ...typicalSymptoms]);
+  s.negative.push(...noneOf);
+  const body = { shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "hand" }[condition.region];
+  s.lead = s.lead.map((x) => (body && /^(medial|lateral|posterior|anterior|posteromedial|ulnar-sided|radial-sided) pain$/.test(x) ? x.replace(/ pain$/, ` ${body} pain`) : x));
+  s.lead = dropContained(s.lead); s.symptoms = dropContained(s.symptoms, s.lead);
+  const weak = val(/^weakness$/i);
+  if (weak) { if (/^none$/i.test(weak.v)) s.negative.push("no weakness"); else s.symptoms.push(/^pseudo/i.test(weak.v) ? "pseudoparalysis" : `${weak.v.toLowerCase()} weakness`); }
+  // --- cause and time
+  const mech = val(/^mechanism$/i) || val(/^mechanismOfInjury/i) || val(/^acuteMechanismDetail$/i), extraMech = val(/^mechanismOfInjury/i);
+  const mechItems = [mech, extraMech].filter((x, i, a) => x && (i === 0 || x.f !== a[0].f)).flatMap((x) => (Array.isArray(x.v) ? listOf(x.f) : [resolveOtherValue(x.v, state[`${x.f.key}Other`])])).filter(Boolean);
+  const phrases = [], spokenMech = [];
+  mechItems.forEach((m) => { const p = mechanismPhrase(m); if (p) phrases.push(p); else spokenMech.push(m); });
+  const cause = [...new Set(phrases)], follow = cause.filter((p) => p.startsWith("following ")).map((p) => p.slice(10)), restOf = cause.filter((p) => !p.startsWith("following "));
+  const heads = restOf.map((p) => (p.match(/^(related to|secondary to) /) || [])[1] || p), byHead = [...new Set(heads)].map((h) => { const l = restOf.filter((p, i) => heads[i] === h); return l.length > 1 ? `${h} ${humanizeList(l.map((p) => p.slice(h.length + 1)), { preserveCase: true })}` : l[0]; });
+  const all = [...(follow.length ? [`following ${humanizeList(follow, { preserveCase: true })}`] : []), ...byHead], merged = all.length ? [humanizeList(all, { preserveCase: true })] : [];
+  const onset = val(/^onset$/i), date = val(/^injuryDate$/i), since = val(/^(timeSinceInjury|timeFromInjury|timeSinceInjurySurgery|injuryTime)$/i), dur = val(/^duration$/i);
+  const onsetPhrase = !onset || merged.some((p) => /onset/.test(p)) ? null : /^(acute|gradual|sudden|insidious|spontaneous)$/i.test(onset.v) ? `of ${onset.v.toLowerCase()} onset` : lowerFirst(onset.v).replace(/^acute /, "after acute ").replace(/^post-traumatic$/, "after trauma");
+  const injuryLike = !!(date || since) || merged.some((p) => /^(following|sustained|after)/.test(p));
+  const injured = (since && durationWords(since.v)) || null;
+  const reviewOf = /operation|surgery|arthroplasty|replacement/i.test((since || dur || { f: {} }).f.label || "") && /review/.test(condition.id);
+  const when = reviewOf ? null : date ? `on ${formatDateDMY(date.v)}${injured ? ` (${injured.ago})` : ""}` : injured ? injured.ago : null;
+  const durLabel = dur && /since (injury|trigger)|injury|trigger/i.test(dur.f.label || "");
+  const d = dur ? durationWords(dur.v) : null;
+  const digits = val(/^affectedDigits?$/i), digitList = digits ? (Array.isArray(digits.v) ? digits.v : [digits.v]) : [];
+  const digitText = digitList.length ? `${humanizeList(digitList.map((x) => x.toLowerCase()))}${digitList.length === 1 && digitList[0] === "Thumb" ? "" : digitList.length === 1 ? (/hand|finger/i.test(digitList[0]) ? "" : " finger") : digitList.at(-1) === "Thumb" ? "" : " fingers"}` : null;
+  // --- first sentence
+  const hadLead = s.lead.length > 0; let lead;
+  if (hadLead) lead = sidedLead(joinLead(s.lead), digitText ? "" : sideW);
+  else if (s.symptoms.length) { const at = Math.max(0, s.symptoms.findIndex((x) => /^(joint |burning |throbbing |pinpoint |severe |constant )?pain$|^pain over/.test(x))); const take = s.symptoms.length > 2 ? s.symptoms.splice(at, 1) : s.symptoms.splice(0); lead = humanizeList(take, { preserveCase: true }); const place = digitText || lead.toLowerCase().includes(region) ? null : ` ${/affecting/.test(lead) ? "" : "affecting "}the ${sideW}${region}`; if (place) lead += place; else if (!digitText && lead.toLowerCase().startsWith(region)) lead = `${sideW}${lead}`; else if (!digitText && sideW) lead += ` on the ${sideW.trim()}`; }
+  else lead = injuryLike && !digitText ? `${anA(`${sideW}${region}`)} ${sideW}${region} injury` : digitText ? "symptoms" : `${sideW}${region} symptoms`;
+  if (digitText) lead = `${lead} affecting the ${sideW}${digitText}`;
+  const anything = hadLead || symptomItems.length || typical.length || mechItems.length || onset || when || d || digitText || s.none;
+  const out = [];
+  const timeOf = since || dur;
+  if (reviewOf && timeOf) out.push(`The patient attends for review of the ${sideW}${region} replacement, ${/^\d/.test(timeOf.v) ? `${timeOf.v} after surgery` : `time since surgery ${timeOf.v}`}`);
+  if (anything) {
+    const quiet = s.none && !hadLead && !s.symptoms.length && !/ affecting /.test(lead);
+    if (quiet) out.push("The patient is asymptomatic");
+    const tail = [d && !d.history && !durLabel ? d.tail : null, onsetPhrase, ...merged, when ? (/^(following|sustained|after)/.test(merged[0] || "") && !/ and (related|secondary|of) /.test(merged[0]) ? when : merged.length ? `(injury ${when})` : `following an injury ${when}`) : null, d && durLabel && !reviewOf ? (when ? null : `${d.ago || d.tail}`) : null].filter(Boolean).join(" ");
+    if (quiet) { if (tail || (d && d.history && !durLabel)) { out[out.length - 1] = `The patient presents with ${d && d.history && !durLabel ? `${d.history} ` : ""}a ${sideW}${region} problem ${tail}`; out.push("There are no current symptoms"); } } else out.push(`The patient presents with ${d && d.history && !durLabel ? `${d.history} ` : ""}${lead}${tail ? ` ${tail}` : ""}`);
+  }
+  spokenMech.forEach((m) => out.push(`Mechanism: ${m}`));
+  if (s.symptoms.length) out.push(`${hadLead || out.length ? "Symptoms" : "Symptoms"} include ${humanizeList(s.symptoms, { preserveCase: true })}`);
+  if (s.distribution.length) out.push(`Symptoms involve the ${humanizeList(s.distribution)}`);
+  const worse = [...s.activities, ...s.worse];
+  if (worse.length || s.better.length || s.causes.length) out.push([`${hadLead ? "Pain is" : "Symptoms are"} `, [worse.length ? `aggravated by ${humanizeList(worse, { preserveCase: true })}` : null, s.causes.length ? `associated with ${humanizeList(s.causes, { preserveCase: true })}` : null, s.better.length ? `relieved by ${humanizeList(s.better, { preserveCase: true })}` : null].filter(Boolean).join(" and ")].join(""));
+  if (s.negative.length) out.push(`There is ${humanizeList(s.negative, { preserveCase: true })}`);
+  const pain = fields.find((f) => f.type === "vas" && state[f.key]); if (pain) used.add(pain.key);
+  const prog = val(/^symptomProgression$/i), pw = prog ? PROGRESSION_WORDS[prog.v] || ["has been", String(prog.v).toLowerCase()] : null;
+  const symptomsHave = (w) => `Symptoms ${w[0].replace(/^has/, "have")} ${w[1]} since onset`;
+  if (pain && pw && hadLead) out.push(`Pain is currently rated at ${state[pain.key]}/10 and ${pw[0]} ${pw[1]} since onset`);
+  else { if (pain) out.push(`Pain is currently rated at ${state[pain.key]}/10`); if (pw) out.push(symptomsHave(pw)); }
+  // --- function and goals
+  const func = fields.find((f) => /functionalLimit/i.test(f.key || "") && !needsEmpty(state[f.key]));
+  if (func) {
+    used.add(func.key); const said = [...s.symptoms, lead].map(symptomWords), items = listOf(func).filter((x) => { const w = symptomWords(x); return !/^(unable|difficulty|reduced|loss)/i.test(x) || !w.size || !said.some((o) => [...w].every((q) => o.has(q) || q === "unable")); });
+    if (items.length === 1 && /^none$/i.test(items[0])) out.push("There is no functional limitation");
+    else {
+      const own = items.filter((x) => /^(difficulty|unable|pain|reduced|discomfort|restricted|cosmetic|sleep disturbance|off work|avoids|catching on)/i.test(x)), plain = items.filter((x) => !own.includes(x));
+      const ownText = own.map((x) => lowerListItem(x).replace(/^unable to /, "inability to ").replace(/^off work$/, "being off work").replace(/^avoids contact/, "avoidance of contact").replace(/^restricted/, "restricted"));
+      const plainText = plain.length ? `difficulty ${plain.every((x) => /^\S+ing\b/i.test(x)) ? "" : "with "}${humanizeList(plain.map((x) => ({ "Sports": "sport", "Work": "work", "Occupation": "work", "Sleep": "sleep", "Overhead reach": "overhead reach", "Keyboard": "keyboard use", "Handshake": "shaking hands", "Grip": "gripping", "Pinch": "pinching", "Tools": "using tools", "Fastening bra": "fastening a bra", "Lifting child": "lifting a child" }[x] || x)))}` : null;
+      out.push(`${plainText && !ownText.length ? "The patient has" : "The patient reports"} ${humanizeList([...ownText, plainText].filter(Boolean), { preserveCase: true })}`);
+    }
+  }
+  fields.filter((f) => /^(patientGoals|patientPriorities|functionalGoals)$/i.test(f.key || "") && !needsEmpty(state[f.key])).forEach((f) => { used.add(f.key); const l = listOf(f); if (l.length) out.push(`The patient's ${/priorit/i.test(f.key) ? (l.length > 1 ? "priorities are" : "priority is") : l.length > 1 ? "goals are" : "goal is"} ${humanizeList(l.map((x) => (/^(restore|improve|preserve|maintain|regain|avoid|straighten)\b/i.test(x) ? `to ${lowerFirst(x)}` : /^return to/i.test(x) ? lowerFirst(x) : lowerListItem(x))), { preserveCase: true })}`); });
+  // --- previous treatment, on its own line
+  const tx = fields.find((f) => f.key === "prevTreatment"), txLine = [];
+  if (tx && !needsEmpty(state.prevTreatment)) {
+    used.add("prevTreatment"); const items = listOf(tx), real = items.filter((t) => !/^(none|nil)$/i.test(t));
+    ["treatmentResponse", "prevTreatmentDuration"].forEach((k) => used.add(k));
+    if (!real.length) { if (items.length) txLine.push("No treatment has been tried to date"); } // "Other" with nothing typed is not "none"
+    else {
+      const given = /given/i.test(tx.label || ""), dn = state.prevTreatmentDuration ? `, tried for ${lowerFirst(state.prevTreatmentDuration)}` : "", rv = fields.some((f) => f.key === "treatmentResponse") && state.treatmentResponse;
+      txLine.push(`${given ? "Treatment so far has included" : "Previous treatment has included"} ${humanizeList(real.map(treatmentWords), { preserveCase: true })}${dn}${rv ? `, ${responseWords(rv)}` : ""}`);
+    }
+  } else ["treatmentResponse", "prevTreatmentDuration"].forEach((k) => used.add(k)); // a response to no recorded treatment says nothing
+  const inj = val(/^injectionCount$/i), injR = val(/^injectionResponse$/i);
+  if (inj || injR) txLine.push(`${inj ? `${inj.v} injection${Number(inj.v) === 1 ? " has" : "s have"} been given` : "The injection was given"}${injR ? `, ${responseWords(injR.v)}` : ""}`);
+  // --- background: risk factors, sport and whatever else was recorded
+  const back = [];
+  if (features.length) {
+    const drop = (t) => (/^age\b|years/i.test(t) && state.age != null && state.age !== "") || (/^(male|female)( predominance)?$/i.test(t) && state.gender);
+    const kept = features.filter((t) => !drop(t)).map((t) => ({ "Male": "male sex", "Female": "female sex" }[t] || t)); if (kept.length) back.push(`Features typical of ${conditionNameInText(condition)}: ${humanizeList(kept)}`);
+  }
+  fields.filter((f) => /riskFactor/i.test(f.key || "") && !needsEmpty(state[f.key])).forEach((f) => { used.add(f.key); const l = listOf(f); if (l.length === 1 && /^no(ne| known)/i.test(l[0])) back.push("There are no known risk factors"); else if (l.length) back.push(`Risk factors include ${humanizeList(l.map((t) => ({ "Male": "male sex", "Female": "female sex" }[t] || t)))}`); });
+  // free questions that had no sentence of their own
+  resolveFieldsUnique(fields).forEach((f) => {
+    if (used.has(f.key) || isPatientLevelField(f) || needsEmpty(state[f.key])) return;
+    if (Array.isArray(state[f.key]) && state[f.key].length === 1 && /^none$/i.test(state[f.key][0])) { back.push(`${sentenceCaseTitle(f.noteLabel || f.label || "Other")}: none`); return; }
+    if (f.key === "side" || f.key === "prevTreatmentOther" || f.key === "mechanismOther") return;
+    const own = HISTORY_SENTENCES[f.key]; const v = f.type === "select" ? resolveOtherValue(state[f.key], state[`${f.key}Other`]) : state[f.key];
+    const c = own && v != null && v !== "" ? own(v) : fieldClause(f, state); if (!c) return;
+    const plainLabel = (f.noteLabel || f.label || "").split(" ").map(lowerListItem).join(" ");
+    if (!own && c.startsWith(`${plainLabel} was `)) { back.push(`${plainLabel}: ${c.slice(plainLabel.length + 5)}`); return; }
+    back.push(/^participates in /.test(c) ? `The patient ${c}` : /^these have been/.test(c) ? c.replace("these have", "symptoms have") : c);
+  });
+  const line = (list) => list.map(sentenceOf).filter(Boolean).join(" ");
+  return [line(out), line(txLine), line(back)].filter(Boolean).join("\n") || null;
+}
+const resolveFieldsUnique = (fields) => { const seen = new Set(); return fields.filter((f) => f.key && !seen.has(f.key) && seen.add(f.key)); };
 
-  // Typical Patient content (risk factors etc.) is shared regardless of
-  // laterality; History content is what's actually documented independently
-  // per limb, so only that part splits into Right/Left bullet groups. The
-  // unilateral case merges both sections' groups into one combined set so
-  // "presenting complaint" content from either section reads as a single
-  // bullet rather than two.
+function buildHistory(condition, state) {
+  const typical = condition.sections.find((s) => s.id === "typical"), history = condition.sections.find((s) => s.id === "history");
+  const thinners = bloodThinnerBullet(state);
   if (state.side === "Bilateral" && history) {
-    const rightState = dedupeSymptomsAgainstTypical(typical, { ...state, ...(state.limbData?.right || {}) });
-    const leftState = dedupeSymptomsAgainstTypical(typical, { ...state, ...(state.limbData?.left || {}) });
-    const rightGroups = historyGroupsFor(history.fields, rightState);
-    const leftGroups = historyGroupsFor(history.fields, leftState);
+    // What describes the patient or the condition is said once; each limb then has its own account.
     const parts = [];
-    if (openingSentence) parts.push(openingSentence);
-    const typicalText = typicalGroups && historyGroupsToText(typicalGroups);
-    if (typicalText) parts.push(typicalText);
-    const thinners = bloodThinnerBullet(state);
+    ["right", "left"].forEach((side) => {
+      const t = historyNarrative(side === "right" ? [typical, history] : [history], { ...state, ...((state.limbData || {})[side] || {}) }, condition, side);
+      if (t) parts.push(`${side === "right" ? "Right" : "Left"} side:\n${t}`);
+    });
     if (thinners) parts.push(thinners);
-    const rightText = historyGroupsToText(rightGroups);
-    if (rightText) parts.push(`Right side:\n${rightText}`);
-    const leftText = historyGroupsToText(leftGroups);
-    if (leftText) parts.push(`Left side:\n${leftText}`);
     return parts.length ? parts.join("\n\n") : null;
   }
-
-  const dedupedState = dedupeSymptomsAgainstTypical(typical, state);
-  const historyGroups = history ? historyGroupsFor(history.fields, dedupedState) : null;
-  const mergedText = [historyGroupsToText(mergeHistoryGroups(typicalGroups, historyGroups)), bloodThinnerBullet(dedupedState)].filter(Boolean).join("\n") || null;
-  // The opening sentence now already states which side is affected, so
-  // there's no separate laterality statement to add here anymore.
-  if (openingSentence && mergedText) return `${openingSentence}\n${mergedText}`;
-  if (openingSentence) return openingSentence;
-  return mergedText;
+  return [historyNarrative([typical, history], state, condition), thinners].filter(Boolean).join("\n") || null;
 }
 
 // Groups examination clauses into a handful of themed, labeled bullet
@@ -20178,7 +20571,7 @@ function yesNoNotePhrase(label, value) {
 // These are reworded to say what the finding is about instead:
 //   DRUJ stability / Stable      -> "the DRUJ was stable"
 //   Wrist stability / Perilunate -> "the wrist showed perilunate instability"
-//   Severity / Severe            -> "severity was graded severe"
+//   Clinical severity / Severe   -> "severe clinical severity"
 //   Chronicity / Chronic         -> "the presentation was chronic"
 // A bare "Stability" label has no subject to name, so those fields carry a
 // noteLabel ("Elbow stability", "Fracture stability") that supplies one.
@@ -20201,7 +20594,7 @@ function echoedNounClause(lowerLabel, rawValue) {
     const isFinding = /instability$/i.test(value) && !/^(suspicious|potentially|stable)\b/i.test(value);
     return `${head}${subject} ${isFinding ? "showed" : "was"} ${value}`;
   }
-  if (/severity$/i.test(core) && /^(mild|moderate|severe|minimal|marked)\b/i.test(value)) return `${lowerLabel} was graded ${value}`;
+  if (/severity$/i.test(core) && /^(mild|moderate|severe|minimal|marked)\b/i.test(value)) return `${value} ${lowerLabel}`;
   if (/^chronicity$/i.test(core)) return `${head}the presentation was ${value}`;
   if (/^baseline independence$/i.test(core)) return `${head}the patient was ${value} at baseline`;
   return null;
@@ -20282,7 +20675,7 @@ function examinationTextFor(exam, state) {
   if (groups.palpation.length) bullets.push(`\u2022 Palpation: ${joinClausesLower(groups.palpation)}`);
   if (groups.motion.length) bullets.push(`\u2022 Range of motion and strength:\n${subBulletBlock(groups.motion)}`);
   if (groups.special.length) bullets.push(`\u2022 Special tests:\n${subBulletBlock(groups.special)}`);
-  if (groups.neuro.length) bullets.push(`\u2022 Neurovascular: ${joinClausesLower(groups.neuro)}`);
+  if (groups.neuro.length) bullets.push(`\u2022 Neurovascular: ${joinClausesLower(groups.neuro).replace(/(^|; )neurovascular \u2014 (?!overall)/gi, "$1")}`);
   if (groups.other.length) bullets.push(`\u2022 Other findings: ${joinClausesLower(groups.other)}`);
 
   return bullets.length ? bullets.join("\n") : null;
@@ -20354,7 +20747,7 @@ const IMAGING_MODALITY_ORDER = [
 // represent radiograph views regardless of their exact label wording.
 const IMAGING_RADIOGRAPH_VIEW_KEYS = new Set(["imgEssential", "imgViews", "imgRecommended", "imgRadiographs", "initialRadiographs"]);
 
-function imagingTextFor(imaging, state) {
+function imagingTextFor(imaging, state, condition) {
   const buckets = new Map();
   // Sentences a field names for itself (imagingGroup), e.g. a classification read
   // from the films. They follow the modality sentences, since they are drawn from them.
@@ -20387,13 +20780,21 @@ function imagingTextFor(imaging, state) {
   });
 
   const sentences = [];
+  // "Radiographs (AP and lateral views): \u2026": what was obtained goes with the name, the findings follow. One test per line.
   IMAGING_MODALITY_ORDER.forEach((m) => {
-    if (buckets.has(m.label)) sentences.push(`${m.label}: ${joinClausesLower(buckets.get(m.label))}`);
+    if (!buckets.has(m.label)) return;
+    const got = [], found = [];
+    buckets.get(m.label).forEach((c) => { const v = c.match(/^(views obtained|electrodiagnostic studies(?: \(when indicated\))?|studies obtained): ([^;]*)$/i); if (v) got.push(/^views/i.test(v[1]) ? `${v[2]}${/view/i.test(v[2]) ? "" : ` view${/ and |, /.test(v[2]) ? "s" : ""}`}` : v[2]); else found.push(c); });
+    const name = `${m.label}${got.length ? ` (${got.join("; ")})` : ""}`;
+    // "electrodiagnostic \u2014 review was mild", under that heading, is the overall report.
+    found.forEach((c, k) => { found[k] = c.replace(/^electrodiagnostic \u2014 (?:review|severity) was /i, "reported as "); });
+    sentences.push(found.length ? `${name}: ${joinClausesLower(found)}` : `${name} obtained.`);
   });
   named.forEach((clauses, label) => sentences.push(`${label}: ${joinClausesLower(clauses)}`));
   if (other.length) sentences.push(`Additional imaging: ${joinClausesLower(other)}`);
+  if (condition) sentences.push(...investigationLines(condition, state));
 
-  return sentences.length ? sentences.join(" ") : null;
+  return sentences.length ? sentences.join("\n") : null;
 }
 
 function buildImaging(condition, state) {
@@ -20403,15 +20804,15 @@ function buildImaging(condition, state) {
   if (state.side === "Bilateral") {
     const rightState = { ...state, ...(state.limbData?.right || {}) };
     const leftState = { ...state, ...(state.limbData?.left || {}) };
-    const rightText = imagingTextFor(imaging, rightState);
-    const leftText = imagingTextFor(imaging, leftState);
+    const rightText = imagingTextFor(imaging, rightState, condition);
+    const leftText = imagingTextFor(imaging, leftState, condition);
     const parts = [];
-    if (rightText) parts.push(`Right side \u2014 ${rightText}`);
-    if (leftText) parts.push(`Left side \u2014 ${leftText}`);
-    return parts.length ? parts.join(" ") : null;
+    if (rightText) parts.push(`Right side:\n${rightText}`);
+    if (leftText) parts.push(`Left side:\n${leftText}`);
+    return parts.length ? parts.join("\n") : null;
   }
 
-  return imagingTextFor(imaging, state);
+  return imagingTextFor(imaging, state, condition);
 }
 
 // States plainly whether any red flags were identified. When nothing was
@@ -20660,7 +21061,9 @@ function assessmentSynthesis(condition, state) {
   // Only the template's primary diagnosis (its first diagnosis choice) is compared with imaging. If it is blank, imaging is not
   // compared with anything: a later field (a sub-type, a stage) is not a stand-in for the diagnosis.
   const dxField = fields.find((f) => f.__section === "diagnosis" && f.type === "select");
-  const dxValue = dxField && state[dxField.key] ? String(state[dxField.key]) : null;
+  const dxChosen = dxField && state[dxField.key] ? String(state[dxField.key]) : null;
+  // A severity, stage or grade is not a diagnosis, so imaging is not said to "support" it.
+  const dxValue = dxChosen && !/severity|stage|grade|classif|number of|chronicity/i.test(dxField.label || "") && !/^(mild|moderate|severe|acute|chronic)$/i.test(dxChosen) ? dxChosen : null;
   const norm = (t) => String(t).toLowerCase().replace(/[-\u2013]/g, " ").replace(/\s+/g, " ").trim();
   const NORMALISH = /^(normal appearances|no acute bony abnormality|normal)$/i;
   if (dxValue) {
@@ -20688,6 +21091,9 @@ function conditionNameInText(condition) {
   return String(condition.name || "").split(" ").map((w) => (roman(w) ? w : w.startsWith("(") ? `(${lowerWord(w.slice(1))}` : lowerWord(w))).join(" ");
 }
 
+// One side, one injury: "right distal radius fracture", though the template is called "Distal Radius Fractures".
+const oneInjury = (name) => (/&| and |\//.test(name) ? name : name.replace(/\b(fracture|injurie|infection|tear)s$/i, (m, w) => (/injurie/i.test(w) ? "injury" : w)));
+
 function buildImpressionBase(condition, state) {
   const dx = condition.sections.find((s) => s.id === "diagnosis");
   // Carried forward from a general assessment at the point this diagnosis
@@ -20707,12 +21113,14 @@ function buildImpressionBase(condition, state) {
     if (rightClauses.length) parts.push(`Right side \u2014 ${fix(joinClausesLower(rightClauses))}`);
     if (leftClauses.length) parts.push(`Left side \u2014 ${fix(joinClausesLower(leftClauses))}`);
     const sideNotes = [["right", rightState], ["left", leftState]].map(([w, st]) => { const t = assessmentSynthesis(condition, st); return t ? t.replace(/^Assessment: /, `Assessment (${w}): `) : null; }).filter(Boolean);
-    const body = parts.length ? `Clinical impression: bilateral ${conditionNameInText(condition)}. ${parts.join(" ")}${sideNotes.length ? `\n${sideNotes.join("\n")}` : ""}` : null;
+    const body = `Clinical impression: bilateral ${conditionNameInText(condition)}.${parts.length ? ` ${parts.join(" ")}` : ""}${sideNotes.length ? `\n${sideNotes.join("\n")}` : ""}`;
     if (generalContext && body) return `${generalContext}\n${body}`;
     return generalContext || body;
   }
 
-  const clauses = [...pathwayStageClauses(condition, state, state.pathwayAnswers), ...embeddedStageClauses(condition, state), ...impressionClausesFor(dx, state)];
+  // A diagnosis that only repeats the template's name is not said twice.
+  const nameWords = symptomWords(condition.name);
+  const clauses = [...pathwayStageClauses(condition, state, state.pathwayAnswers), ...embeddedStageClauses(condition, state), ...impressionClausesFor(dx, state)].filter((c) => { const w = symptomWords(c); return !w.size || /[:\d]/.test(c) || ![...w].every((x) => nameWords.has(x)); });
   const side = sideWord(state);
   const joined = clauses.length ? joinClausesLower(clauses).replace(/;\s+(involving\b)/g, " $1") : null;
   // Every note states the working diagnosis, with the classification detail
@@ -20724,7 +21132,7 @@ function buildImpressionBase(condition, state) {
   // written, and a word opening a bracket is lowered inside the bracket.
   // Each part of a hyphenated word is lowered on its own, so "Fracture-Dislocations"
   // becomes "fracture-dislocations" while "Parsonage-Turner" keeps both capitals.
-  const dxName = `${side ? `${side} ` : ""}${conditionNameInText(condition)}`;
+  const dxName = `${side ? `${side} ` : ""}${side ? oneInjury(conditionNameInText(condition)) : conditionNameInText(condition)}`;
   // The diagnosis first, then what was recorded about it ("right rotator cuff disease \u2014 full thickness tear involving the
   // supraspinatus"). Previously the name was dropped as soon as any detail was recorded ("right side \u2014 ...").
   const synthesis = assessmentSynthesis(condition, state);
@@ -21387,7 +21795,7 @@ function trailToBullets(trail, surgeryAgreement, surgicalDiscussion, state) {
   // no longer makes sense - it's already been done. Only the specific
   // "if/as indicated" phrasing is targeted, not sentences that describe
   // what an MRI showed (those are decision-point context, not a to-do).
-  const mriAlreadyDone = !!(state && state.mriFinding && String(state.mriFinding).trim());
+  const mriAlreadyDone = !!(state && state.__mriDone) || !!(state && state.mriFinding && String(state.mriFinding).trim());
   const MRI_SUGGESTION_RE = /^MRI\b.*\b(if|as)\s+indicated\b/i;
 
   // A pathway step is written as "A \u2192 B \u2192 C" and becomes one bullet per
@@ -21444,7 +21852,7 @@ function trailToPlan(trail, surgeryAgreement, surgicalDiscussion, state) {
   const infoTexts = trail.filter((t) => t.node.type === "info").map((t) => t.node.text);
   const terminalTexts = trail.filter((t) => t.node.type === "terminal").map((t) => t.node.text);
   if (!infoTexts.length && !terminalTexts.length) return { decided, guidance };
-  const mriAlreadyDone = !!(state && state.mriFinding && String(state.mriFinding).trim());
+  const mriAlreadyDone = !!(state && state.__mriDone) || !!(state && state.mriFinding && String(state.mriFinding).trim());
   const MRI_SUGGESTION_RE = /^MRI\b.*\b(if|as)\s+indicated\b/i;
   const splitSteps = (text) => {
     const out = []; let buf = ""; let depth = 0;
@@ -21512,7 +21920,9 @@ function proceduresFromDiscussion(discussion) {
 }
 
 function buildManagementPlan(condition, state) {
-  if (!condition.pathway) return null;
+  // A test to request is the clinician's decision, so it is written first, whatever the pathway has reached.
+  const requests = investigationRequests(condition, state);
+  if (!condition.pathway) return requests.length ? formatPlan(requests, []) : null;
   const consentRecorded = (decided) => decided.some((b) => /agreed to proceed/.test(b));
   const discussionExtras = (discussion, injectionDetail) => {
     const out = [];
@@ -21547,6 +21957,7 @@ function buildManagementPlan(condition, state) {
       const text = formatPlan(plan.decided, plan.guidance);
       if (text) parts.push(`${digit}:\n${text}`);
     });
+    if (requests.length) parts.unshift(formatPlan(requests, []));
     return parts.length ? parts.join("\n\n") : null;
   }
 
@@ -21555,10 +21966,12 @@ function buildManagementPlan(condition, state) {
   if ((state.pathwayAltOptions || []).includes("Other") && state.pathwayAltOptionsOther && state.pathwayAltOptionsOther.trim()) altPlan.push(state.pathwayAltOptionsOther.trim());
   if (state.pathwayManualPlan && state.pathwayManualPlan.trim()) altPlan.push(state.pathwayManualPlan.trim());
 
-  const sidePlan = (answers, priorTx, agreement, discussion, injectionDetail, limbState) => {
-    const plan = Object.keys(answers || {}).length
-      ? trailToPlan(walkPathwayTrail(condition.pathway, answers, skipCompletedInfoSteps(condition.pathway, priorTx).effectiveStart), agreement, discussion, limbState)
-      : { decided: [], guidance: [] };
+  const sidePlan = (answers, priorTx, agreement, discussion, injectionDetail, limbState, autoState, side) => {
+    const trail = Object.keys(answers || {}).length ? walkPathwayTrail(condition.pathway, answers, skipCompletedInfoSteps(condition.pathway, priorTx).effectiveStart) : null;
+    // treatment the history says was already given is not suggested again
+    const done = trail ? stepsAlreadyDone(condition.pathway, trail, autoState) : null;
+    const plan = trail ? trailToPlan(trail.filter((t) => !done.has(t.id)), agreement, discussion, { ...(limbState || {}), __mriDone: invStatus(condition, autoState || {}, "MRI") === "done" }) : { decided: [], guidance: [] };
+    plan.decided.unshift(...investigationRequests(condition, autoState || {}, side));
     // A consent discussion that was recorded must appear even when the pathway questions were not worked through.
     if (agreement === "Agreed" && !consentRecorded(plan.decided)) plan.decided.push(...surgeryConsentBullets(agreement, discussion, state));
     else if (agreement === "Not agreed" && !plan.decided.some((b) => /not keen for surgery/.test(b))) plan.decided.push(declinedSurgerySentence(discussion));
@@ -21567,8 +21980,8 @@ function buildManagementPlan(condition, state) {
   };
 
   if (state.side === "Bilateral") {
-    const right = sidePlan(answersForNote(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right")), ((state.limbData?.right?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementRight, state.surgicalDiscussionRight, state.injectionDetailRight, { mriFinding: state.limbData?.right?.mriFinding });
-    const left = sidePlan(answersForNote(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left")), ((state.limbData?.left?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementLeft, state.surgicalDiscussionLeft, state.injectionDetailLeft, { mriFinding: state.limbData?.left?.mriFinding });
+    const right = sidePlan(answersForNote(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right")), ((state.limbData?.right?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementRight, state.surgicalDiscussionRight, state.injectionDetailRight, { mriFinding: state.limbData?.right?.mriFinding }, autoSideState(state, "right"), "right");
+    const left = sidePlan(answersForNote(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left")), ((state.limbData?.left?.prevTreatment) || []).length > 0, state.pathwaySurgeryAgreementLeft, state.surgicalDiscussionLeft, state.injectionDetailLeft, { mriFinding: state.limbData?.left?.mriFinding }, autoSideState(state, "left"), "left");
     const parts = [];
     const r = formatPlan(right.decided, right.guidance), l = formatPlan(left.decided, left.guidance);
     if (r) parts.push(`Right side:\n${r}`);
@@ -21578,7 +21991,7 @@ function buildManagementPlan(condition, state) {
     return parts.length ? parts.join("\n\n") : null;
   }
 
-  const plan = sidePlan(answersForNote(condition.pathway, state.pathwayAnswers, state), (state.prevTreatment || []).length > 0, state.pathwaySurgeryAgreement, state.surgicalDiscussion, state.injectionDetail, state);
+  const plan = sidePlan(answersForNote(condition.pathway, state.pathwayAnswers, state), (state.prevTreatment || []).length > 0, state.pathwaySurgeryAgreement, state.surgicalDiscussion, state.injectionDetail, state, state);
   // The clinician's own choices sit with the other decisions, ahead of the consent's extras.
   const extrasStart = plan.decided.findIndex((b) => /^(Specific risks discussed|Injection|An? .*injection)/.test(b));
   if (extrasStart < 0) plan.decided.push(...altPlan); else plan.decided.splice(extrasStart, 0, ...altPlan);
@@ -21689,7 +22102,7 @@ function buildReviewPlan(condition, state) {
   let addendum = null;
   if (outcomes) {
     const clauses = labelledClauses(resolveFields(outcomes.fields, state), state).map((e) => e.clause);
-    if (clauses.length) addendum = `At this visit, ${joinClausesLower(clauses)}`;
+    if (clauses.length) addendum = clauses.map(sentenceOf).filter(Boolean).join(" ");
   }
   // Earlier review or escalation, only as ticked; on discharge it reads as when to come back.
   const escalation = resolveOtherItems(state.followUpEscalation || [], state.followUpEscalationOther);
@@ -21815,7 +22228,7 @@ function buildProseNote(condition, state) {
     if (text) parts.push({ heading, text });
   };
   push("Patient", buildDemographics(condition, state));
-  push("History", buildHistory(condition, state));
+  push("History of presenting complaint", buildHistory(condition, state));
   push("Examination", buildExamination(condition, state));
   push("Imaging", buildImaging(condition, state));
   push("Red Flags", buildRedFlagsExcluded(condition, state));
@@ -21847,87 +22260,10 @@ function lowerDiagnosisName(name) {
   return String(name || "").split(" ").map((w) => (w.startsWith("(") ? `(${lowerWord(w.slice(1))}` : lowerWord(w))).join(" ");
 }
 
-function summaryPatientPhrase(condition, state) {
-  const all = resolveFields(condition.sections.flatMap((sec) => sec.fields || []), state);
-  const val = (re) => { const f = all.find((ff) => re.test(ff.key || "")); return f ? state[f.key] : null; };
-  const age = val(/^age$/i);
-  const gender = val(/^gender$/i);
-  const occ = val(/^occupation$/i) || val(/^occupationBeforeInjury$/i);
-  const ageStr = age != null ? String(age).trim() : (state.__generalAssessmentAgeBand != null ? String(state.__generalAssessmentAgeBand).trim() : null);
-  const numeric = ageStr != null && /^\d{1,3}$/.test(ageStr);
-  const g = gender ? String(gender).toLowerCase() : null;
-  let who = null;
-  if (numeric && g) who = `${ageStr}-year-old ${g}`;
-  else if (numeric) who = `${ageStr} years old`;
-  else if (ageStr && g) who = `${g}, age group ${ageStr}`;
-  else if (ageStr) who = `Age group ${ageStr}`;
-  else if (g) who = g;
-  const job = occ && String(occ).trim() ? lowerListItem(String(occ).trim()) : null;
-  if (who && job) who = `${who}, ${job}`;
-  else if (job) who = job;
-  return who ? who.charAt(0).toUpperCase() + who.slice(1) : null;
-}
-
 function summaryDiagnosisPhrase(condition, state) {
   const side = sideWord(state) || (String(state.side || "").toLowerCase() === "bilateral" ? "bilateral" : null);
-  const text = `${side ? `${side} ` : ""}${lowerDiagnosisName(condition.name)}`;
+  const text = `${side ? `${side} ` : ""}${side && side !== "bilateral" ? oneInjury(lowerDiagnosisName(condition.name)) : lowerDiagnosisName(condition.name)}`;
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-// "Surgery agreed: <procedure>" across every way a decision can be recorded:
-// one decision, one per side, or one per digit. A procedure agreed for one
-// side or digit is labelled with it, so the line cannot be read as applying
-// to all of them.
-function summarySurgeryPhrase(state) {
-  const contexts = [];
-  if (state.pathwaySurgeryAgreement) contexts.push({ label: null, a: state.pathwaySurgeryAgreement, d: state.surgicalDiscussion });
-  if (state.pathwaySurgeryAgreementRight) contexts.push({ label: "right", a: state.pathwaySurgeryAgreementRight, d: state.surgicalDiscussionRight });
-  if (state.pathwaySurgeryAgreementLeft) contexts.push({ label: "left", a: state.pathwaySurgeryAgreementLeft, d: state.surgicalDiscussionLeft });
-  Object.entries(state.pathwaySurgeryAgreementByDigit || {}).forEach(([digit, a]) => {
-    contexts.push({ label: String(digit).toLowerCase(), a, d: (state.surgicalDiscussionByDigit || {})[digit] });
-  });
-  const procsOf = (d) => {
-    const chosen = ((d && d.selected) || []).filter((x) => x !== "Other");
-    if (d && (d.selected || []).includes("Other") && d.otherText && d.otherText.trim()) chosen.push(d.otherText.trim());
-    return chosen;
-  };
-  const agreed = contexts.filter((c) => c.a === "Agreed");
-  if (agreed.length) {
-    const parts = agreed
-      .map((c) => { const procs = procsOf(c.d); return procs.length ? `${humanizeList(procs, { preserveCase: true })}${c.label ? ` (${c.label})` : ""}` : null; })
-      .filter(Boolean);
-    if (parts.length) return `Surgery agreed: ${parts.join("; ")}.`;
-    const labels = agreed.map((c) => c.label).filter(Boolean);
-    return `Surgery agreed${labels.length ? ` (${labels.join(", ")})` : ""}.`;
-  }
-  if (contexts.some((c) => c.a === "Not agreed")) return "Surgery offered; patient not keen.";
-  return null;
-}
-
-// Reuses the review-plan wording so the summary can never disagree with it.
-function summaryReviewPhrase(condition, state) {
-  if (patientScheduledForSurgery(state)) return null;
-  if (!condition.sections.find((sec) => sec.id === "followup")) return null;
-  const interval = state.followUpInterval === "Other" ? state.followUpIntervalOther : state.followUpInterval;
-  if (!interval || !String(interval).trim()) return null;
-  return reviewPlanSentence(String(interval).trim(), null)
-    .replace(/^The patient will be reviewed /, "Review ")
-    .replace(/^The patient will be discharged from follow-up\.$/, "To be discharged from follow-up.");
-}
-
-function buildSummaryLine(condition, state, opts) {
-  const includePatient = !opts || opts.includePatient !== false;
-  const parts = [];
-  if (includePatient) {
-    const who = summaryPatientPhrase(condition, state);
-    if (who) parts.push(`${who}.`);
-  }
-  parts.push(`${summaryDiagnosisPhrase(condition, state)}.`);
-  const surgery = summarySurgeryPhrase(state);
-  if (surgery) parts.push(surgery);
-  const review = summaryReviewPhrase(condition, state);
-  if (review) parts.push(review);
-  return parts.join(" ");
 }
 
 // ---- Note text layout ----------------------------------------------------
@@ -21956,11 +22292,9 @@ function tidyNoteText(text) {
     const titled = line.match(/^([A-Z][A-Z0-9 ,&/()'-]*[A-Z)]) \u2014 (.+)$/);
     if (titled && /[A-Z]{3}/.test(titled[1])) { gap(); out.push(`${noteHeadingCase(titled[1])} \u2014 ${titled[2]}`); continue; }
     if (line.trim() === "---") { gap(); out.push(line); continue; }
-    // the one-line summary stands apart from the clinic note below it (12 December 2026)
-    if (/^Summary: /.test(line)) { gap(); out.push(line); out.push(""); continue; }
     if (!isNoteCapsHeading(line)) { out.push(line); continue; }
     const h = noteHeadingCase(line);
-    if (!out.length) { out.push(h); continue; }   // a title with nothing after it ("Physiotherapy referral")
+    if (!out.length && /referral|note|summary|protocol|sheet|report/i.test(h)) { out.push(h); continue; }   // a title with nothing after it ("Physiotherapy referral")
     // the patient line no longer has a heading, but keeps a small space under the summary line (12 December 2026)
     gap();
     let j = i + 1;
@@ -21981,11 +22315,9 @@ function tidyNoteText(text) {
 function buildNote(condition, state) {
   const parts = buildProseNote(condition, state);
   const presentUrgent = getPresentUrgentFlags(condition, state);
-  // Side in the title so it is visible the moment the note is pasted,
-  // without having to read into the body.
-  const titleSide = sideWord(state);
-  const sideLabel = titleSide ? `${titleSide.charAt(0).toUpperCase()}${titleSide.slice(1)} ` : (String(state.side || "").toLowerCase() === "bilateral" ? "Bilateral " : "");
-  const lines = [`CLINIC NOTE \u2014 ${summaryDiagnosisPhrase(condition, state)}`, ""];
+  // The note opens with the patient line: no title and no summary above it (29 December 2026, surgeon's request). The side and the
+  // problem are in the first sentence of the history, and the diagnosis with its side is in the impression.
+  const lines = [];
   // A senior clinician scanning this note needs to see anything
   // safety-critical before anything else, regardless of where in the
   // documentation it was captured \u2014 so urgent flags checked as present get
@@ -21998,13 +22330,6 @@ function buildNote(condition, state) {
   if (!parts.length) {
     lines.push("No findings have been documented yet for this condition.");
   } else {
-    // Only once there is something besides the impression to summarise: with
-    // nothing else recorded the summary would just repeat the impression.
-    if (parts.some((p) => p.heading !== "Impression")) {
-      lines.push("SUMMARY");
-      lines.push(buildSummaryLine(condition, state));
-      lines.push("");
-    }
     parts.forEach((p) => {
       lines.push(p.heading.toUpperCase());
       lines.push(p.text);
@@ -22038,8 +22363,7 @@ function getSupersededGeneralIds(session) {
 
 function buildCombinedNote(session) {
   const items = session.order.map((id) => findConditionById(id)).filter(Boolean);
-  const realCount = items.length - getSupersededGeneralIds(session).size;
-  const lines = [`COMBINED CLINIC NOTE \u2014 ${realCount} condition${realCount === 1 ? "" : "s"} documented this session`, ""];
+  const lines = []; // no title and no summary, as in the single note
 
   // Session-wide safety banner, same rationale as the single-condition note:
   // a senior clinician needs to see anything urgent across every active
@@ -22105,19 +22429,6 @@ function buildCombinedNote(session) {
     // rather than producing an empty header.
     lines.push("CONDITIONS ASSESSED THIS SESSION");
     lines.push(`Assessment in progress: ${withStates[0].condition.name}`);
-  } else {
-    // The summary names every diagnosis (with Primary/Secondary where there is
-    // more than one) and what was decided for each, so it replaces the bare
-    // list of conditions rather than repeating it. The patient is stated once.
-    // one paragraph, so it sits on the summary's own line and can be copied with it
-    lines.push("SUMMARY");
-    const who = summaryPatientPhrase(patientView.condition, patientView.state);
-    const summary = who ? [`${who}.`] : [];
-    realDiagnoses.forEach(({ condition, state }) => {
-      const label = labelFor(condition);
-      summary.push(`${label ? `${label}: ` : ""}${buildSummaryLine(condition, state, { includePatient: false })}`);
-    });
-    lines.push(summary.join(" "));
   }
   lines.push("");
 
@@ -22145,7 +22456,7 @@ function buildCombinedNote(session) {
     });
   };
 
-  pushPerDiagnosisSection("HISTORY", buildHistory);
+  pushPerDiagnosisSection("HISTORY OF PRESENTING COMPLAINT", buildHistory);
   pushPerDiagnosisSection("EXAMINATION", buildExamination);
   pushPerDiagnosisSection("IMAGING", buildImaging);
 
@@ -23445,6 +23756,81 @@ const PATHWAY_ASK = {
     chronicQ: { list: ["malletDipJoint", "malletPip", "prevTreatment", "passiveCorrection"], only: true },
   },
 };
+// ---- Where the patient is in the course of treatment (29 December 2026) -----------------------------------------------------
+// A first visit is often not the first treatment. A pathway question that asks about the response to treatment is answered from the
+// history: what was tried, for how long, and with what response. It is answered only when the recorded treatment is the one the step
+// is about. No benefit moves the pathway on; a good response keeps it on the improving route; a partial response, a short trial or a
+// missing answer is left to the surgeon, with the reason shown. A tapped answer always wins. Draft for surgeon review.
+// ok / fail: the option for improving / not improving; min: how long a failed trial must have lasted (1 = 6 weeks, 2 = 3 months,
+// 3 = 6 months; the numbers follow each question's own wording); under: the option when it was shorter; inj: the step follows an
+// injection; tx: the treatment the step is about; given: the option when an injection has already been given.
+const TREATMENT_DURATIONS = ["Under 6 weeks", "6\u201312 weeks", "3\u20136 months", "Over 6 months"];
+const YN = (o) => ({ ok: "Yes", fail: "No", ...o }), PERSIST = (o) => ({ ok: "No", fail: "Yes", ...o });
+const TREATMENT_STAGE = {
+  "rotator-cuff": { improving: YN() }, saps: { improved: YN(), injectionAppropriate: { given: "Yes" }, persistentSymptoms: PERSIST({ min: 2, under: "No" }) },
+  "calcific-tendinitis": { acuteBarbotageQ: PERSIST(), failureConservative: PERSIST({ min: 2 }) }, "long-head-biceps": { persistentSymptoms: PERSIST(), failureConservative: PERSIST({ inj: true }) },
+  "slap-lesion": { improved: YN() }, "adhesive-capsulitis": { persistentStiffness: PERSIST({ min: 3, under: "No" }) }, "gh-osteoarthritis": { improved: YN(), persistentDisability: PERSIST({ inj: true }) },
+  "ac-joint": { improved: YN(), persistentLocalized: PERSIST({ inj: true }) },
+  "scapular-dyskinesis": { improved: YN(), stam2Q: { fail: "6 months or more, with persistent abnormal motion and pain", min: 3, under: "Under 6 months of conservative care" } },
+  "lateral-epicondylopathy": { improved: YN(), persistentQ: PERSIST({ min: 3, under: "No" }) }, "medial-epicondylopathy": { improved: YN(), persistentQ: PERSIST({ min: 3, under: "No" }) },
+  "elbow-stiffness": { persistentQ: PERSIST({ min: 2 }) }, "olecranon-bursitis": { review: YN({ fail: "No \u2014 persistent or recurrent", tx: /compress|pad|nsaid|aspirat|antibiotic/i }) },
+  "de-quervain": { persistentQ1: PERSIST(), persistentQ2: PERSIST({ inj: true }) }, "intersection-syndrome": { review1: YN(), review2: YN({ fail: "No \u2014 persistent symptoms", inj: true }) },
+  "ecu-tendinopathy": { review: YN({ fail: "No \u2014 persistent symptoms" }) }, "druj-instability": { review: YN({ fail: "No \u2014 persistent instability/pain" }) }, "scapholunate-injury": { stage1Q: PERSIST({ min: 2, under: "No" }) },
+  "tfcc-injury": { persistentQ1: PERSIST(), persistentQ2: PERSIST({ inj: true }) }, "ulnar-impaction": { persistentQ1: PERSIST(), persistentQ2: PERSIST({ inj: true }) },
+  "wrist-oa": { persistentQ1: PERSIST(), persistentQ2: PERSIST({ inj: true }) }, "thumb-cmc-oa": { persistentQ1: PERSIST(), persistentQ2: PERSIST({ inj: true }) },
+  "stt-arthritis": { severityQ: { ok: "Adequate", fail: "Failed" } }, "carpal-boss": { conservativeQ: { ok: "Adequate", fail: "Failed" } }, "wrist-ganglion": { recurrenceQ: PERSIST({ tx: /aspirat/i, min: 0 }) },
+  "trigger-finger": { persistentQ1: PERSIST(), persistentQ2: PERSIST({ inj: true }) }, "hand-osteoarthritis": { review1: YN({ tx: /analges|nsaid/i }), review2: YN({ fail: "No \u2014 persistent pain/functional limitation", tx: /splint|inject/i }) },
+  "carpal-tunnel-syndrome": { persistentQ1: PERSIST(), failureQ: PERSIST({ inj: true }) }, "lacertus-syndrome": { persistentQ: PERSIST({ min: 2 }) }, "cubital-tunnel-syndrome": { persistentQ: PERSIST({ min: 2 }) },
+  "guyons-canal-syndrome": { persistentQ: PERSIST({ min: 2 }) }, "radial-tunnel-syndrome": { persistentQ: PERSIST({ min: 2 }) }, "wartenberg-syndrome": { persistentQ: PERSIST({ min: 2 }) },
+  "suprascapular-neuropathy": { review: YN({ fail: "No \u2014 persistent weakness/pain", min: 2 }) }, "thoracic-outlet-syndrome": { review: YN({ fail: "No \u2014 persistent significant symptoms", min: 2 }) },
+};
+const TX_INJECTION = /inject|botulinum/i, TX_NOT_A_TRIAL = /^(none|observation|other)$|surg|release|excision|previous|reduction|arthroscop|curettage|fixation|lavage|barbotage/i;
+// What the history says about treatment, as one line and as the parts the rules use.
+function treatmentSoFar(s) {
+  const all = resolveOtherItems(s.prevTreatment || [], s.prevTreatmentOther).filter((x) => !/^(none|nil)$/i.test(x));
+  const surgery = all.filter((x) => TX_NOT_A_TRIAL.test(x) && !/^observation$|reduction|lavage|barbotage/i.test(x)), injected = all.some((x) => TX_INJECTION.test(x));
+  const care = all.filter((x) => !TX_NOT_A_TRIAL.test(x) && !TX_INJECTION.test(x));
+  return { all, care, surgery, injected, none: !!(s.prevTreatment || []).length && !all.length, response: s.treatmentResponse || null, injectionResponse: s.injectionResponse || s.treatmentResponse || null, months: TREATMENT_DURATIONS.indexOf(s.prevTreatmentDuration) };
+}
+const respKind = (r) => (!r ? null : /^good|^complete/i.test(r) ? "good" : /^(none|no\b)|^worse/i.test(r) ? "none" : "partial");
+function stageOf(rule, s) {
+  const t = treatmentSoFar(s), min = rule.min == null ? 1 : rule.min;
+  if (rule.given) return t.injected ? { label: rule.given, why: "an injection already given" } : null;
+  const matched = rule.inj ? (t.injected ? ["an injection"] : []) : rule.tx ? t.all.filter((x) => rule.tx.test(x)) : t.care;
+  const what = humanizeList(matched.map(treatmentWords), { preserveCase: true });
+  if (t.none) return { line: "No treatment has been tried yet, so this question is for the review visit." };
+  if (!t.all.length) return null;
+  if (!matched.length) return { line: rule.inj ? "No injection is recorded, so this is yours to answer." : `The treatment recorded (${humanizeList(t.all.map(treatmentWords), { preserveCase: true })}) is not the one this step reviews.` };
+  const r = respKind(rule.inj ? t.injectionResponse : t.response), dur = t.months >= 0 ? TREATMENT_DURATIONS[t.months].toLowerCase() : null;
+  if (rule.under && t.months >= 0 && t.months < min && r !== "good") return { label: rule.under, why: `${what} for ${dur}, shorter than this step asks for` };
+  if (!r) return { line: `The response to ${what} is not recorded.` };
+  if (r === "good") return rule.ok ? { label: rule.ok, why: `a good response to ${what}` } : { line: `A good response to ${what} is recorded.` };
+  if (r === "partial") return { line: `Only a partial response to ${what}${dur ? ` over ${dur}` : ""}: whether that is enough is yours to judge.` };
+  if (min > 0 && t.months < 0) return { line: `No benefit from ${what}, but how long it was tried is not recorded.` };
+  if (t.months < min && min > 0) return { line: `No benefit from ${what} so far, but over ${dur} only. Pathway suggests completing the course unless there is a reason to move on.` };
+  return { label: rule.fail, why: `no benefit from ${what}${dur ? ` over ${dur}` : ""}` };
+}
+Object.entries(TREATMENT_STAGE).forEach(([id, rules]) => {
+  const c = findConditionById(id); if (!c || !c.pathway) return;
+  Object.entries(rules).forEach(([n, rule]) => {
+    const node = c.pathway.nodes[n]; if (!node || node.auto) return;
+    const run = (s) => { const r = stageOf(rule, s); return r && r.label ? autoPick(r.label, r.why) : null; }, own = node.guidance;
+    node.stageRule = rule; node.autoRule = run; node.auto = (s) => run(visibleAnswers(c, s || {}));
+    node.guidance = (s) => { const r = stageOf(rule, visibleAnswers(c, s || {})); return [...(own ? own(s) || [] : []), ...(r && r.line ? [r.line] : [])]; };
+    PATHWAY_ASK[id] = { ...(PATHWAY_ASK[id] || {}), [n]: { list: ["prevTreatment", { key: "treatmentResponse", when: (s) => !rule.inj || !s.injectionResponse }, { key: "prevTreatmentDuration", when: (s) => (rule.min == null || rule.min > 0) && respKind(rule.inj ? treatmentSoFar(s).injectionResponse : s.treatmentResponse) === "none" }], only: true } };
+  });
+});
+// Steps already carried out: the treatment step just before a review question that the history has answered.
+function stepsAlreadyDone(schema, trail, state) {
+  const done = new Set(); if (!state) return done;
+  trail.forEach((t, i) => {
+    if (t.node.type !== "question" || !t.node.stageRule) return;
+    const a = t.node.auto(state); if (!a || !a.label) return;
+    for (let k = i - 1; k >= 0 && trail[k].node.type === "info"; k--) if (!/^review (imaging|diagnosis)/i.test(trail[k].node.text || "")) done.add(trail[k].id);
+  });
+  return done;
+}
+
 const NEEDS_SKIP_TYPES = new Set(["text", "date", "info", "table", "redflag", "stageDetect", "vas"]);
 // Every answerable field of a template, with its section and the conditions that show it.
 const needsFieldCache = new Map();
@@ -23513,7 +23899,8 @@ function bestAsk(condition, nodeId, s, skip) {
 function pathwayNeeds(condition, state, tapped, skipped) {
   const schema = condition.pathway, s = state || {}, skip = new Set(skipped || []);
   const at = (st) => { const answers = withAutoAnswers(schema, tapped || {}, st), trail = walkPathwayTrail(schema, answers); return { ...trail.at(-1), answers, trail }; };
-  const now = at(s), base = { nodeId: now.id, node: now.node, answers: now.answers, trail: now.trail, then: [] };
+  const now = at(s), gaps = now.node && stepNeedsTests(now.node) ? investigationGaps(condition, s) : [];
+  const base = { nodeId: now.id, node: now.node, answers: now.answers, trail: now.trail, then: [], tests: gaps, investigations: s.investigations || {}, untreated: !!(now.node && now.node.stageRule && treatmentSoFar(s).none) };
   if (!now.node || now.node.type !== "question") return { ...base, kind: "done" };
   const auto = autoChoice(now.node, s);
   if (auto && auto.stop) return { ...base, kind: "check", stop: auto.stop };
@@ -23535,7 +23922,7 @@ function pathwayNeeds(condition, state, tapped, skipped) {
   const later = [], visited = new Set([now.id]), queue = now.node.options.map((o) => o.next);
   while (queue.length && later.length < 2) {
     const q = queue.shift(), n = schema.nodes[q]; if (!n || visited.has(q)) continue; visited.add(q);
-    if (n.type === "question" && n.auto) { const a = autoChoice(n, s); if (a) { const o = n.options.find((x) => x.label === a.label); if (o) queue.push(o.next); continue; } const b = bestAsk(condition, q, s, skip); if (b && !later.some((x) => x.key === b.key)) later.push(b); continue; }
+    if (n.type === "question" && n.auto) { const a = autoChoice(n, s); if (a) { const o = n.options.find((x) => x.label === a.label); if (o) queue.push(o.next); continue; } const b = bestAsk(condition, q, s, skip); if (b) { if (!later.some((x) => x.key === b.key)) later.push(b); } else n.options.forEach((o) => queue.push(o.next)); continue; }
     if (n.type === "question") n.options.forEach((o) => queue.push(o.next)); else if (n.next) queue.push(n.next);
   }
   return { ...base, kind: "yours", then: later };
@@ -23550,6 +23937,12 @@ const askName = (a) => {
 };
 // The one line shown under the template's title.
 function needsLine(n) {
+  if (n.tests && n.tests.length && n.kind === "done") {
+    const asked = n.tests.flatMap((g) => g.any.filter((id) => (n.investigations || {})[id] === "to request"));
+    if (n.tests.every((g) => g.any.some((id) => asked.includes(id)))) return { label: "Waiting for", text: humanizeList(asked.map(invName), { preserveCase: true }), tone: "teal" };
+    return { label: "Done or to request?", text: n.tests.filter((g) => !g.any.some((id) => asked.includes(id))).map((g) => g.any.map(invName).join(" or ")).join(", "), tone: "amber" };
+  }
+  if (n.kind === "yours" && n.untreated) return { label: "Pathway suggests", text: "first-line treatment, then review", tone: "done" };
   if (n.kind === "check") return { label: "Please check", text: n.stop, tone: "amber" };
   if (n.kind === "need") return { label: "Still needed", text: [n.ask, ...n.then].map(askName).join(", "), tone: "teal" };
   if (n.kind === "yours") return { label: "Your decision", text: nodeName(n.node), tone: "ink" };
@@ -24112,7 +24505,7 @@ const DETAIL_FIELD_RE = new RegExp([
   "^(occupation|occupationBeforeInjury|workStatus|workDemand|activityLevel)$",
   "^(sport|hobbies|competitionLevel)$",
   // Prior care - relevant but rarely the focus of the current encounter
-  "^(prevTreatment|treatmentResponse|injectionCount|injectionResponse|prevSurgery|previousSurgery)$",
+  "^(prevTreatment|treatmentResponse|prevTreatmentDuration|injectionCount|injectionResponse|prevSurgery|previousSurgery)$",
   "^(medHistory|relevantHistory|riskFactors)$",
   // Free-text "specify other ..." companions. (Imaging "additional detail"
   // boxes used to be collapsed here too, which moved all of them to the end
@@ -24845,6 +25238,7 @@ function PathwayGuideSheet({ condition, needs, guide, side, onSide, region, skip
               <div className="text-[16px] font-semibold" style={{ color: T.ink }}>{nodeName(needs.node)}</div>
               {needs.node.title && <div className="text-[14px] mt-0.5" style={{ color: T.inkSoft }}>{needs.node.text}</div>}
               {guidance.length > 0 && <ul className="mt-2 rounded-lg px-3 py-2.5" style={{ border: `1px dashed ${T.teal}` }}>{guidance.map((l) => <li key={l} className="text-[13px] mb-1 last:mb-0" style={{ color: T.ink }}>{l}</li>)}</ul>}
+              {needs.tests && needs.tests.length > 0 && <TestsBeforeStep gaps={needs.tests} state={state} onSet={(v) => setField({ key: "investigations" }, v)} />}
               {options}
               {later.length > 0 && (
                 <div className="mt-4">
@@ -24859,6 +25253,7 @@ function PathwayGuideSheet({ condition, needs, guide, side, onSide, region, skip
               <div className="rounded-xl px-4 py-3" style={{ background: T.tealTint, border: `1px solid ${T.teal}` }}>
                 {needs.node.title && <div className="text-[16px] font-semibold mb-0.5" style={{ color: T.tealDark }}>{nodeName(needs.node)}</div>}
                 <div className="text-[14px]" style={{ color: T.ink }}>{needs.node.text}</div>
+                {needs.tests && needs.tests.length > 0 && <TestsBeforeStep gaps={needs.tests} state={state} onSet={(v) => setField({ key: "investigations" }, v)} />}
                 {guidance.length > 0 && <ul className="mt-2">{guidance.map((l) => <li key={l} className="text-[13px] mb-1 last:mb-0" style={{ color: T.ink }}>{l}</li>)}</ul>}
               </div>
               {flags.kind === "unreviewed" && <button onClick={onOpenFlags} className="w-full text-left rounded-xl px-3 py-2.5 mt-3 text-[14px] font-medium flex items-center gap-2" style={{ minHeight: 44, background: T.amberTint, color: T.amberText, border: `1px solid ${T.amber}` }}><AlertTriangle size={17} className="shrink-0" /> Red flags not reviewed yet</button>}
@@ -25262,7 +25657,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                     Select affected digit(s) in Focused History to begin digit-specific management.
                   </div>
                 ) : (
-                  affectedDigitsList.map((digit) => {
+                  [<BeforePlanCard key="before" condition={condition} region={condition.region} state={state} setField={setField} />, ...affectedDigitsList.map((digit) => {
                     const digitAnswers = withAutoAnswers(condition.pathway, state.pathwayAnswersByDigit?.[digit], state);
                     const digitAlt = state.pathwayAltByDigit?.[digit] || {};
                     return (
@@ -25270,7 +25665,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                         <DigitHeader digit={digit} />
                         <PathwayFlow
                           schema={condition.pathway}
-                          answers={digitAnswers} chosen={state.pathwayAnswersByDigit?.[digit] || {}} guidanceState={state}
+                          condition={condition} onInvestigations={(v) => setField("investigations", v)} answers={digitAnswers} chosen={state.pathwayAnswersByDigit?.[digit] || {}} guidanceState={state}
                           onAnswer={(q, a) => setDigitPathwayAnswer(digit, q, a)}
                           priorTreatmentGiven={(state.prevTreatment || []).length > 0}
                         />
@@ -25304,7 +25699,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                         )}
                       </div>
                     );
-                  })
+                  })]
                 )}
               </>
             ) : isPerDigitCondition && section.id === "exam" ? (
@@ -25343,7 +25738,8 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                 {isBilateral ? (
                   <>
                     <LimbHeader limb="right" />
-                    <PathwayFlow schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.right || {}) }} answers={withAutoAnswers(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right"))} chosen={state.pathwayAnswersRight || {}} onAnswer={(q, a) => setField("pathwayAnswersRight", { ...(state.pathwayAnswersRight || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.right?.prevTreatment) || []).length > 0} />
+                    <BeforePlanCard condition={condition} region={condition.region} state={autoSideState(state, "right")} setField={setRightField} />
+                    <PathwayFlow condition={condition} onInvestigations={(v) => setRightField("investigations", v)} schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.right || {}) }} answers={withAutoAnswers(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right"))} chosen={state.pathwayAnswersRight || {}} onAnswer={(q, a) => setField("pathwayAnswersRight", { ...(state.pathwayAnswersRight || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.right?.prevTreatment) || []).length > 0} />
                     {pathwayTrailInvolvesSurgery(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswersRight, autoSideState(state, "right"))) && (
                       <>
                         <SubLabel>Right side — did the patient agree to proceed with surgery?</SubLabel>
@@ -25367,7 +25763,8 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                       <InjectionPrompt label="Right side" detail={state.injectionDetailRight} onChange={(d) => setField("injectionDetailRight", d)} />
                     )}
                     <LimbHeader limb="left" />
-                    <PathwayFlow schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.left || {}) }} answers={withAutoAnswers(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left"))} chosen={state.pathwayAnswersLeft || {}} onAnswer={(q, a) => setField("pathwayAnswersLeft", { ...(state.pathwayAnswersLeft || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.left?.prevTreatment) || []).length > 0} />
+                    <BeforePlanCard condition={condition} region={condition.region} state={autoSideState(state, "left")} setField={setLeftField} />
+                    <PathwayFlow condition={condition} onInvestigations={(v) => setLeftField("investigations", v)} schema={condition.pathway} guidanceState={{ ...state, ...(state.limbData?.left || {}) }} answers={withAutoAnswers(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left"))} chosen={state.pathwayAnswersLeft || {}} onAnswer={(q, a) => setField("pathwayAnswersLeft", { ...(state.pathwayAnswersLeft || {}), [q]: a })} priorTreatmentGiven={((state.limbData?.left?.prevTreatment) || []).length > 0} />
                     {pathwayTrailInvolvesSurgery(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswersLeft, autoSideState(state, "left"))) && (
                       <>
                         <SubLabel>Left side — did the patient agree to proceed with surgery?</SubLabel>
@@ -25393,7 +25790,8 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
                   </>
                 ) : (
                   <>
-                    <PathwayFlow schema={condition.pathway} guidanceState={state} answers={withAutoAnswers(condition.pathway, state.pathwayAnswers, state)} chosen={state.pathwayAnswers || {}} onAnswer={(q, a) => setField("pathwayAnswers", { ...(state.pathwayAnswers || {}), [q]: a })} priorTreatmentGiven={(state.prevTreatment || []).length > 0} />
+                    <BeforePlanCard condition={condition} region={condition.region} state={state} setField={setField} />
+                    <PathwayFlow condition={condition} onInvestigations={(v) => setField("investigations", v)} schema={condition.pathway} guidanceState={state} answers={withAutoAnswers(condition.pathway, state.pathwayAnswers, state)} chosen={state.pathwayAnswers || {}} onAnswer={(q, a) => setField("pathwayAnswers", { ...(state.pathwayAnswers || {}), [q]: a })} priorTreatmentGiven={(state.prevTreatment || []).length > 0} />
                     {pathwayTrailInvolvesSurgery(condition.pathway, withAutoAnswers(condition.pathway, state.pathwayAnswers, state)) && (
                       <>
                         <SubLabel>Did the patient agree to proceed with surgery?</SubLabel>
@@ -26807,53 +27205,13 @@ function NoteEditButton({ ed }) {
 
 function NoteBody({ text }) {
   const lines = String(text || "").split("\n");
-  const [summaryCopied, setSummaryCopied] = useState(false);
-  // The summary line can be copied on its own, for a problem list or the
-  // reason on a referral. Display only: the note's own copy is unchanged.
-  const summaryAt = lines.findIndex((l) => l.startsWith("Summary: "));
-  const summaryText = summaryAt === -1 ? null : lines[summaryAt].slice("Summary: ".length);
-  const copySummary = async () => {
-    if (await copyTextRobust(summaryText)) {
-      setSummaryCopied(true);
-      setTimeout(() => setSummaryCopied(false), 1800);
-    }
-  };
   return (
     <pre
       className="ut-note whitespace-pre-wrap text-[14px]"
       style={{ color: T.ink, fontFamily: "inherit", overflow: "visible", margin: 0, maxWidth: NOTE_MEASURE, lineHeight: 1.45 }}
     >
-      {lines.map((line, i) => {
-        // Plain text, as it will read in the record: headings are not bold and sit close to their text (7 December 2026).
-        const isSummaryHeading = i === summaryAt && summaryText;
-        return (
-          <span
-            key={i}
-            style={{
-              display: isSummaryHeading ? "flex" : "block",
-              height: line === "" ? "0.6em" : undefined,   // the space between sections is a small one
-              alignItems: isSummaryHeading ? "center" : undefined,
-              justifyContent: isSummaryHeading ? "space-between" : undefined,
-              fontWeight: 400,
-            }}
-          >
-            {line === "" ? null : line}
-            {isSummaryHeading && (
-              // Unselectable: if the note is selected by hand (the fallback when
-              // Copy fails) this button's label must not end up in the record.
-              <button
-                type="button"
-                onClick={copySummary}
-                aria-label="Copy summary"
-                className="shrink-0 rounded-lg px-3 text-[12px] font-semibold active:scale-95"
-                style={{ minHeight: 44, background: T.slateChip, color: summaryCopied ? T.tealDark : T.inkSoft, border: `1px solid ${T.border}`, fontFamily: "inherit", userSelect: "none", WebkitUserSelect: "none" }}
-              >
-                {summaryCopied ? "Copied" : "Copy summary"}
-              </button>
-            )}
-          </span>
-        );
-      })}
+      {/* Plain text, as it will read in the record: headings are not bold and sit close to their text (7 December 2026). */}
+      {lines.map((line, i) => <span key={i} style={{ display: "block", height: line === "" ? "0.6em" : undefined, fontWeight: 400 }}>{line === "" ? null : line}</span>)}
     </pre>
   );
 }
