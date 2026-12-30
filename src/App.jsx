@@ -750,7 +750,7 @@ const adhesiveCapsulitisData = {
       subtitle: "Typical presentation + risk factors",
       fields: [
         { type: "checkbox", key: "typicalPresentation", label: "Typical presentation", options: ["Age 40\u201365 years", "Female predominance", "Insidious onset", "Progressive shoulder pain", "Progressive stiffness", "Difficulty with overhead activities", "Difficulty reaching behind the back", "Night pain", "Loss of both active and passive ROM"] },
-        { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Diabetes mellitus", "Thyroid disease", "Previous shoulder injury", "Previous shoulder surgery", "Prolonged immobilization", "Contralateral frozen shoulder", "Autoimmune disease"] },
+        { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Diabetes mellitus", "Thyroid disease", "Previous shoulder injury", "Previous shoulder surgery", "Prolonged immobilisation", "Contralateral frozen shoulder", "Autoimmune disease"] },
       ],
     },
     {
@@ -821,7 +821,7 @@ const adhesiveCapsulitisData = {
         {
           type: "conditional",
           when: (s) => s.diagType === "Secondary",
-          fields: [{ type: "checkbox", key: "diagSecondaryCauses", label: "Secondary causes", options: ["Diabetes", "Trauma", "Surgery", "Immobilization"], noteLabel: "Secondary causes" }],
+          fields: [{ type: "checkbox", key: "diagSecondaryCauses", label: "Secondary causes", options: ["Diabetes", "Trauma", "Surgery", "Immobilisation"], noteLabel: "Secondary causes" }],
         },
         { type: "info", title: "The clinical stage is recorded in the Management Pathway", items: ["The clinical stage is chosen once, in the Management Pathway below. That answer also decides the suggested management, and it is written into the impression."] },
       ],
@@ -881,11 +881,11 @@ const instabilityData = {
   region: "shoulder",
   redFlags: [
     { text: "Pain is reported without a true sensation of instability", consider: "Consider alternative diagnoses such as rotator cuff disease or SLAP pathology." },
-    { text: "Instability occurs with minimal trauma and generalized laxity is present", consider: "Evaluate for multidirectional instability or connective tissue disorders." },
+    { text: "Instability occurs with minimal trauma and generalised laxity is present", consider: "Evaluate for multidirectional instability or connective tissue disorders." },
     { text: "Weakness persists after a traumatic event", consider: "Exclude an associated rotator cuff tear or nerve injury." },
     { text: "Instability pattern is atypical (posterior, voluntary, seizure-related)", consider: "Reconsider the diagnosis and tailor imaging and management accordingly." },
     { text: "Imaging does not explain recurrent instability", consider: "Re-examine for dynamic instability, muscle imbalance, or scapular dyskinesis." },
-    { text: "Recurrent episodes despite previous stabilization surgery", consider: "Assess for unrecognized bone loss, graft failure, or alternative pathology." },
+    { text: "Recurrent episodes despite previous stabilisation surgery", consider: "Assess for unrecognised bone loss, graft failure, or alternative pathology." },
   ],
   // Your original gives three separate protocols by presentation type rather
   // than one linear track with branch points — the pathway below asks which
@@ -904,7 +904,7 @@ const instabilityData = {
           { label: "Multidirectional instability", next: "mdiEducation" },
         ],
       },
-      ftReduction: { type: "info", title: "First-Time Traumatic Dislocation", text: "Reduction \u2192 Neurovascular reassessment \u2192 Radiographs \u2192 Sling (duration individualized) \u2192 Early physiotherapy \u2192 Risk assessment", next: "highRecurrenceRisk" },
+      ftReduction: { type: "info", title: "First-Time Traumatic Dislocation", text: "Reduction \u2192 Neurovascular reassessment \u2192 Radiographs \u2192 Sling (duration individualised) \u2192 Early physiotherapy \u2192 Risk assessment", next: "highRecurrenceRisk" },
       highRecurrenceRisk: {
         type: "question",
         title: "High recurrence risk?",
@@ -953,7 +953,7 @@ const instabilityData = {
       gtimLatarjetTerminal: { type: "terminal", tone: "red", title: "Latarjet", text: "Pathway suggests the Latarjet procedure, which is the usual recommendation for an off-track lesion at a GTIM score of 4 or above. Measure the glenoid track and coracoid pre-operatively: a Hill-Sachs interval more than 7.45 mm wider than the track is a risk factor for a residual off-track lesion, where bone grafting of the lesion, remplissage or a larger bone block may be needed. Some surgeons instead combine capsulolabral repair with a bone block and remplissage, reserving Latarjet for revision." },
       gtimNoBoneLossTerminal: { type: "terminal", tone: "amber", title: "High score without significant bone loss", text: "Pathway suggests this group remains debated and the choice is individualised. Options include open Bankart repair (for example a male collision athlete under 20, 10\u201320% glenoid bone loss, more than five dislocations, poor capsulolabral tissue, instability during daily activity or sleep, or a failed well-performed arthroscopic repair), Bankart with a bone block, Bankart with remplissage, or Latarjet." },
       recurrentExam: { type: "info", title: "Recurrent Instability", text: "Clinical examination \u2192 MRI \u00b1 CT \u2192 Bone loss assessment \u2192 On-track / Off-track evaluation \u2192 Shared decision-making", next: "gtimQ" },
-      recurrentTerminal: { type: "terminal", tone: "teal", title: "Arthroscopic stabilization or bone augmentation", text: "Pathway suggests arthroscopic stabilization, or a bone augmentation procedure if indicated, following shared decision-making." },
+      recurrentTerminal: { type: "terminal", tone: "teal", title: "Arthroscopic stabilisation or bone augmentation", text: "Pathway suggests arthroscopic stabilisation, or a bone augmentation procedure if indicated, following shared decision-making." },
       mdiEducation: { type: "info", title: "Multidirectional Instability", text: "Education \u2192 Structured physiotherapy \u2192 Scapular control \u2192 Rotator cuff strengthening \u2192 Core stability", next: "mdiTerminal" },
       mdiTerminal: { type: "terminal", tone: "amber", title: "Surgery only for carefully selected patients", text: "Pathway suggests surgery only for carefully selected patients after failure of comprehensive rehabilitation." },
     },
@@ -1141,7 +1141,7 @@ const bicepsData = {
       title: "Typical Patient",
       subtitle: "Typical presentation + risk factors",
       fields: [
-        { type: "checkbox", key: "typicalPresentation", label: "Typical presentation", options: ["Age 30\u201370 years", "Anterior shoulder pain", "Pain localized to the bicipital groove", "Pain with lifting or carrying", "Pain with repetitive overhead activity", "Pain during throwing", "Night pain (occasionally)", "Often associated with rotator cuff disease"] },
+        { type: "checkbox", key: "typicalPresentation", label: "Typical presentation", options: ["Age 30\u201370 years", "Anterior shoulder pain", "Pain localised to the bicipital groove", "Pain with lifting or carrying", "Pain with repetitive overhead activity", "Pain during throwing", "Night pain (occasionally)", "Often associated with rotator cuff disease"] },
         { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Repetitive overhead activity", "Throwing athlete", "Rotator cuff disease", "SLAP lesion", "Shoulder instability", "Previous trauma", "Degenerative tendon changes"] },
       ],
     },
@@ -1276,7 +1276,7 @@ const acuteAcSeparationPathway = {
     typeIIIDemand: {
       type: "question",
       title: "High-demand patient (overhead athlete, heavy labourer) or significant functional limitation?",
-      text: "Type III management is individualized rather than fixed \u2014 pathway suggests this decision to guide shared decision-making.",
+      text: "Type III management is individualised rather than fixed \u2014 pathway suggests this decision to guide shared decision-making.",
       options: [
         { label: "Yes", next: "typeIIISurgical" },
         { label: "No", next: "typeIIIConservative" },
@@ -1286,19 +1286,19 @@ const acuteAcSeparationPathway = {
       type: "terminal",
       tone: "green",
       title: "Trial of conservative management",
-      text: "Pathway suggests an initial trial of conservative management (sling, analgesia, structured rehabilitation) with review; discuss surgical stabilization if function remains inadequate.",
+      text: "Pathway suggests an initial trial of conservative management (sling, analgesia, structured rehabilitation) with review; discuss surgical stabilisation if function remains inadequate.",
     },
     typeIIISurgical: {
       type: "terminal",
       tone: "amber",
       title: "Shared decision-making regarding surgery",
-      text: "Pathway suggests shared decision-making regarding surgical stabilization, given the high functional demand.",
+      text: "Pathway suggests shared decision-making regarding surgical stabilisation, given the high functional demand.",
     },
     typeIVtoVI: {
       type: "terminal",
       tone: "amber",
-      title: "Discuss surgical stabilization",
-      text: "Pathway suggests discussing surgical stabilization \u2014 posterior displacement (Type IV), severe deformity (Type V), and inferior displacement (Type VI) are not reliably managed conservatively.",
+      title: "Discuss surgical stabilisation",
+      text: "Pathway suggests discussing surgical stabilisation \u2014 posterior displacement (Type IV), severe deformity (Type V), and inferior displacement (Type VI) are not reliably managed conservatively.",
     },
   },
 };
@@ -1307,7 +1307,7 @@ const acJointData = {
   id: "ac-joint",
   name: "Acromioclavicular (AC) Joint Disorders",
   region: "shoulder",
-  // DP1/DP2 restate the first red flag below (localized vs diffuse/lateral
+  // DP1/DP2 restate the first red flag below (localised vs diffuse/lateral
   // pain) so folded in rather than duplicated. DP3 (injection relief confirms
   // AC as pain generator) is added as an Injection Pearl. DP4 (persistent
   // symptoms -> discuss excision) is already the pathway's terminal step.
@@ -1343,7 +1343,7 @@ const acJointData = {
       injectionReassess: { type: "info", title: "Diagnostic / therapeutic injection", text: "Diagnostic / therapeutic AC joint injection \u2192 Reassess", next: "persistentLocalized" },
       persistentLocalized: {
         type: "question",
-        title: "Persistent localized AC pain? (Decision Point 4)",
+        title: "Persistent localised AC pain? (Decision Point 4)",
         text: "Pathway suggests this decision after reassessment.",
         options: [
           { label: "Yes", next: "sharedDecision" },
@@ -1360,7 +1360,7 @@ const acJointData = {
       title: "Typical Patient",
       subtitle: "Typical presentation (chronic + acute) + risk factors",
       fields: [
-        { type: "checkbox", key: "typicalPresentation", label: "Typical presentation \u2014 chronic/degenerative", options: ["Superior shoulder pain", "Pain localized over the AC joint", "Pain with cross-body movements", "Pain during bench press or push-ups", "Pain carrying heavy objects", "Pain sleeping on affected shoulder", "Usually preserved glenohumeral ROM"] },
+        { type: "checkbox", key: "typicalPresentation", label: "Typical presentation \u2014 chronic/degenerative", options: ["Superior shoulder pain", "Pain localised over the AC joint", "Pain with cross-body movements", "Pain during bench press or push-ups", "Pain carrying heavy objects", "Pain sleeping on affected shoulder", "Usually preserved glenohumeral ROM"] },
         { type: "checkbox", key: "typicalPresentationAcute", label: "Typical presentation \u2014 acute AC separation", options: ["Fall onto point of shoulder", "Fall onto outstretched hand", "Direct blow to shoulder (contact sport/collision)", "Immediate pain at time of injury", "Visible or palpable step deformity", "Arm held adducted/supported", "Pain with any shoulder motion"] },
         { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Age >40 years", "Previous AC joint injury", "Weight lifting", "Manual labour", "Contact sports", "Repetitive overhead activity", "Distal clavicle osteolysis"] },
       ],
@@ -1377,7 +1377,7 @@ const acJointData = {
             { type: "checkbox", key: "acuteMechanismDetail", label: "Acute injury \u2014 mechanism detail", options: ["Fall onto point of shoulder", "Fall onto outstretched hand", "Direct blow / collision", "Sporting injury", "Motorcycle/bicycle accident"] },
             { type: "text", key: "timeSinceInjury", label: "Time since injury", placeholder: "e.g. 3 days" },
           ],
-        },{ type: "vas", key: "vas" },{ type: "checkbox", key: "painChar", label: "Pain characteristics", options: ["Superior shoulder", "Localized over AC joint", "Cross-body pain", "Bench press pain", "Push-up pain", "Sleeping on shoulder", "Carrying heavy objects", "End-range elevation"] },{ type: "checkbox", key: "functionalLimits", label: "Functional limitation", options: ["Work", "Gym", "Throwing", "Contact sports", "Activities of daily living"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["NSAIDs", "Physiotherapy", "Injection", "Previous AC surgery"] },{
+        },{ type: "vas", key: "vas" },{ type: "checkbox", key: "painChar", label: "Pain characteristics", options: ["Superior shoulder", "Localised over AC joint", "Cross-body pain", "Bench press pain", "Push-up pain", "Sleeping on shoulder", "Carrying heavy objects", "End-range elevation"] },{ type: "checkbox", key: "functionalLimits", label: "Functional limitation", options: ["Work", "Gym", "Throwing", "Contact sports", "Activities of daily living"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["NSAIDs", "Physiotherapy", "Injection", "Previous AC surgery"] },{
           type: "conditional",
           when: (s) => (s.prevTreatment || []).length > 0,
           fields: [{ type: "select", key: "treatmentResponse", label: "Response", options: ["Good", "Partial", "None"], columns: 3, noteLabel: "Previous treatment response" }],
@@ -1405,7 +1405,7 @@ const acJointData = {
         },
         { type: "rom", key: "rom", label: "Range of motion", motions: ["Forward Flexion", "Abduction", "External Rotation", "Internal Rotation"] },
         { type: "info", title: null, items: ["ROM usually preserved.", "Pain often occurs at terminal elevation."] },
-        { type: "testGrid", key: "specialTests", label: "Special tests", options: ["Cross-body Adduction", "O'Brien (AC localization)", "Paxinos Test", "AC Resisted Extension Test", "Hawkins", "Neer", "Jobe"] },
+        { type: "testGrid", key: "specialTests", label: "Special tests", options: ["Cross-body Adduction", "O'Brien (AC localisation)", "Paxinos Test", "AC Resisted Extension Test", "Hawkins", "Neer", "Jobe"] },
         { type: "testGrid", key: "cuffDocument", label: "Rotator cuff \u2014 document", noteLabel: "Rotator cuff", options: ["Supraspinatus", "ER", "Subscapularis"], defaultOptions: ["Intact", "Weak"] },
         { type: "select", key: "stNeuroStatus", label: "Neurovascular \u2014 overall", options: ["Normal", "Abnormal"], columns: 2 },
         { type: "conditional", when: (s) => s.stNeuroStatus === "Abnormal", fields: [
@@ -1432,7 +1432,7 @@ const acJointData = {
         },
         { type: "info", title: "Ultrasound — useful for", items: ["Synovitis", "Injection guidance"] },
         { type: "info", title: "MRI — indications", items: ["Suspected associated cuff tear", "Persistent symptoms", "Surgical planning"] },
-        { type: "info", title: "MRI — review", items: ["Rotator cuff", "AC edema", "Distal clavicle"] },
+        { type: "info", title: "MRI — review", items: ["Rotator cuff", "AC oedema", "Distal clavicle"] },
         { type: "checkbox", key: "radiographsCommon", label: "Radiographs — findings", options: ["Normal appearances", "Joint space narrowing", "Osteophytes", "Subchondral sclerosis", "Subchondral cysts", "Deformity or malalignment", "Erosions", "Loose body", "Chondrocalcinosis", "Ankylosis"] },
         { type: "text", key: "radiographsFinding", label: "Radiographs — additional detail" },
         { type: "checkbox", key: "ultrasoundCommon", label: "Ultrasound — findings", options: ["Normal appearances", "Effusion", "Synovitis", "Osteophytes", "Loose body"] },
@@ -1499,7 +1499,7 @@ const acJointData = {
         { type: "table", rows: [{ left: "Initial", right: "ASES + QuickDASH + VAS" }, { left: "3 months", right: "ASES" }, { left: "6 months", right: "ASES + QuickDASH" }] },
         { type: "info", title: "Injection pearls", items: ["Diagnostic injections are valuable when symptoms overlap with cuff disease.", "Image guidance improves accuracy, particularly in smaller joints.", "Significant temporary relief from injection confirms the AC joint as the primary pain generator (Decision Point 3)."] },
         { type: "info", title: "Predictors of persistent symptoms", items: ["Heavy manual labour", "Repetitive weight lifting", "Untreated cuff pathology", "Chronic post-traumatic arthritis"] },
-        { type: "info", title: "Consultant tips", items: ["Many patients have radiographic AC arthritis \u2014 only treat it if the clinical examination identifies it as the primary pain source.", "A patient who can localize pain with one finger directly over the AC joint often provides a valuable diagnostic clue.", "Diagnostic injections are both therapeutic and confirmatory \u2014 they can prevent unnecessary surgery directed at the wrong pathology.", "Distal clavicle excision should be reserved for persistent, well-localized AC joint symptoms after an adequate trial of conservative management.", "Always assess the rotator cuff before concluding that the AC joint is solely responsible for the patient's symptoms.", "In acute AC separation, always check the skin over the clavicle for tenting \u2014 posterior (Type IV) displacement can threaten skin integrity and change the urgency of management.", "Type III injuries are the classic area of controversy \u2014 individualize the decision around patient demand and function rather than defaulting to either conservative or surgical management."] },
+        { type: "info", title: "Consultant tips", items: ["Many patients have radiographic AC arthritis \u2014 only treat it if the clinical examination identifies it as the primary pain source.", "A patient who can localise pain with one finger directly over the AC joint often provides a valuable diagnostic clue.", "Diagnostic injections are both therapeutic and confirmatory \u2014 they can prevent unnecessary surgery directed at the wrong pathology.", "Distal clavicle excision should be reserved for persistent, well-localised AC joint symptoms after an adequate trial of conservative management.", "Always assess the rotator cuff before concluding that the AC joint is solely responsible for the patient's symptoms.", "In acute AC separation, always check the skin over the clavicle for tenting \u2014 posterior (Type IV) displacement can threaten skin integrity and change the urgency of management.", "Type III injuries are the classic area of controversy \u2014 individualise the decision around patient demand and function rather than defaulting to either conservative or surgical management."] },
       ],
     }],
 };
@@ -1523,8 +1523,8 @@ const avnPathway = {
         { label: "Stage V", next: "stage4to5" },
       ],
     },
-    stage1to2: { type: "terminal", tone: "green", title: "Stage I\u2013II", text: "Pathway suggests observation, activity modification, risk factor optimization, and consideration of joint-preserving procedures (e.g., core decompression in selected patients)." },
-    stage3: { type: "terminal", tone: "amber", title: "Stage III", text: "Pathway suggests an individualized discussion based on collapse, symptoms, age, and function; joint-preserving procedures may still be considered in carefully selected cases." },
+    stage1to2: { type: "terminal", tone: "green", title: "Stage I\u2013II", text: "Pathway suggests observation, activity modification, risk factor optimisation, and consideration of joint-preserving procedures (e.g., core decompression in selected patients)." },
+    stage3: { type: "terminal", tone: "amber", title: "Stage III", text: "Pathway suggests an individualised discussion based on collapse, symptoms, age, and function; joint-preserving procedures may still be considered in carefully selected cases." },
     stage4to5: { type: "terminal", tone: "teal", title: "Stage IV\u2013V", text: "Pathway suggests arthroplasty planning (anatomic or reverse depending on cuff integrity and joint status)." },
   },
 };
@@ -2395,7 +2395,7 @@ const proximalHumerusFxData = {
     { text: "Axillary nerve function has not been documented before treatment", consider: "Complete and record a full neurovascular examination." },
     { text: "The fracture pattern is difficult to define on plain radiographs", consider: "Obtain a CT scan before making definitive surgical decisions." },
     { text: "A minimally displaced fracture is causing unexpectedly severe dysfunction", consider: "Re-examine for associated rotator cuff injury or occult dislocation." },
-    { text: "Radiographic classification suggests surgery, but pre-injury function and comorbidities favor non-operative care", consider: "Reassess the goals of treatment through shared decision-making." },
+    { text: "Radiographic classification suggests surgery, but pre-injury function and comorbidities favour non-operative care", consider: "Reassess the goals of treatment through shared decision-making." },
     { text: "Tuberosity position or medial calcar support is uncertain", consider: "Review imaging carefully \u2014 these findings may significantly influence fixation strategy and prognosis." },
     // Decision Point 4 is an urgent trigger rather than a routine pathway
     // branch, so it's added here alongside the other reassessment prompts.
@@ -2703,7 +2703,7 @@ const scapularDyskinesisData = {
         ],
       },
       neuroAssessment: { type: "info", title: "Neurological assessment", text: "Neurological assessment \u2192 EMG if indicated", next: "physio" },
-      physio: { type: "info", title: "Correct diagnosis and rehabilitate", text: "Correct diagnosis \u2192 Education \u2192 Activity modification \u2192 Physiotherapy (posture + scapular stabilizers + rotator cuff + core). Improvement with the Scapular Assistance Test is a strong indicator that targeted rehabilitation may be effective (Decision Point 3) \u2192 Review", next: "improved" },
+      physio: { type: "info", title: "Correct diagnosis and rehabilitate", text: "Correct diagnosis \u2192 Education \u2192 Activity modification \u2192 Physiotherapy (posture + scapular stabilisers + rotator cuff + core). Improvement with the Scapular Assistance Test is a strong indicator that targeted rehabilitation may be effective (Decision Point 3) \u2192 Review", next: "improved" },
       improved: {
         type: "question",
         title: "Improved at review?",
@@ -3161,7 +3161,7 @@ const pecMajorRuptureData = {
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
           { type: "text", key: "inspectionOther", label: "Specify other inspection finding" },
         ] },
-        { type: "checkbox", key: "palpation", label: "Palpation", options: ["Tendon defect", "Tenderness", "Hematoma"] },
+        { type: "checkbox", key: "palpation", label: "Palpation", options: ["Tendon defect", "Tenderness", "Haematoma"] },
         { type: "info", title: "Range of motion", items: ["Usually preserved.", "Pain at terminal motion."] },
         { type: "rom", key: "rom", label: "Range of motion — document", motions: ["Forward Flexion", "Abduction", "External Rotation", "Internal Rotation"] },
         { type: "testGrid", key: "strength", label: "Strength \u2014 compare with opposite side", options: ["Adduction", "Internal Rotation", "Horizontal Adduction"], defaultOptions: ["Normal", "Reduced", "Absent"] },
@@ -3233,7 +3233,7 @@ const pecMajorRuptureData = {
       subtitle: "Validated scores, surgical pearls",
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "QuickDASH + VAS" }, { left: "3 months", right: "ASES" }, { left: "6 months", right: "QuickDASH + SANE" }, { left: "12 months", right: "Return to Sport + Patient Satisfaction" }] },
-        { type: "info", title: "Surgical pearls", items: ["Acute repair generally provides the most predictable outcomes in active patients.", "Early diagnosis facilitates tendon mobilization and repair.", "Delayed presentation may require more complex reconstruction."] },
+        { type: "info", title: "Surgical pearls", items: ["Acute repair generally provides the most predictable outcomes in active patients.", "Early diagnosis facilitates tendon mobilisation and repair.", "Delayed presentation may require more complex reconstruction."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Delayed diagnosis", "Chronic rupture", "Severe tendon retraction", "Poor rehabilitation compliance"] },
         { type: "info", title: "Consultant tips", items: ["The history often makes the diagnosis before imaging is obtained \u2014 a sudden eccentric loading injury during the bench press with a \u201cpop\u201d should immediately raise suspicion.", "Always compare the contour of both anterior axillary folds with the patient seated and relaxed; subtle asymmetry is easy to overlook.", "MRI is valuable not only for confirming the diagnosis but also for determining tendon location, retraction, and chronicity, all of which influence surgical planning.", "In active patients with complete tendon avulsions, early referral is often more important than extensive additional investigations.", "Cosmetic concerns are important to many patients, but strength, endurance, and return to function should remain central to shared decision-making."] },
       ],
@@ -3362,7 +3362,7 @@ const lateralEpicondylopathyData = {
         { type: "info", title: "Essential", items: ["Imaging is not routinely required."] },
         { type: "info", title: "Radiographs — indications", items: ["Trauma", "Loss of motion", "Arthritis suspected", "Persistent symptoms"] },
         { type: "info", title: "Radiographs — review", items: ["OA", "Loose bodies", "Calcification"] },
-        { type: "info", title: "Ultrasound — useful for", items: ["Tendinosis", "Partial tear", "Neovascularization"] },
+        { type: "info", title: "Ultrasound — useful for", items: ["Tendinosis", "Partial tear", "Neovascularisation"] },
         { type: "info", title: "MRI — reserved for", items: ["Failed treatment", "Surgical planning", "Alternative diagnosis"] },
         { type: "info", title: "MRI — review", items: ["ECRB degeneration", "Partial tear", "LUCL"] },
         { type: "checkbox", key: "radiographsCommon", label: "Radiographs — findings", options: ["No acute bony abnormality", "Normal appearances", "Calcification", "Enthesophyte or traction spur", "Avulsion fragment", "Degenerative change", "Soft-tissue swelling"] },
@@ -3422,7 +3422,7 @@ const lateralEpicondylopathyData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + MEPS" }, { left: "Follow-up", right: "VAS + MEPS" }, { left: "Final", right: "VAS + MEPS + QuickDASH" }] },
         { type: "info", title: null, items: ["Grip strength should be recorded whenever possible."] },
-        { type: "info", title: "Load management pearls", items: ["Relative rest \u2014 not complete rest.", "Pain-guided loading is usually preferable to immobilization.", "Progressive strengthening is the cornerstone of treatment."] },
+        { type: "info", title: "Load management pearls", items: ["Relative rest \u2014 not complete rest.", "Pain-guided loading is usually preferable to immobilisation.", "Progressive strengthening is the cornerstone of treatment."] },
         { type: "info", title: "Predictors of persistent symptoms", items: ["Heavy manual labour", "Smoking", "Symptoms >6 months", "Poor rehabilitation adherence", "Associated radial tunnel syndrome"] },
         { type: "info", title: "Consultant tips", items: ["Lateral epicondylopathy is fundamentally a load-management disorder, not an inflammatory condition.", "Imaging is rarely needed at the first visit when the history and examination are typical.", "Grip strength is both a useful clinical measure and an objective marker of recovery.", "Resist the temptation to escalate treatment too early \u2014 many patients continue to improve with structured rehabilitation over several months.", "Always assess the patient's work demands \u2014 successful treatment often depends as much on ergonomic modification as on exercise."] },
       ],
@@ -3539,7 +3539,7 @@ const medialEpicondylopathyData = {
         { type: "rom", key: "rom", label: "Range of motion", motions: ["Flexion", "Extension", "Pronation", "Supination"] },
         { type: "select", key: "functionalArc", label: "Functional arc maintained?", options: ["Yes", "No"], columns: 2 },
         { type: "testGrid", key: "strength", label: "Strength", options: ["Grip strength", "Wrist flexion", "Forearm pronation", "Finger flexion"], defaultOptions: ["Normal", "Reduced", "Absent"] },
-        { type: "testGrid", key: "specialTests", label: "Special tests", options: ["Resisted Wrist Flexion", "Resisted Forearm Pronation", "Moving Valgus Stress Test (if indicated)", "Milking Maneuver (if indicated)", "Tinel Sign (Cubital Tunnel)", "Elbow Flexion Test"] },
+        { type: "testGrid", key: "specialTests", label: "Special tests", options: ["Resisted Wrist Flexion", "Resisted Forearm Pronation", "Moving Valgus Stress Test (if indicated)", "Milking Manoeuvre (if indicated)", "Tinel Sign (Cubital Tunnel)", "Elbow Flexion Test"] },
         { type: "select", key: "stabilityValgus", label: "Valgus stress test", options: ["Stable", "Lax", "Painful"], columns: 3 },
         { type: "select", key: "stabilityVarus", label: "Varus stress test", options: ["Stable", "Lax", "Painful"], columns: 3 },
         { type: "select", key: "neuroAssessmentStatus", label: "Neurological assessment \u2014 overall", options: ["Normal", "Abnormal"], columns: 2 },
@@ -3618,9 +3618,9 @@ const medialEpicondylopathyData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + MEPS" }, { left: "Follow-up", right: "VAS + MEPS" }, { left: "Final", right: "VAS + MEPS + QuickDASH" }] },
         { type: "info", title: null, items: ["Grip strength documented at each visit when feasible."] },
-        { type: "info", title: "Load management pearls", items: ["Relative rest \u2014 not immobilization.", "Progressive tendon loading remains the cornerstone of treatment.", "Correct technique and ergonomics are as important as strengthening."] },
+        { type: "info", title: "Load management pearls", items: ["Relative rest \u2014 not immobilisation.", "Progressive tendon loading remains the cornerstone of treatment.", "Correct technique and ergonomics are as important as strengthening."] },
         { type: "info", title: "Predictors of persistent symptoms", items: ["Heavy manual labour", "Throwing athletes", "Smoking", "Ulnar neuritis", "UCL insufficiency", "Poor rehabilitation compliance"] },
-        { type: "info", title: "Consultant tips", items: ["Medial elbow pain is not always golfer's elbow \u2014 actively exclude cubital tunnel syndrome and UCL pathology before finalizing the diagnosis.", "Tenderness localized to the flexor-pronator origin combined with pain during resisted wrist flexion strongly supports the diagnosis.", "In throwing athletes, always think about valgus overload and kinetic chain deficiencies, not just the elbow itself.", "Grip strength is a valuable objective outcome measure and should be followed over time whenever possible.", "Repeated corticosteroid injections may provide temporary relief but do not address the underlying tendon degeneration and should be used judiciously."] },
+        { type: "info", title: "Consultant tips", items: ["Medial elbow pain is not always golfer's elbow \u2014 actively exclude cubital tunnel syndrome and UCL pathology before finalising the diagnosis.", "Tenderness localised to the flexor-pronator origin combined with pain during resisted wrist flexion strongly supports the diagnosis.", "In throwing athletes, always think about valgus overload and kinetic chain deficiencies, not just the elbow itself.", "Grip strength is a valuable objective outcome measure and should be followed over time whenever possible.", "Repeated corticosteroid injections may provide temporary relief but do not address the underlying tendon degeneration and should be used judiciously."] },
       ],
     }],
 };
@@ -3635,14 +3635,14 @@ const distalBicepsRuptureData = {
     { text: "Vascular compromise", consider: "Urgent reassessment recommended." },
     { text: "Associated elbow fracture or dislocation", consider: "Urgent reassessment recommended." },
     { text: "Suspected compartment syndrome (rare)", consider: "Urgent reassessment recommended." },
-    { text: "Rapidly expanding hematoma", consider: "Urgent reassessment recommended." },
+    { text: "Rapidly expanding haematoma", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
     { text: "The Hook Test is negative but the history is classic", consider: "Consider a partial tear or obtain imaging before excluding the diagnosis." },
     { text: "Weakness is mainly in elbow flexion with preserved supination", consider: "Evaluate for brachialis injury rather than distal biceps rupture." },
     { text: "Pain persists but tendon continuity appears intact", consider: "Consider tendinopathy or a partial-thickness tear." },
     { text: "The patient presents several weeks after injury", consider: "Carefully assess tendon retraction and discuss the possibility of reconstruction rather than primary repair." },
-    { text: "Neurological findings are present", consider: "Exclude associated nerve injury before finalizing the treatment plan." },
+    { text: "Neurological findings are present", consider: "Exclude associated nerve injury before finalising the treatment plan." },
     { text: "Occupational demands are low and functional expectations are modest", consider: "Ensure operative and non-operative options are discussed using shared decision-making." },
   ],
   // Your original presents "Chronic rupture" as its own box alongside the
@@ -3665,7 +3665,7 @@ const distalBicepsRuptureData = {
           { label: "No", next: "partialTerminal" },
         ],
       },
-      partialTerminal: { type: "terminal", tone: "green", title: "Conservative management (Decision Point 2)", text: "Pathway suggests conservative management or individualized discussion \u2192 review; reassess symptoms and strength for a partial tear." },
+      partialTerminal: { type: "terminal", tone: "green", title: "Conservative management (Decision Point 2)", text: "Pathway suggests conservative management or individualised discussion \u2192 review; reassess symptoms and strength for a partial tear." },
       chronicQ: {
         type: "question",
         title: "Chronic rupture / delayed presentation? (Decision Point 3)",
@@ -4040,8 +4040,8 @@ const distalTricepsRuptureData = {
           { label: "No", next: "reassessTerminal" },
         ],
       },
-      partialTerminal: { type: "terminal", tone: "green", title: "Conservative pathway", text: "Pathway suggests a short period of immobilization \u2192 progressive rehabilitation \u2192 review, with serial reassessment. For low-demand patients with preserved extension strength, shared decision-making may support non-operative treatment (Decision Point 4)." },
-      reassessTerminal: { type: "terminal", tone: "amber", title: "Reassess diagnosis", text: "Pathway suggests reassessing the diagnosis and correlating imaging with the clinical examination before finalizing a management plan." },
+      partialTerminal: { type: "terminal", tone: "green", title: "Conservative pathway", text: "Pathway suggests a short period of immobilisation \u2192 progressive rehabilitation \u2192 review, with serial reassessment. For low-demand patients with preserved extension strength, shared decision-making may support non-operative treatment (Decision Point 4)." },
+      reassessTerminal: { type: "terminal", tone: "amber", title: "Reassess diagnosis", text: "Pathway suggests reassessing the diagnosis and correlating imaging with the clinical examination before finalising a management plan." },
     },
   },
   sections: [{
@@ -4133,7 +4133,7 @@ const distalTricepsRuptureData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "2 weeks", right: "Wound, pain, immobilization" }, { left: "6 weeks", right: "Protected ROM" }, { left: "3 months", right: "Strength recovery" }, { left: "6 months", right: "Return to work" }, { left: "9\u201312 months", right: "Return to sport" }] },
+      fields: [{ type: "table", rows: [{ left: "2 weeks", right: "Wound, pain, immobilisation" }, { left: "6 weeks", right: "Protected ROM" }, { left: "3 months", right: "Strength recovery" }, { left: "6 months", right: "Return to work" }, { left: "9\u201312 months", right: "Return to sport" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["2 weeks", "6 weeks", "3 months", "6 months", "9–12 months", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -4153,7 +4153,7 @@ const distalTricepsRuptureData = {
         { type: "info", title: "Additional documentation", items: ["Extension strength", "Grip strength", "Functional push-off ability"] },
         { type: "info", title: "Extensor mechanism pearls", items: ["Loss of active extension is the key clinical finding.", "Small avulsion fragments can represent complete tendon disruption.", "Early diagnosis simplifies repair."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Delayed diagnosis", "Chronic rupture", "Renal disease", "Steroid exposure", "Poor rehabilitation compliance"] },
-        { type: "info", title: "Consultant tips", items: ["Always test active elbow extension against gravity before attributing posterior elbow pain to a strain or bursitis.", "A positive \u201cflake sign\u201d on the lateral radiograph should immediately raise suspicion for a distal triceps avulsion.", "Complete ruptures in active patients are generally best managed with early repair before tendon retraction and scarring complicate surgery.", "Partial tears require careful follow-up because progression or persistent weakness may alter the treatment plan.", "Rehabilitation should prioritize protection of the repair initially, followed by gradual restoration of motion and extension strength."] },
+        { type: "info", title: "Consultant tips", items: ["Always test active elbow extension against gravity before attributing posterior elbow pain to a strain or bursitis.", "A positive \u201cflake sign\u201d on the lateral radiograph should immediately raise suspicion for a distal triceps avulsion.", "Complete ruptures in active patients are generally best managed with early repair before tendon retraction and scarring complicate surgery.", "Partial tears require careful follow-up because progression or persistent weakness may alter the treatment plan.", "Rehabilitation should prioritise protection of the repair initially, followed by gradual restoration of motion and extension strength."] },
       ],
     }],
 };
@@ -4175,11 +4175,11 @@ const radialHeadFxData = {
   ],
   redFlags: [
     { text: "A Mason I fracture is diagnosed but the elbow feels unstable", consider: "Search for collateral ligament injury or an occult dislocation." },
-    { text: "Wrist pain accompanies a radial head fracture", consider: "Examine the DRUJ and assess for an Essex-Lopresti injury before finalizing treatment." },
+    { text: "Wrist pain accompanies a radial head fracture", consider: "Examine the DRUJ and assess for an Essex-Lopresti injury before finalising treatment." },
     { text: "Mechanical loss of rotation is present", consider: "Investigate for an incarcerated fragment or associated capitellar injury." },
     { text: "Imaging shows a comminuted fracture but the elbow remains stable", consider: "Base management on reconstructability and overall stability, not fracture appearance alone." },
     { text: "Persistent pain develops despite fracture healing", consider: "Consider post-traumatic stiffness, chondral injury, or instability." },
-    { text: "The patient is immobilized for a prolonged period without a clear indication", consider: "Reassess stability and begin protected motion as soon as it is safe." },
+    { text: "The patient is immobilised for a prolonged period without a clear indication", consider: "Reassess stability and begin protected motion as soon as it is safe." },
   ],
   // DP1 is the initial stability question. DP2 is the Mason II mechanical
   // block branch. DP3 (associated instability -> repair stability, not
@@ -4348,8 +4348,8 @@ const radialHeadFxData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + MEPS" }, { left: "Follow-up", right: "VAS + MEPS" }, { left: "Final", right: "VAS + MEPS + QuickDASH" }] },
         { type: "info", title: "Additional documentation", items: ["Flexion-extension arc", "Pronation-supination arc", "Grip strength"] },
-        { type: "info", title: "Trauma pearls", items: ["The radial head is a secondary stabilizer of the elbow.", "Preserve the radial head whenever feasible and appropriate.", "Early motion reduces stiffness, provided the elbow is stable."] },
-        { type: "info", title: "Predictors of poor outcome", items: ["Mechanical block", "Instability", "Comminution", "Essex-Lopresti injury", "Delayed mobilization"] },
+        { type: "info", title: "Trauma pearls", items: ["The radial head is a secondary stabiliser of the elbow.", "Preserve the radial head whenever feasible and appropriate.", "Early motion reduces stiffness, provided the elbow is stable."] },
+        { type: "info", title: "Predictors of poor outcome", items: ["Mechanical block", "Instability", "Comminution", "Essex-Lopresti injury", "Delayed mobilisation"] },
         { type: "info", title: "Consultant tips", items: ["The stability of the elbow, rather than the Mason classification alone, should guide treatment decisions.", "Every radial head fracture deserves a wrist examination to exclude an Essex-Lopresti injury.", "Mechanical block is often a stronger indication for intervention than fracture displacement alone.", "Preserve the radial head whenever feasible, particularly in unstable elbows where it contributes to valgus and longitudinal stability.", "The greatest long-term complication is stiffness \u2014 start protected motion as early as stability allows."] },
       ],
     }],
@@ -4611,9 +4611,9 @@ const coronoidTerribleTriadData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + MEPS" }, { left: "Follow-up", right: "VAS + MEPS" }, { left: "Final", right: "VAS + MEPS + QuickDASH" }] },
         { type: "info", title: "Additional documentation", items: ["Flexion-extension arc", "Pronation-supination arc", "Stability", "Grip strength"] },
-        { type: "info", title: "Stability pearls", items: ["The coronoid is the anterior buttress of the elbow.", "The radial head is a secondary valgus stabilizer.", "The LCL is almost always injured in terrible triad injuries.", "Stability should be reassessed after every reconstructive step."] },
+        { type: "info", title: "Stability pearls", items: ["The coronoid is the anterior buttress of the elbow.", "The radial head is a secondary valgus stabiliser.", "The LCL is almost always injured in terrible triad injuries.", "Stability should be reassessed after every reconstructive step."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Residual instability", "Delayed motion", "Heterotopic ossification (HO)", "Coronoid deficiency", "Radial head excision without appropriate indication"] },
-        { type: "info", title: "Consultant tips", items: ["Treat the injury as a failure of the stabilizing ring, not as three independent injuries.", "Restoration of stability takes priority over anatomical perfection of every fragment.", "The coronoid, radial head, and lateral collateral ligament function as a unit \u2014 evaluate and restore them systematically.", "Reassess stability after each surgical step \u2014 fixation alone may not be sufficient.", "Successful treatment is defined by a stable elbow with early protected motion, not by a perfect postoperative radiograph."] },
+        { type: "info", title: "Consultant tips", items: ["Treat the injury as a failure of the stabilising ring, not as three independent injuries.", "Restoration of stability takes priority over anatomical perfection of every fragment.", "The coronoid, radial head, and lateral collateral ligament function as a unit \u2014 evaluate and restore them systematically.", "Reassess stability after each surgical step \u2014 fixation alone may not be sufficient.", "Successful treatment is defined by a stable elbow with early protected motion, not by a perfect postoperative radiograph."] },
       ],
     }],
 };
@@ -4968,10 +4968,10 @@ const elbowInstabilityData = {
         ],
       },
       earlyMotionTerminal: { type: "terminal", tone: "green", title: "Early protected motion", text: "Pathway suggests early protected motion \u2192 physiotherapy \u2192 review." },
-      unstableTrack: { type: "info", title: "Acute instability \u2014 investigate", text: "CT/MRI \u2192 identify stabilizer failure", next: "repairTerminal" },
-      repairTerminal: { type: "terminal", tone: "amber", title: "Repair stabilizers", text: "Pathway suggests repairing the failed stabilizer(s), then protected rehabilitation." },
+      unstableTrack: { type: "info", title: "Acute instability \u2014 investigate", text: "CT/MRI \u2192 identify stabiliser failure", next: "repairTerminal" },
+      repairTerminal: { type: "terminal", tone: "amber", title: "Repair stabilisers", text: "Pathway suggests repairing the failed stabiliser(s), then protected rehabilitation." },
       chronicTrack: { type: "info", title: "Chronic instability \u2014 investigate", text: "Evaluate PLRI \u2192 MRI", next: "reconstructionTerminal" },
-      reconstructionTerminal: { type: "terminal", tone: "amber", title: "Reconstruction", text: "Pathway suggests reconstruction, based on the identified stabilizer deficiency." },
+      reconstructionTerminal: { type: "terminal", tone: "amber", title: "Reconstruction", text: "Pathway suggests reconstruction, based on the identified stabiliser deficiency." },
     },
   },
   sections: [{
@@ -5008,7 +5008,7 @@ const elbowInstabilityData = {
         { type: "select", key: "stabilityVarus", label: "Varus stress test", options: ["Stable", "Lax", "Painful"], columns: 3 },
         { type: "select", key: "stabilityPLRI", label: "PLRI test", options: ["Stable", "Lax", "Painful"], columns: 3 },
         { type: "testGrid", key: "stabilityAssessment", label: "Functional instability tests", options: ["Chair Push-up Test", "Tabletop Relocation Test", "Push-up Apprehension Test"] },
-        { type: "info", title: null, items: ["Pivot Shift Test under anesthesia if required."] },
+        { type: "info", title: null, items: ["Pivot Shift Test under anaesthesia if required."] },
         { type: "info", title: "Stable Elbow Checklist \u2014 longitudinal stability", items: [] },
         { type: "select", key: "interosseousMembrane", label: "Interosseous membrane", options: ["Intact", "Disrupted"], columns: 2 },
         { type: "select", key: "drujStability", label: "DRUJ", options: ["Stable", "Unstable"], columns: 2 },
@@ -5089,7 +5089,7 @@ const elbowInstabilityData = {
         { type: "info", title: "Additional documentation", items: ["Motion arc", "Stability", "Grip strength"] },
         { type: "info", title: "Stability pearls", items: ["A reduced elbow is not necessarily a stable elbow.", "The first priority is restoration of stability.", "Motion follows stability."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Delayed motion", "PLRI", "Coronoid deficiency", "Radial head loss", "Recurrent instability"] },
-        { type: "info", title: "Consultant tips", items: ["The reduction is only the beginning of treatment \u2014 determining whether the elbow is stable afterwards is the real clinical challenge.", "Always review the radial head and coronoid carefully \u2014 small fractures may indicate major ligament disruption.", "Avoid prolonged immobilization whenever stability permits \u2014 stiffness is the most common long-term complication.", "Chronic instability is often a consequence of an incompletely recognized acute injury \u2014 document stability carefully from the first visit.", "The Stable Elbow Checklist should become a routine part of every elbow trauma assessment, regardless of the injury pattern."] },
+        { type: "info", title: "Consultant tips", items: ["The reduction is only the beginning of treatment \u2014 determining whether the elbow is stable afterwards is the real clinical challenge.", "Always review the radial head and coronoid carefully \u2014 small fractures may indicate major ligament disruption.", "Avoid prolonged immobilisation whenever stability permits \u2014 stiffness is the most common long-term complication.", "Chronic instability is often a consequence of an incompletely recognised acute injury \u2014 document stability carefully from the first visit.", "The Stable Elbow Checklist should become a routine part of every elbow trauma assessment, regardless of the injury pattern."] },
       ],
     }],
 };
@@ -5225,7 +5225,7 @@ const elbowStiffnessData = {
     { text: "Instability", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
-    { text: "Motion loss progresses despite supervised rehabilitation", consider: "Re-evaluate for heterotopic ossification, infection, or an unrecognized mechanical block." },
+    { text: "Motion loss progresses despite supervised rehabilitation", consider: "Re-evaluate for heterotopic ossification, infection, or an unrecognised mechanical block." },
     { text: "Passive motion is significantly more restricted than active motion", consider: "Consider intrinsic joint pathology or pain inhibition." },
     { text: "End feel is hard and abrupt", consider: "Investigate for osteophytes, loose bodies, malunion, or heterotopic ossification." },
     { text: "The elbow remains painful with minimal radiographic abnormalities", consider: "Consider CRPS, inflammatory disease, or occult instability." },
@@ -5274,9 +5274,9 @@ const elbowStiffnessData = {
       title: "Typical Patient",
       subtitle: "Typical presentation + risk factors",
       fields: [
-        { type: "checkbox", key: "typicalPresentationHistory", label: "History of", options: ["Trauma", "Surgery", "Immobilization", "Arthritis", "Burns", "Head injury", "Heterotopic ossification"] },
+        { type: "checkbox", key: "typicalPresentationHistory", label: "History of", options: ["Trauma", "Surgery", "Immobilisation", "Arthritis", "Burns", "Head injury", "Heterotopic ossification"] },
         { type: "checkbox", key: "typicalPresentationComplaints", label: "Patient complains of", options: ["Loss of extension", "Loss of flexion", "Rotation loss", "Functional limitation", "Pain at terminal motion", "Mechanical block"] },
-        { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Prolonged immobilization", "Elbow fracture", "Elbow dislocation", "Previous surgery", "Heterotopic ossification", "Severe soft tissue injury", "Infection", "Inflammatory arthritis"] },
+        { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Prolonged immobilisation", "Elbow fracture", "Elbow dislocation", "Previous surgery", "Heterotopic ossification", "Severe soft tissue injury", "Infection", "Inflammatory arthritis"] },
       ],
     },
     {
@@ -5342,9 +5342,9 @@ const elbowStiffnessData = {
       id: "diagnosis",
       index: 6,
       title: "Diagnosis Classification",
-      subtitle: "Etiology, motion limitation, cause",
+      subtitle: "Aetiology, motion limitation, cause",
       fields: [
-        { type: "select", key: "etiology", label: "Etiology", options: ["Post-traumatic", "Postoperative", "Arthritic", "HO", "Congenital", "Neurological"], columns: 2 },
+        { type: "select", key: "etiology", label: "Aetiology", options: ["Post-traumatic", "Postoperative", "Arthritic", "HO", "Congenital", "Neurological"], columns: 2 },
         { type: "checkbox", key: "motionLimitation", label: "Motion limitation", options: ["Flexion loss", "Extension loss", "Rotation loss", "Global stiffness"] },
         { type: "select", key: "causeType", label: "Cause", options: ["Extrinsic", "Intrinsic", "Mixed"], columns: 3, noteLabel: "Cause" },
       ],
@@ -5382,7 +5382,7 @@ const elbowStiffnessData = {
         { type: "info", title: "Additional documentation", items: ["Motion arc", "Functional arc", "Grip strength"] },
         { type: "info", title: "Motion pearls", items: ["Motion lost early becomes increasingly difficult to regain.", "Functional motion is the goal.", "Stable fixation should always facilitate early rehabilitation."] },
         { type: "info", title: "Predictors of poor outcome", items: ["HO", "Infection", "Delayed rehabilitation", "Severe trauma", "Multiple surgeries"] },
-        { type: "info", title: "Consultant tips", items: ["The functional arc is more important than achieving a normal range of motion \u2014 tailor treatment to the patient's daily activities.", "Distinguish between mechanical blocks and soft tissue contractures early, as the management pathways differ substantially.", "Avoid prolonged immobilization whenever stability permits \u2014 prevention is the most effective treatment for elbow stiffness.", "Following surgical release, rehabilitation should begin promptly to maintain the motion that has been restored.", "Document range of motion meticulously at every visit \u2014 small improvements often reflect meaningful functional gains."] },
+        { type: "info", title: "Consultant tips", items: ["The functional arc is more important than achieving a normal range of motion \u2014 tailor treatment to the patient's daily activities.", "Distinguish between mechanical blocks and soft tissue contractures early, as the management pathways differ substantially.", "Avoid prolonged immobilisation whenever stability permits \u2014 prevention is the most effective treatment for elbow stiffness.", "Following surgical release, rehabilitation should begin promptly to maintain the motion that has been restored.", "Document range of motion meticulously at every visit \u2014 small improvements often reflect meaningful functional gains."] },
       ],
     }],
 };
@@ -5405,7 +5405,7 @@ const athleticElbowData = {
     { text: "Terminal extension pain persists after rehabilitation", consider: "Investigate for posteromedial impingement, loose bodies, or valgus instability." },
     { text: "The athlete returns to throwing but develops recurrent symptoms", consider: "Review throwing mechanics and workload progression before escalating treatment." },
     { text: "Performance declines without significant pain", consider: "Consider subtle instability, fatigue, or biomechanical errors rather than structural progression alone." },
-    { text: "Return-to-play pressure exceeds biological healing", consider: "Prioritize tissue recovery and objective functional criteria over competition schedules." },
+    { text: "Return-to-play pressure exceeds biological healing", consider: "Prioritise tissue recovery and objective functional criteria over competition schedules." },
   ],
   // This sheet covers two distinct pathologies (OCD and VEO) that can present
   // separately, so the pathway first asks which is primary, then follows the
@@ -5480,7 +5480,7 @@ const athleticElbowData = {
         { type: "rom", key: "rom", label: "Range of motion", motions: ["Flexion", "Extension", "Pronation", "Supination"] },
         { type: "select", key: "terminalExtensionPain", label: "Terminal extension pain?", options: ["Yes", "No"], columns: 2 },
         { type: "select", key: "stabilityMovingValgus", label: "Moving Valgus Stress Test", options: ["Stable", "Lax", "Painful"], columns: 3 },
-        { type: "select", key: "stabilityMilking", label: "Milking Maneuver", options: ["Stable", "Lax", "Painful"], columns: 3 },
+        { type: "select", key: "stabilityMilking", label: "Milking Manoeuvre", options: ["Stable", "Lax", "Painful"], columns: 3 },
         { type: "select", key: "stabilityPLRI", label: "PLRI test", options: ["Stable", "Lax", "Painful"], columns: 3 },
         { type: "testGrid", key: "strength", label: "Strength", options: ["Grip", "Wrist flexors", "Wrist extensors", "Pronation", "Supination"], defaultOptions: ["Normal", "Reduced", "Absent"] },
         { type: "select", key: "neurovascularStatus", label: "Neurovascular \u2014 overall", options: ["Normal", "Abnormal"], columns: 2 },
@@ -5579,7 +5579,7 @@ const deQuervainData = {
     { text: "Marked thumb instability", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
-    { text: "Pain is localized more to the thumb CMC joint than the radial styloid", consider: "Consider thumb CMC osteoarthritis." },
+    { text: "Pain is localised more to the thumb CMC joint than the radial styloid", consider: "Consider thumb CMC osteoarthritis." },
     { text: "Tenderness is proximal to the first dorsal compartment with pain during resisted wrist extension", consider: "Consider intersection syndrome." },
     { text: "Finkelstein or WHAT testing is negative but radial wrist pain persists", consider: "Reassess for Wartenberg syndrome, STT arthritis, ganglion, or occult scaphoid pathology." },
     { text: "Symptoms recur after technically appropriate corticosteroid injection", consider: "Consider a septated first dorsal compartment or an alternative diagnosis." },
@@ -5733,7 +5733,7 @@ const deQuervainData = {
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Key pinch strength", "Tip pinch strength"] },
         { type: "info", title: "Tendon gliding pearls", items: ["Pain with tendon gliding is more informative than tenderness alone.", "A septated first dorsal compartment may explain failed injections.", "Surgical release should identify and decompress both the APL and EPB compartments when separate compartments are present."] },
         { type: "info", title: "Predictors of persistent symptoms", items: ["Long symptom duration", "Diabetes", "Repetitive occupational loading", "Septated first compartment", "Persistent postpartum overuse"] },
-        { type: "info", title: "Consultant tips", items: ["De Quervain tenosynovitis is primarily a clinical diagnosis; imaging is reserved for atypical presentations or treatment failures.", "The WHAT test may be more sensitive than traditional Finkelstein testing in some patients, while Finkelstein remains highly specific when performed correctly.", "Always examine the thumb CMC joint \u2014 coexisting pathology is common and may explain persistent symptoms.", "When surgery is performed, actively look for separate APL and EPB subcompartments, as incomplete release is a recognized cause of persistent symptoms.", "Successful treatment depends on combining symptom relief with ergonomic modification and tendon load management."] },
+        { type: "info", title: "Consultant tips", items: ["De Quervain tenosynovitis is primarily a clinical diagnosis; imaging is reserved for atypical presentations or treatment failures.", "The WHAT test may be more sensitive than traditional Finkelstein testing in some patients, while Finkelstein remains highly specific when performed correctly.", "Always examine the thumb CMC joint \u2014 coexisting pathology is common and may explain persistent symptoms.", "When surgery is performed, actively look for separate APL and EPB subcompartments, as incomplete release is a recognised cause of persistent symptoms.", "Successful treatment depends on combining symptom relief with ergonomic modification and tendon load management."] },
       ],
     }],
 };
@@ -5756,7 +5756,7 @@ const thumbCMCOAData = {
     { text: "Pinch weakness is disproportionate to radiographic changes", consider: "Assess for thenar dysfunction, nerve compression, or tendon pathology." },
     { text: "Advanced radiographic arthritis causes little functional limitation", consider: "Continue conservative management; treat the patient rather than the X-ray." },
     { text: "Persistent symptoms remain after technically appropriate treatment", consider: "Reassess MCP hyperextension, adjacent joint arthritis, and alternative diagnoses." },
-    { text: "Hand function is limited by multiple pathologies", consider: "Prioritize treatment according to the patient's most important functional goals." },
+    { text: "Hand function is limited by multiple pathologies", consider: "Prioritise treatment according to the patient's most important functional goals." },
   ],
   // "Significant MCP hyperextension" doesn't gate its own branch in your main
   // flow \u2014 it's a planning consideration relevant once surgery is being
@@ -5787,7 +5787,7 @@ const thumbCMCOAData = {
         ],
       },
       continueAfterInjection: { type: "terminal", tone: "green", title: "Continue current management", text: "Pathway suggests continuing current management." },
-      operativeTerminal: { type: "terminal", tone: "amber", title: "Shared decision-making regarding surgery", text: "Pathway suggests shared decision-making, considering operative intervention (procedure individualized to patient factors), then rehabilitation and functional recovery. Address significant MCP hyperextension as part of operative planning if present." },
+      operativeTerminal: { type: "terminal", tone: "amber", title: "Shared decision-making regarding surgery", text: "Pathway suggests shared decision-making, considering operative intervention (procedure individualised to patient factors), then rehabilitation and functional recovery. Address significant MCP hyperextension as part of operative planning if present." },
     },
   },
   sections: [{
@@ -5797,7 +5797,7 @@ const thumbCMCOAData = {
       subtitle: "Typical presentation + risk factors",
       fields: [
         { type: "checkbox", key: "typicalPresentation", label: "Typical presentation", options: ["Age >45 years", "Female predominance", "Gradual onset", "Base of thumb pain", "Pain opening jars", "Pain turning keys", "Weak pinch", "Reduced grip endurance"] },
-        { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Female sex", "Age >45", "Repetitive manual work", "Previous thumb trauma", "Generalized ligamentous laxity", "Family history", "Inflammatory arthritis"] },
+        { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Female sex", "Age >45", "Repetitive manual work", "Previous thumb trauma", "Generalised ligamentous laxity", "Family history", "Inflammatory arthritis"] },
       ],
     },
     {
@@ -5928,11 +5928,11 @@ const wristOAData = {
   ],
   redFlags: [
     { text: "Radiographs demonstrate advanced arthritis but symptoms remain mild", consider: "Continue conservative treatment and avoid operating based on imaging alone." },
-    { text: "Pain localization is inconsistent with the arthritic pattern", consider: "Re-evaluate for TFCC pathology, ligament injury, or nerve compression." },
+    { text: "Pain localisation is inconsistent with the arthritic pattern", consider: "Re-evaluate for TFCC pathology, ligament injury, or nerve compression." },
     { text: "Grip strength is markedly reduced with relatively preserved motion", consider: "Consider associated instability or tendon pathology." },
     { text: "A motion-preserving procedure is being considered in a patient with diffuse pancarpal arthritis", consider: "Reassess whether the remaining cartilage can support that option." },
     { text: "Persistent pain follows previous wrist surgery", consider: "Investigate adjacent joint degeneration, nonunion, hardware-related issues, or overlooked pathology." },
-    { text: "Multiple degenerative conditions coexist", consider: "Prioritize treatment according to the principal pain generator and the patient's functional goals." },
+    { text: "Multiple degenerative conditions coexist", consider: "Prioritise treatment according to the principal pain generator and the patient's functional goals." },
   ],
   // "High-demand manual worker" doesn't gate its own branch \u2014 it's a
   // procedure-selection consideration relevant across every surgical track,
@@ -5951,7 +5951,7 @@ const wristOAData = {
           { label: "No", next: "continueConservative" },
         ],
       },
-      continueConservative: { type: "terminal", tone: "green", title: "Continue conservative management", text: "Pathway suggests continuing conservative management, given a localized pain generator responding to targeted treatment." },
+      continueConservative: { type: "terminal", tone: "green", title: "Continue conservative management", text: "Pathway suggests continuing conservative management, given a localised pain generator responding to targeted treatment." },
       injectionStep: { type: "info", title: "Injection step", text: "Shared decision-making \u2192 Selective corticosteroid injection (where appropriate) \u2192 Review", next: "persistentQ2" },
       persistentQ2: {
         type: "question",
@@ -5968,7 +5968,7 @@ const wristOAData = {
         title: "Arthritic pattern?",
         text: "Pathway suggests this decision once conservative and injection treatment have failed.",
         options: [
-          { label: "Localized SLAC/SNAC", next: "slacSnacQ" },
+          { label: "Localised SLAC/SNAC", next: "slacSnacQ" },
           { label: "Diffuse pancarpal arthritis", next: "pancarpalTerminal" },
         ],
       },
@@ -5981,9 +5981,9 @@ const wristOAData = {
           { label: "No", next: "motionPreservingDiscussion" },
         ],
       },
-      fusionDiscussion: { type: "terminal", tone: "amber", title: "Discuss fusion procedures", text: "Pathway suggests discussing motion-preserving versus fusion procedures given advanced disease. For high-demand manual workers, prioritize durability while balancing motion preservation and functional requirements." },
-      motionPreservingDiscussion: { type: "terminal", tone: "teal", title: "Discuss motion-preserving options", text: "Pathway suggests discussing motion-preserving procedure options given preserved remaining motion: proximal row carpectomy, or partial wrist denervation (dividing the anterior/posterior interosseous nerves) as a lower-morbidity alternative with comparable short-to-medium-term success, though durability wanes over time and further surgery remains possible if it fails. For high-demand manual workers, prioritize durability while balancing motion preservation and functional requirements." },
-      pancarpalTerminal: { type: "terminal", tone: "amber", title: "Discuss definitive reconstructive options", text: "Pathway suggests shared decision-making, considering definitive reconstructive options (partial or total wrist arthrodesis, or total wrist arthroplasty in carefully selected patients). For high-demand manual workers, prioritize durability while balancing motion preservation and functional requirements." },
+      fusionDiscussion: { type: "terminal", tone: "amber", title: "Discuss fusion procedures", text: "Pathway suggests discussing motion-preserving versus fusion procedures given advanced disease. For high-demand manual workers, prioritise durability while balancing motion preservation and functional requirements." },
+      motionPreservingDiscussion: { type: "terminal", tone: "teal", title: "Discuss motion-preserving options", text: "Pathway suggests discussing motion-preserving procedure options given preserved remaining motion: proximal row carpectomy, or partial wrist denervation (dividing the anterior/posterior interosseous nerves) as a lower-morbidity alternative with comparable short-to-medium-term success, though durability wanes over time and further surgery remains possible if it fails. For high-demand manual workers, prioritise durability while balancing motion preservation and functional requirements." },
+      pancarpalTerminal: { type: "terminal", tone: "amber", title: "Discuss definitive reconstructive options", text: "Pathway suggests shared decision-making, considering definitive reconstructive options (partial or total wrist arthrodesis, or total wrist arthroplasty in carefully selected patients). For high-demand manual workers, prioritise durability while balancing motion preservation and functional requirements." },
     },
   },
   sections: [{
@@ -6344,8 +6344,8 @@ const tfccInjuryData = {
   // DP1 (stable DRUJ) is labelled on the initial conservative entry point.
   // DP4 (persistent symptoms -> reassess, consider arthroscopy) is an
   // explicit step before the tear-type decision. DP2 and DP3 are two of the
-  // four individualized-procedure options below, matching your main flow's
-  // "procedure individualized according to pathology" list \u2014 built as one
+  // four individualised-procedure options below, matching your main flow's
+  // "procedure individualised according to pathology" list \u2014 built as one
   // four-way choice rather than two separate branches, since your original
   // presents all four options at the same decision point.
   pathway: {
@@ -6377,7 +6377,7 @@ const tfccInjuryData = {
       // Fix the bone that is wrong, then grade the TFCC (Atzei); 19 December 2026, draft for surgeon review.
       tearTypeQ: {
         type: "question",
-        title: "Which pathology best fits, following individualized assessment?",
+        title: "Which pathology best fits, following individualised assessment?",
         text: "Pathway suggests checking the bones first (radius alignment, ulnar variance), then grading a peripheral tear by Atzei.",
         guidance: (s) => ulnarSideLines(s),
         options: [
@@ -6658,7 +6658,7 @@ const scapholunateInjuryData = {
     { text: "Watson Test is positive but imaging is normal", consider: "Consider dynamic instability and obtain stress imaging or arthroscopic assessment if clinically indicated." },
     { text: "Static widening develops during follow-up", consider: "Re-evaluate treatment strategy before progressive collapse occurs." },
     { text: "Persistent dorsal wrist pain remains despite appropriate management", consider: "Investigate for ganglion, Kienb\u00f6ck disease, TFCC pathology, or occult arthritis." },
-    { text: "SLAC changes are already present", consider: "Shift the treatment discussion from ligament reconstruction toward management of degenerative wrist mechanics." },
+    { text: "SLAC changes are already present", consider: "Shift the treatment discussion from ligament reconstruction towards management of degenerative wrist mechanics." },
     { text: "The patient's occupational demands exceed the likely durability of a proposed reconstruction", consider: "Reassess goals and discuss realistic long-term expectations." },
   ],
   // All four Decision Points map directly onto the four presentation tracks
@@ -6699,7 +6699,7 @@ const scapholunateInjuryData = {
           { label: "No", next: "stablePartialTerminal" },
         ],
       },
-      stablePartialTerminal: { type: "terminal", tone: "green", title: "Conservative management", text: "Pathway suggests immobilization \u2192 hand therapy \u2192 review." },
+      stablePartialTerminal: { type: "terminal", tone: "green", title: "Conservative management", text: "Pathway suggests immobilisation \u2192 hand therapy \u2192 review." },
       stage1SurgeryTerminal: { type: "terminal", tone: "teal", title: "Consider arthroscopic debridement", text: "Pathway suggests shared decision-making about arthroscopic debridement of the partial tear, with thermal shrinkage or percutaneous SL and scaphocapitate pinning (about 8 weeks) where the Geissler grade shows laxity. Final decision rests with clinician and patient." },
       acuteRepairTerminal: { type: "terminal", tone: "teal", title: "Early ligament repair pathway", text: "Pathway suggests early ligament repair: the dorsal SL ligament repaired to bone with suture anchors, with a dorsal capsulodesis and SL and scaphocapitate K-wires for about 8 weeks, then rehabilitation. Final decision rests with clinician and patient." },
       stage3Terminal: { type: "terminal", tone: "amber", title: "Consider ligament reconstruction", text: "Pathway suggests shared decision-making about reconstructing the dorsal SL ligament while the scaphoid is still aligned, for example a bone\u2013ligament\u2013bone graft, with temporary K-wires. Final decision rests with clinician and patient." },
@@ -6840,7 +6840,7 @@ const scapholunateInjuryData = {
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Wrist arc", "Watson Test", "Functional stability"] },
         { type: "info", title: "Ligament preservation pearls", items: ["Ligament injury and instability are not synonymous.", "Dynamic instability may be missed on standard radiographs.", "Early recognition may preserve normal wrist mechanics."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Static instability", "DISI deformity", "Delayed diagnosis", "Heavy manual occupation", "Early SLAC changes"] },
-        { type: "info", title: "Consultant tips", items: ["The timing of diagnosis is critical \u2014 acute, repairable injuries have different management options from chronic carpal collapse.", "Stress radiographs and arthroscopy are often more informative than MRI when evaluating functional instability.", "Treat the patient's mechanical dysfunction rather than the MRI appearance alone.", "Monitor for progression toward DISI deformity and SLAC wrist, particularly in patients managed non-operatively.", "Long-term success depends on preserving carpal mechanics, maintaining grip strength, and delaying degenerative progression whenever possible."] },
+        { type: "info", title: "Consultant tips", items: ["The timing of diagnosis is critical \u2014 acute, repairable injuries have different management options from chronic carpal collapse.", "Stress radiographs and arthroscopy are often more informative than MRI when evaluating functional instability.", "Treat the patient's mechanical dysfunction rather than the MRI appearance alone.", "Monitor for progression towards DISI deformity and SLAC wrist, particularly in patients managed non-operatively.", "Long-term success depends on preserving carpal mechanics, maintaining grip strength, and delaying degenerative progression whenever possible."] },
       ],
     }],
 };
@@ -6862,7 +6862,7 @@ const kienbockDiseaseData = {
     { text: "Persistent dorsal wrist pain lacks imaging correlation", consider: "Reconsider scapholunate instability, occult ganglion, stress injury, or other central wrist pathology." },
     { text: "Progressive collapse develops despite conservative management", consider: "Reassess reconstructive options before secondary arthritis develops." },
     { text: "Functional demands exceed the expected longevity of a motion-preserving procedure", consider: "Discuss durability, occupation, and long-term expectations openly." },
-    { text: "Advanced arthritis is already present", consider: "Shift the discussion toward salvage procedures rather than biological reconstruction." },
+    { text: "Advanced arthritis is already present", consider: "Shift the discussion towards salvage procedures rather than biological reconstruction." },
   ],
   // "Heavy manual worker" doesn't gate its own branch \u2014 it's a
   // procedure-selection consideration relevant across every surgical track,
@@ -6882,7 +6882,7 @@ const kienbockDiseaseData = {
           { label: "No", next: "progressionQ" },
         ],
       },
-      conservativeTrack: { type: "info", title: "Early disease \u2014 conservative track", text: "Education \u2192 Activity modification \u2192 Immobilization (selected cases) \u2192 Hand therapy \u2192 Review", next: "progressionQ" },
+      conservativeTrack: { type: "info", title: "Early disease \u2014 conservative track", text: "Education \u2192 Activity modification \u2192 Immobilisation (selected cases) \u2192 Hand therapy \u2192 Review", next: "progressionQ" },
       progressionQ: {
         type: "question",
         title: "Disease progression or mechanical compromise?",
@@ -6902,7 +6902,7 @@ const kienbockDiseaseData = {
           { label: "No", next: "revascularizationTerminal" },
         ],
       },
-      revascularizationTerminal: { type: "terminal", tone: "teal", title: "Joint-leveling / revascularization procedure", text: "Pathway suggests shared decision-making, considering a joint-leveling or revascularization procedure, then rehabilitation and functional recovery. Ulnar variance is a key factor in procedure choice \u2014 ulnar-negative variance favours radial shortening osteotomy (well-supported long-term outcomes, whether or not combined with vascularized bone grafting), while neutral/ulnar-positive variance shifts the decision toward revascularization or capitate-shortening approaches instead. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
+      revascularizationTerminal: { type: "terminal", tone: "teal", title: "Joint-levelling / revascularisation procedure", text: "Pathway suggests shared decision-making, considering a joint-levelling or revascularisation procedure, then rehabilitation and functional recovery. Ulnar variance is a key factor in procedure choice \u2014 ulnar-negative variance favours radial shortening osteotomy (well-supported long-term outcomes, whether or not combined with vascularised bone grafting), while neutral/ulnar-positive variance shifts the decision towards revascularisation or capitate-shortening approaches instead. For heavy manual workers, prioritise long-term durability while balancing preservation of function." },
       arthritisQ: {
         type: "question",
         title: "Associated arthritis present?",
@@ -6912,8 +6912,8 @@ const kienbockDiseaseData = {
           { label: "No", next: "motionPreservingTerminal" },
         ],
       },
-      motionPreservingTerminal: { type: "terminal", tone: "amber", title: "Motion-preserving reconstructive pathway", text: "Pathway suggests discussing motion-preserving surgery (e.g., motion-preserving salvage or partial wrist fusion), then rehabilitation and functional recovery. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
-      salvageTerminal: { type: "terminal", tone: "amber", title: "Salvage pathway", text: "Pathway suggests discussing salvage surgery for advanced arthritis, then rehabilitation and functional recovery. For heavy manual workers, prioritize long-term durability while balancing preservation of function." },
+      motionPreservingTerminal: { type: "terminal", tone: "amber", title: "Motion-preserving reconstructive pathway", text: "Pathway suggests discussing motion-preserving surgery (e.g., motion-preserving salvage or partial wrist fusion), then rehabilitation and functional recovery. For heavy manual workers, prioritise long-term durability while balancing preservation of function." },
+      salvageTerminal: { type: "terminal", tone: "amber", title: "Salvage pathway", text: "Pathway suggests discussing salvage surgery for advanced arthritis, then rehabilitation and functional recovery. For heavy manual workers, prioritise long-term durability while balancing preservation of function." },
     },
   },
   sections: [{
@@ -7072,7 +7072,7 @@ const ulnarImpactionData = {
   // overload -> review biomechanics, discuss unloading) leads into the
   // cause-specific choice below. DP3 (distal radius malunion) is one of the
   // four listed procedure options. DP4 (secondary arthritis) doesn't gate a
-  // separate branch \u2014 it's a consideration that further individualizes
+  // separate branch \u2014 it's a consideration that further individualises
   // whichever procedure is chosen, so it's noted on the choice question
   // rather than built as a fifth option.
   pathway: {
@@ -7102,8 +7102,8 @@ const ulnarImpactionData = {
       continueAfterInjection: { type: "terminal", tone: "green", title: "Continue current management", text: "Pathway suggests continuing current management." },
       causeQ: {
         type: "question",
-        title: "Which cause best fits, following individualized assessment?",
-        text: "Pathway suggests individualizing the reconstructive strategy according to cause; if secondary arthritis is present (Decision Point 4), let this further guide procedure selection.",
+        title: "Which cause best fits, following individualised assessment?",
+        text: "Pathway suggests individualising the reconstructive strategy according to cause; if secondary arthritis is present (Decision Point 4), let this further guide procedure selection.",
         guidance: (s) => ulnarSideLines(s),
         options: [
           { label: "Distal radius malunion present (Decision Point 3)", next: "malunionTerminal" },
@@ -7198,9 +7198,9 @@ const ulnarImpactionData = {
       id: "diagnosis",
       index: 6,
       title: "Diagnosis Classification",
-      subtitle: "Etiology, severity, associated findings",
+      subtitle: "Aetiology, severity, associated findings",
       fields: [
-        { type: "select", key: "etiology", label: "Etiology", options: ["Congenital positive ulnar variance", "Post-traumatic", "Degenerative"], columns: 1, noteLabel: "Etiology" },
+        { type: "select", key: "etiology", label: "Aetiology", options: ["Congenital positive ulnar variance", "Post-traumatic", "Degenerative"], columns: 1, noteLabel: "Aetiology" },
         { type: "select", key: "severity", label: "Severity", options: ["Early overload", "Cartilage injury", "Secondary arthritis"], columns: 1, noteLabel: "Severity" },
         { type: "checkbox", key: "associatedFindings", label: "Associated findings", options: ["TFCC degeneration", "DRUJ arthritis", "Distal radius malunion"] },
         { type: "select", key: "palmerDegenerative", ownSystem: true, label: "Palmer class 2 (degenerative) \u2014 stage", options: Object.keys(PALMER_2_PHRASES), columns: 1, noteLabel: "Palmer stage", notePhrases: PALMER_2_PHRASES },
@@ -7977,7 +7977,7 @@ const dupuytrenDiseaseData = {
   // PIP contracture, and recurrent disease each trigger intervention, but
   // with different counselling emphasis \u2014 so they're built as three
   // distinct terminals reached via one "which pattern predominates?"
-  // question, all drawing on the same individualized procedure list your
+  // question, all drawing on the same individualised procedure list your
   // original repeats for each.
   pathway: {
     start: "initial",
@@ -7996,16 +7996,16 @@ const dupuytrenDiseaseData = {
       contractureTypeQ: {
         type: "question",
         title: "Which pattern predominates?",
-        text: "Pathway suggests individualizing the procedure according to disease extent, skin quality, recurrence, patient goals, and local expertise (needle fasciotomy, collagenase injection, limited fasciectomy, or dermofasciectomy), followed by hand therapy, night extension splint if appropriate, and functional recovery.",
+        text: "Pathway suggests individualising the procedure according to disease extent, skin quality, recurrence, patient goals, and local expertise (needle fasciotomy, collagenase injection, limited fasciectomy, or dermofasciectomy), followed by hand therapy, night extension splint if appropriate, and functional recovery.",
         options: [
           { label: "Progressive MCP contracture", next: "mcpTerminal" },
           { label: "Significant PIP contracture", next: "pipTerminal" },
           { label: "Recurrent disease", next: "recurrentTerminal" },
         ],
       },
-      mcpTerminal: { type: "terminal", tone: "amber", title: "Discuss intervention", text: "Pathway suggests discussing intervention given progressive MCP contracture, using the individualized procedure options above." },
-      pipTerminal: { type: "terminal", tone: "amber", title: "Counsel regarding correction and recurrence", text: "Pathway suggests counselling regarding correction and recurrence given significant PIP contracture, using the individualized procedure options above." },
-      recurrentTerminal: { type: "terminal", tone: "amber", title: "Plan revision strategy", text: "Pathway suggests reviewing previous procedures and planning a revision strategy given recurrent disease, using the individualized procedure options above." },
+      mcpTerminal: { type: "terminal", tone: "amber", title: "Discuss intervention", text: "Pathway suggests discussing intervention given progressive MCP contracture, using the individualised procedure options above." },
+      pipTerminal: { type: "terminal", tone: "amber", title: "Counsel regarding correction and recurrence", text: "Pathway suggests counselling regarding correction and recurrence given significant PIP contracture, using the individualised procedure options above." },
+      recurrentTerminal: { type: "terminal", tone: "amber", title: "Plan revision strategy", text: "Pathway suggests reviewing previous procedures and planning a revision strategy given recurrent disease, using the individualised procedure options above." },
     },
   },
   sections: [{
@@ -8575,7 +8575,7 @@ const jerseyFingerData = {
       chronicityQ: {
         type: "question",
         title: "Delayed presentation? (Decision Point 3)",
-        text: "Pathway suggests this check before finalizing the procedure decision.",
+        text: "Pathway suggests this check before finalising the procedure decision.",
         options: [
           { label: "Yes", next: "reconstructabilityStep" },
           { label: "No", next: "bonyAvulsionQ" },
@@ -8592,7 +8592,7 @@ const jerseyFingerData = {
         ],
       },
       boneFixationTerminal: { type: "terminal", tone: "amber", title: "Assess fracture pattern, bony fixation", text: "Pathway suggests assessing fracture pattern and stability, with bony fixation as indicated, then protected rehabilitation, progressive tendon gliding, and strengthening. Progress to unrestricted heavy manual work or contact sport only once strengthening is complete (Decision Point 4)." },
-      tendonRepairTerminal: { type: "terminal", tone: "amber", title: "Tendon repair or reconstruction", text: "Pathway suggests a procedure individualized according to tendon retraction, tissue quality, and time from injury (primary repair or reconstruction), then protected rehabilitation, progressive tendon gliding, and strengthening. Progress to unrestricted heavy manual work or contact sport only once strengthening is complete (Decision Point 4)." },
+      tendonRepairTerminal: { type: "terminal", tone: "amber", title: "Tendon repair or reconstruction", text: "Pathway suggests a procedure individualised according to tendon retraction, tissue quality, and time from injury (primary repair or reconstruction), then protected rehabilitation, progressive tendon gliding, and strengthening. Progress to unrestricted heavy manual work or contact sport only once strengthening is complete (Decision Point 4)." },
     },
   },
   sections: [{
@@ -8704,7 +8704,7 @@ const jerseyFingerData = {
         { type: "info", title: "Additional documentation", items: ["Active DIP flexion", "Grip strength", "Hook grip", "Return to sport/work"] },
         { type: "info", title: "Force transmission pearls", items: ["Passive motion can remain completely normal despite complete FDP rupture.", "Loss of active DIP flexion is the defining clinical finding.", "Early diagnosis significantly expands reconstructive options and improves outcomes."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Delayed diagnosis", "Type I injury", "Significant tendon retraction", "Manual occupation", "Poor rehabilitation compliance"] },
-        { type: "info", title: "Consultant tips", items: ["Always isolate the FDP by holding the PIP joint in extension; this simple examination maneuver prevents many missed diagnoses.", "A normal radiograph does not exclude Jersey finger \u2014 clinical examination remains the cornerstone of diagnosis.", "Time is critical. Delayed presentation often results in tendon retraction and may require more complex reconstruction than primary repair.", "Follow tendon healing with objective measures of active DIP flexion, hook grip, and grip strength, not range of motion alone.", "Return to heavy manual work or contact sport should be guided by restoration of tendon strength and coordinated hand function rather than elapsed time alone."] },
+        { type: "info", title: "Consultant tips", items: ["Always isolate the FDP by holding the PIP joint in extension; this simple examination manoeuvre prevents many missed diagnoses.", "A normal radiograph does not exclude Jersey finger \u2014 clinical examination remains the cornerstone of diagnosis.", "Time is critical. Delayed presentation often results in tendon retraction and may require more complex reconstruction than primary repair.", "Follow tendon healing with objective measures of active DIP flexion, hook grip, and grip strength, not range of motion alone.", "Return to heavy manual work or contact sport should be guided by restoration of tendon strength and coordinated hand function rather than elapsed time alone."] },
       ],
     }],
 };
@@ -8724,17 +8724,17 @@ const sagittalBandInjuryData = {
   redFlags: [
     { text: "Active extension is weak but the tendon remains centrally located", consider: "Consider tendon rupture, posterior interosseous nerve dysfunction, or another extensor mechanism injury." },
     { text: "Snapping occurs without visible tendon subluxation", consider: "Evaluate for trigger finger, MCP synovitis, or other causes of mechanical symptoms." },
-    { text: "Persistent instability develops despite appropriate splinting", consider: "Reassess tendon tracking dynamically and consider surgical stabilization." },
+    { text: "Persistent instability develops despite appropriate splinting", consider: "Reassess tendon tracking dynamically and consider surgical stabilisation." },
     { text: "Rheumatoid arthritis is present", consider: "Examine adjacent digits for multifocal sagittal band insufficiency and extensor tendon imbalance." },
-    { text: "Imaging is normal but dynamic examination is abnormal", consider: "Prioritize the clinical examination and dynamic assessment." },
+    { text: "Imaging is normal but dynamic examination is abnormal", consider: "Prioritise the clinical examination and dynamic assessment." },
     { text: "Grip remains weak after restoration of tendon position", consider: "Evaluate for associated ligament injury, stiffness, or incomplete rehabilitation." },
   ],
   // DP1 is the acute-stable splint branch. DP2 (dynamic subluxation) sits as
-  // an intermediate structured-immobilization step for tracking that isn't
+  // an intermediate structured-immobilisation step for tracking that isn't
   // frankly dislocated, before the persistent-instability question (DP3)
   // that leads to the operative branch. DP4 (rheumatoid extensor
   // instability) doesn't gate its own fork \u2014 it's a modifier on how the
-  // operative reconstruction is individualized \u2014 so it's a note on that
+  // operative reconstruction is individualised \u2014 so it's a note on that
   // terminal rather than a separate branch.
   pathway: {
     start: "initial",
@@ -8754,24 +8754,24 @@ const sagittalBandInjuryData = {
       subluxationQ: {
         type: "question",
         title: "Dynamic subluxation (not fixed dislocation)? (Decision Point 2)",
-        text: "Pathway suggests this distinction before deciding on immobilization versus proceeding straight to the instability question.",
+        text: "Pathway suggests this distinction before deciding on immobilisation versus proceeding straight to the instability question.",
         options: [
           { label: "Yes", next: "immobilizationStep" },
           { label: "No (fixed dislocation)", next: "persistentInstabilityQ" },
         ],
       },
-      immobilizationStep: { type: "info", title: "Structured immobilization and reassessment", text: "Structured immobilization and reassessment", next: "persistentInstabilityQ" },
+      immobilizationStep: { type: "info", title: "Structured immobilisation and reassessment", text: "Structured immobilisation and reassessment", next: "persistentInstabilityQ" },
       persistentInstabilityQ: {
         type: "question",
         title: "Persistent instability or chronic tendon dislocation? (Decision Point 3)",
-        text: "Pathway suggests this decision after immobilization and reassessment (or immediately, for fixed dislocation).",
+        text: "Pathway suggests this decision after immobilisation and reassessment (or immediately, for fixed dislocation).",
         options: [
           { label: "Yes", next: "operativeTerminal" },
           { label: "No", next: "resolvedTerminal" },
         ],
       },
       resolvedTerminal: { type: "terminal", tone: "green", title: "Continue conservative management", text: "Pathway suggests continuing conservative management and progressing to return to function." },
-      operativeTerminal: { type: "terminal", tone: "amber", title: "Hand surgery assessment", text: "Pathway suggests hand surgery assessment, with the procedure individualized according to chronicity, tissue quality, and tendon tracking, then rehabilitation and return to function. In rheumatoid extensor instability, individualize the reconstruction strategy accordingly (Decision Point 4)." },
+      operativeTerminal: { type: "terminal", tone: "amber", title: "Hand surgery assessment", text: "Pathway suggests hand surgery assessment, with the procedure individualised according to chronicity, tissue quality, and tendon tracking, then rehabilitation and return to function. In rheumatoid extensor instability, individualise the reconstruction strategy accordingly (Decision Point 4)." },
     },
   },
   sections: [{
@@ -8806,7 +8806,7 @@ const sagittalBandInjuryData = {
         { type: "text", key: "activeMCPFlexion", label: "Active MCP flexion" },
         { type: "select", key: "compositeFist", label: "Composite fist", options: ["Complete", "Incomplete"], columns: 2 },
         { type: "select", key: "dynamicTendonTracking", label: "Dynamic tendon tracking", options: ["Central", "Subluxing", "Dislocating"], columns: 3 },
-        { type: "checkbox", key: "tendonTrackingAssessment", label: "Tendon Tracking Assessment (during active MCP flexion-extension)", options: ["Tendon remains centered", "Radial subluxation", "Ulnar subluxation", "Complete dislocation"] },
+        { type: "checkbox", key: "tendonTrackingAssessment", label: "Tendon Tracking Assessment (during active MCP flexion-extension)", options: ["Tendon remains centred", "Radial subluxation", "Ulnar subluxation", "Complete dislocation"] },
         { type: "select", key: "neurovascularStatus", label: "Neurovascular \u2014 overall", options: ["Normal", "Abnormal"], columns: 2 },
         { type: "conditional", when: (s) => s.neurovascularStatus === "Abnormal", fields: [
           { type: "checkbox", key: "neurovascular", label: "Neurovascular \u2014 abnormal in", options: ["Digital sensation intact", "Perfusion intact"] },
@@ -8881,9 +8881,9 @@ const sagittalBandInjuryData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + QuickDASH" }, { left: "Follow-up", right: "QuickDASH" }, { left: "Final", right: "QuickDASH" }] },
         { type: "info", title: "Additional documentation", items: ["Tendon tracking", "MCP motion", "Grip strength", "Return to work"] },
-        { type: "info", title: "Tendon guidance pearls", items: ["The tendon may be completely intact but mechanically ineffective because it is no longer centered.", "Dynamic examination is far more informative than static inspection.", "Early treatment improves the chance of restoring normal tendon tracking."] },
+        { type: "info", title: "Tendon guidance pearls", items: ["The tendon may be completely intact but mechanically ineffective because it is no longer centred.", "Dynamic examination is far more informative than static inspection.", "Early treatment improves the chance of restoring normal tendon tracking."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Chronic dislocation", "Rheumatoid arthritis", "Delayed diagnosis", "Persistent tendon subluxation", "Manual occupation"] },
-        { type: "info", title: "Consultant tips", items: ["Watch the tendon move \u2014 dynamic examination is the key to diagnosis and often provides more information than static imaging.", "Dynamic ultrasound is particularly valuable when available because it demonstrates tendon tracking throughout MCP motion.", "Differentiate tendon rupture from tendon subluxation \u2014 management differs fundamentally despite similar complaints of weakness.", "Acute injuries often respond well to structured immobilization when diagnosed early; chronic instability may require reconstruction.", "Success should be measured by restoration of smooth, centrally guided extensor tendon motion, confident hand use, and return to functional activities."] },
+        { type: "info", title: "Consultant tips", items: ["Watch the tendon move \u2014 dynamic examination is the key to diagnosis and often provides more information than static imaging.", "Dynamic ultrasound is particularly valuable when available because it demonstrates tendon tracking throughout MCP motion.", "Differentiate tendon rupture from tendon subluxation \u2014 management differs fundamentally despite similar complaints of weakness.", "Acute injuries often respond well to structured immobilisation when diagnosed early; chronic instability may require reconstruction.", "Success should be measured by restoration of smooth, centrally guided extensor tendon motion, confident hand use, and return to functional activities."] },
       ],
     }],
 };
@@ -8937,7 +8937,7 @@ const extensorTendonInjuriesData = {
           { label: "Complete laceration", next: "completeTerminal" },
         ],
       },
-      partialTerminal: { type: "terminal", tone: "teal", title: "Individualized management (Decision Point 1)", text: "Pathway suggests individualized management according to degree of tendon injury, wound characteristics, and function, then protected mobilisation, hand therapy, and progressive strengthening. If an associated fracture is present, combine the treatment strategy accordingly (Decision Point 4)." },
+      partialTerminal: { type: "terminal", tone: "teal", title: "Individualised management (Decision Point 1)", text: "Pathway suggests individualised management according to degree of tendon injury, wound characteristics, and function, then protected mobilisation, hand therapy, and progressive strengthening. If an associated fracture is present, combine the treatment strategy accordingly (Decision Point 4)." },
       completeTerminal: { type: "terminal", tone: "amber", title: "Repair pathway (Decision Point 2)", text: "Pathway suggests repair, then protected rehabilitation and early controlled mobilisation according to repair strength and therapist protocol. If an associated fracture is present, combine the treatment strategy accordingly (Decision Point 4)." },
     },
   },
@@ -9242,7 +9242,7 @@ const carpalTunnelSyndromeData = {
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Key pinch", "Static two-point discrimination", "APB strength"] },
         { type: "info", title: "Median nerve pearls", items: ["Night symptoms often represent early, reversible nerve dysfunction.", "Motor weakness indicates more advanced compression and should not be overlooked.", "A normal electrodiagnostic study does not completely exclude clinically significant CTS, particularly in early disease.", "Persistent symptoms extending into the forearm should prompt consideration of proximal median nerve compression or double crush syndrome."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Thenar wasting", "Long symptom duration", "Diabetes mellitus", "Severe electrodiagnostic abnormalities", "Delayed surgical decompression"] },
-        { type: "info", title: "Consultant tips", items: ["Clinical examination remains the cornerstone of diagnosis; investigations should complement rather than replace a thorough assessment.", "Document APB strength, static two-point discrimination, and grip/pinch strength at every visit to objectively monitor progression and recovery.", "Severe motor deficits or thenar wasting should prompt timely discussion of surgical decompression to maximize the potential for neurological recovery.", "Consider lacertus syndrome, pronator syndrome, or double crush syndrome whenever symptoms are atypical, extend proximally, or fail to improve as expected.", "The primary goal of treatment is not simply to relieve numbness \u2014 it is to preserve protective sensation, dexterity, strength, and meaningful hand function."] },
+        { type: "info", title: "Consultant tips", items: ["Clinical examination remains the cornerstone of diagnosis; investigations should complement rather than replace a thorough assessment.", "Document APB strength, static two-point discrimination, and grip/pinch strength at every visit to objectively monitor progression and recovery.", "Severe motor deficits or thenar wasting should prompt timely discussion of surgical decompression to maximise the potential for neurological recovery.", "Consider lacertus syndrome, pronator syndrome, or double crush syndrome whenever symptoms are atypical, extend proximally, or fail to improve as expected.", "The primary goal of treatment is not simply to relieve numbness \u2014 it is to preserve protective sensation, dexterity, strength, and meaningful hand function."] },
       ],
     }],
 };
@@ -9278,7 +9278,7 @@ const cubitalTunnelData = {
     { text: "Intrinsic weakness is greater than expected for the degree of sensory loss", consider: "Evaluate for lower trunk brachial plexopathy, motor neuron disease, or more proximal pathology." },
     { text: "Symptoms persist after technically successful decompression (Decision Point 4)", consider: "Reassess for Guyon's canal syndrome, double crush syndrome, or incomplete decompression." },
     { text: "Dynamic nerve subluxation is identified but symptoms are minimal", consider: "Correlate instability with clinical findings before attributing symptoms solely to nerve movement." },
-    { text: "Electrodiagnostic findings and clinical examination disagree", consider: "Prioritize the overall clinical picture and investigate alternative explanations where appropriate." },
+    { text: "Electrodiagnostic findings and clinical examination disagree", consider: "Prioritise the overall clinical picture and investigate alternative explanations where appropriate." },
     { text: "Clawing progresses despite treatment", consider: "Assess for irreversible denervation, tendon imbalance, and the need for reconstructive options." },
   ],
   // DP1 gates the mild, sensory-only conservative track; motor involvement at
@@ -9327,7 +9327,7 @@ const cubitalTunnelData = {
       mcgowanITerminal: { type: "terminal", tone: "green", title: "Grade I \u2014 sensory only", text: "Pathway suggests non-operative care first: activity modification, avoiding sustained elbow flexion and direct pressure on the nerve, and night extension splinting, with review. Decompression is suggested where symptoms persist despite a fair trial or motor signs appear." },
       mcgowanIITerminal: { type: "terminal", tone: "amber", title: "Grade II \u2014 weakness present", text: "Pathway suggests decompression, since weakness has developed. In situ decompression (open or endoscopic) is suggested where the nerve is stable through flexion; transposition is suggested where the nerve subluxes or dislocates over the epicondyle, or where there is a deforming elbow or previous surgery. Counsel that sensory recovery is usually better than motor recovery." },
       mcgowanIIITerminal: { type: "terminal", tone: "red", title: "Grade III \u2014 wasting and intrinsic paralysis", text: "Pathway suggests decompression without further delay, with the same in situ versus transposition decision based on nerve stability. Counsel realistically: at this grade the aim is to arrest progression, and recovery of intrinsic bulk and power is often incomplete. Consider tendon transfer for established clawing where function remains poor." },
-      operativeTerminal: { type: "terminal", tone: "amber", title: "Discuss operative decompression", text: "Pathway suggests shared decision-making, electrodiagnostic studies if indicated, then discussing operative decompression (with or without anterior transposition based on individual pathology and surgeon judgment), hand therapy, progressive strengthening, and return to function. Dynamic nerve instability should be considered during operative planning if present (Decision Point 3). Meta-analyses (including a 2025 update) show no consistent outcome difference between simple decompression and anterior transposition for most cases \u2014 simple decompression is generally favoured first-line given lower morbidity and shorter surgery, with transposition reserved for nerve subluxation/instability, significant elbow deformity or prior fracture, or revision surgery." },
+      operativeTerminal: { type: "terminal", tone: "amber", title: "Discuss operative decompression", text: "Pathway suggests shared decision-making, electrodiagnostic studies if indicated, then discussing operative decompression (with or without anterior transposition based on individual pathology and surgeon judgement), hand therapy, progressive strengthening, and return to function. Dynamic nerve instability should be considered during operative planning if present (Decision Point 3). Meta-analyses (including a 2025 update) show no consistent outcome difference between simple decompression and anterior transposition for most cases \u2014 simple decompression is generally favoured first-line given lower morbidity and shorter surgery, with transposition reserved for nerve subluxation/instability, significant elbow deformity or prior fracture, or revision surgery." },
     },
   },
   sections: [{
@@ -9375,7 +9375,7 @@ const cubitalTunnelData = {
         { type: "select", key: "crossFingerTest", label: "Cross-finger test", options: ["Normal", "Weak"], columns: 2 },
         { type: "select", key: "fingerAbductionAdduction", label: "Finger abduction/adduction", options: ["Normal", "Weak"], columns: 2 },
         { type: "testGrid", key: "provocativeTests", label: "Provocative tests", options: ["Tinel sign (cubital tunnel)", "Elbow flexion test", "Pressure provocation test", "Combined elbow flexion + pressure test"] },
-        { type: "select", key: "nerveFailureLadder", label: "Nerve Failure Ladder", options: ["Stage 1 \u2013 Intermittent paresthesia", "Stage 2 \u2013 Persistent numbness", "Stage 3 \u2013 Objective sensory deficit", "Stage 4 \u2013 Intrinsic weakness", "Stage 5 \u2013 Intrinsic wasting", "Stage 6 \u2013 Functional hand impairment"], columns: 1, noteLabel: "Nerve Failure Ladder stage" },
+        { type: "select", key: "nerveFailureLadder", label: "Nerve Failure Ladder", options: ["Stage 1 \u2013 Intermittent paraesthesia", "Stage 2 \u2013 Persistent numbness", "Stage 3 \u2013 Objective sensory deficit", "Stage 4 \u2013 Intrinsic weakness", "Stage 5 \u2013 Intrinsic wasting", "Stage 6 \u2013 Functional hand impairment"], columns: 1, noteLabel: "Nerve Failure Ladder stage" },
         { type: "select", key: "compressionChainCervical", label: "Compression Chain Assessment \u2014 Cervical Spine", options: ["Symptoms absent", "Suspicious"], columns: 2 },
         { type: "checkbox", key: "compressionChainCubitalTunnel", label: "Compression Chain Assessment \u2014 Cubital Tunnel", options: ["Clinical findings consistent"] },
         { type: "select", key: "compressionChainGuyonsCanal", label: "Compression Chain Assessment \u2014 Guyon's Canal", options: ["Distal ulnar compression suspected", "No distal findings"], columns: 2 },
@@ -9466,7 +9466,7 @@ const cubitalTunnelData = {
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Key pinch", "First dorsal interosseous MRC", "Froment sign", "Two-point discrimination"] },
         { type: "info", title: "Intrinsic hand pearls", items: ["Sensory symptoms often improve before intrinsic muscle strength recovers.", "First dorsal interosseous wasting is frequently the earliest visible sign of motor denervation.", "Dynamic ulnar nerve instability should be assessed routinely because it may influence operative planning.", "Preservation of intrinsic muscle function is the principal goal of timely intervention."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Intrinsic wasting", "Long symptom duration", "Severe denervation on EMG", "Diabetes mellitus", "Delayed decompression"] },
-        { type: "info", title: "Consultant tips", items: ["Examine first dorsal interosseous strength and bulk routinely \u2014 it is one of the most sensitive indicators of progressive ulnar neuropathy.", "Document Froment, Jeanne, and Wartenberg signs consistently to provide objective longitudinal follow-up.", "Dynamic ultrasound is particularly valuable when ulnar nerve instability is suspected, as it complements the physical examination.", "Surgical timing should be influenced by progressive motor dysfunction, not solely by sensory symptoms or electrodiagnostic severity.", "Successful treatment is measured by restoration of intrinsic hand control, pinch strength, and dexterity, not simply relief of paresthesia."] },
+        { type: "info", title: "Consultant tips", items: ["Examine first dorsal interosseous strength and bulk routinely \u2014 it is one of the most sensitive indicators of progressive ulnar neuropathy.", "Document Froment, Jeanne, and Wartenberg signs consistently to provide objective longitudinal follow-up.", "Dynamic ultrasound is particularly valuable when ulnar nerve instability is suspected, as it complements the physical examination.", "Surgical timing should be influenced by progressive motor dysfunction, not solely by sensory symptoms or electrodiagnostic severity.", "Successful treatment is measured by restoration of intrinsic hand control, pinch strength, and dexterity, not simply relief of paraesthesia."] },
       ],
     }],
 };
@@ -9485,14 +9485,14 @@ const lacertusSyndromeData = {
   ],
   redFlags: [
     { text: "Motor weakness clearly exceeds sensory symptoms", consider: "Strongly consider proximal median nerve compression rather than isolated CTS." },
-    { text: "Symptoms persist after successful carpal tunnel release", consider: "Re-evaluate the Median Nerve Localization Ladder for missed proximal compression." },
+    { text: "Symptoms persist after successful carpal tunnel release", consider: "Re-evaluate the Median Nerve Localisation Ladder for missed proximal compression." },
     { text: "Forearm fatigue is the dominant complaint but provocative lacertus findings are absent", consider: "Consider pronator syndrome, anterior interosseous syndrome, or cervical pathology." },
-    { text: "Electrodiagnostic studies are normal but repeated examination consistently localizes symptoms proximally", consider: "Clinical localization should guide further evaluation." },
+    { text: "Electrodiagnostic studies are normal but repeated examination consistently localises symptoms proximally", consider: "Clinical localisation should guide further evaluation." },
     { text: "Weakness involves muscles outside the median nerve distribution", consider: "Broaden the differential to include plexopathy or motor neuron disease." },
     { text: "The diagnosis remains uncertain", consider: "Reassess the entire Compression Chain before recommending surgery." },
   ],
   // DP1 (predominantly motor symptoms) and DP2 (CTS symptoms plus forearm
-  // weakness) are diagnostic reasoning clues that inform the "localize
+  // weakness) are diagnostic reasoning clues that inform the "localise
   // compression" step rather than separate management branches, so they're
   // noted on the initial assessment rather than built as forks. DP3 is the
   // main persistent-weakness decision. DP4 (previous failed CTS surgery) is
@@ -9501,7 +9501,7 @@ const lacertusSyndromeData = {
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Localize compression (motor-predominant symptoms suggest proximal compression; CTS symptoms plus forearm weakness suggest double crush \u2014 Decision Points 1 & 2) \u2192 Assess motor function \u2192 Exclude distal compression \u2192 Activity modification \u2192 Targeted physiotherapy \u2192 Review", next: "persistentQ" },
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Localise compression (motor-predominant symptoms suggest proximal compression; CTS symptoms plus forearm weakness suggest double crush \u2014 Decision Points 1 & 2) \u2192 Assess motor function \u2192 Exclude distal compression \u2192 Activity modification \u2192 Targeted physiotherapy \u2192 Review", next: "persistentQ" },
       persistentQ: {
         type: "question",
         title: "Persistent weakness, functional limitation, or failure of conservative management? (Decision Point 3)",
@@ -9512,7 +9512,7 @@ const lacertusSyndromeData = {
         ],
       },
       continueConservative: { type: "terminal", tone: "green", title: "Continue conservative management", text: "Pathway suggests continuing conservative management." },
-      decompressionTerminal: { type: "terminal", tone: "amber", title: "Discuss proximal median nerve decompression", text: "Pathway suggests shared decision-making, discussing proximal median nerve decompression (lacertus release) when clinically indicated, then hand therapy, progressive strengthening, and return to function. If there is a history of previous failed CTS surgery (Decision Point 4), reassess localization using the Median Nerve Localization Ladder before considering revision surgery." },
+      decompressionTerminal: { type: "terminal", tone: "amber", title: "Discuss proximal median nerve decompression", text: "Pathway suggests shared decision-making, discussing proximal median nerve decompression (lacertus release) when clinically indicated, then hand therapy, progressive strengthening, and return to function. If there is a history of previous failed CTS surgery (Decision Point 4), reassess localisation using the Median Nerve Localisation Ladder before considering revision surgery." },
     },
   },
   sections: [{
@@ -9521,7 +9521,7 @@ const lacertusSyndromeData = {
       title: "Typical Patient",
       subtitle: "Typical presentation + risk factors",
       fields: [
-        { type: "checkbox", key: "typicalPresentation", label: "Typical presentation", options: ["Forearm fatigue", "Loss of grip endurance", "Loss of pinch strength", "Difficulty opening jars", "Difficulty carrying objects", "Hand clumsiness", "Minimal or absent nocturnal symptoms", "Variable paresthesia in the median nerve distribution"] },
+        { type: "checkbox", key: "typicalPresentation", label: "Typical presentation", options: ["Forearm fatigue", "Loss of grip endurance", "Loss of pinch strength", "Difficulty opening jars", "Difficulty carrying objects", "Hand clumsiness", "Minimal or absent nocturnal symptoms", "Variable paraesthesia in the median nerve distribution"] },
         { type: "checkbox", key: "riskFactors", label: "Risk factors present", options: ["Repetitive forearm use", "Manual labour", "Weightlifting", "Throwing sports", "Previous upper limb trauma", "Previous carpal tunnel release", "Double crush syndrome"] },
       ],
     },
@@ -9530,7 +9530,7 @@ const lacertusSyndromeData = {
       index: 2,
       title: "Focused History",
       subtitle: "Side, symptoms, function, priorities",
-      fields: [{ type: "select", key: "gender", label: "Gender", options: ["Male", "Female"], columns: 2 },{ type: "number", key: "age", label: "Age", suffix: "years" },{ type: "select", key: "side", label: "Side", options: ["Right", "Left", "Bilateral"], columns: 3 },{ type: "select", key: "dominantHand", label: "Dominant hand", options: ["Yes", "No"], columns: 2 },{ type: "text", key: "occupation", label: "Occupation" },{ type: "select", key: "workDemand", label: "Work demand", options: ["Office", "Light manual", "Heavy manual"], columns: 3 },{ type: "text", key: "duration", label: "Duration of symptoms", placeholder: "e.g. 8 months" },{ type: "vas", key: "vas" },{ type: "checkbox", key: "symptoms", label: "Symptoms", options: ["Forearm fatigue", "Grip weakness", "Pinch weakness", "Hand clumsiness", "Difficulty lifting objects", "Difficulty turning keys", "Difficulty opening bottles", "Median nerve paresthesia", "Nocturnal symptoms", "Neck symptoms"] },{ type: "checkbox", key: "functionalLimits", label: "Functional limitation", options: ["Carrying shopping bags", "Holding tools", "Keyboard", "Writing", "Driving", "Weight training", "Sport"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "text", key: "sport", label: "Sport" },{ type: "checkbox", key: "patientPriorities", label: "Patient priorities", options: ["Restore strength", "Improve endurance", "Return to work", "Return to sport"] },{ type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["Wrist splint", "Physiotherapy", "Previous CTS surgery", "Injection"] },{
+      fields: [{ type: "select", key: "gender", label: "Gender", options: ["Male", "Female"], columns: 2 },{ type: "number", key: "age", label: "Age", suffix: "years" },{ type: "select", key: "side", label: "Side", options: ["Right", "Left", "Bilateral"], columns: 3 },{ type: "select", key: "dominantHand", label: "Dominant hand", options: ["Yes", "No"], columns: 2 },{ type: "text", key: "occupation", label: "Occupation" },{ type: "select", key: "workDemand", label: "Work demand", options: ["Office", "Light manual", "Heavy manual"], columns: 3 },{ type: "text", key: "duration", label: "Duration of symptoms", placeholder: "e.g. 8 months" },{ type: "vas", key: "vas" },{ type: "checkbox", key: "symptoms", label: "Symptoms", options: ["Forearm fatigue", "Grip weakness", "Pinch weakness", "Hand clumsiness", "Difficulty lifting objects", "Difficulty turning keys", "Difficulty opening bottles", "Median nerve paraesthesia", "Nocturnal symptoms", "Neck symptoms"] },{ type: "checkbox", key: "functionalLimits", label: "Functional limitation", options: ["Carrying shopping bags", "Holding tools", "Keyboard", "Writing", "Driving", "Weight training", "Sport"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "text", key: "sport", label: "Sport" },{ type: "checkbox", key: "patientPriorities", label: "Patient priorities", options: ["Restore strength", "Improve endurance", "Return to work", "Return to sport"] },{ type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["Wrist splint", "Physiotherapy", "Previous CTS surgery", "Injection"] },{
           type: "conditional",
           when: (s) => (s.prevTreatment || []).length > 0,
           fields: [{ type: "select", key: "treatmentResponse", label: "Response", options: ["Good", "Partial", "None"], columns: 3, noteLabel: "Previous treatment response" }],
@@ -9540,7 +9540,7 @@ const lacertusSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Sensory & motor exam, localization ladders",
+      subtitle: "Sensory & motor exam, localisation ladders",
       fields: [
         { type: "checkbox", key: "inspection", label: "Inspection", options: ["Thenar wasting", "Forearm wasting", "Previous surgical scars", "Other"] },
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
@@ -9560,8 +9560,8 @@ const lacertusSyndromeData = {
         { type: "number", key: "tipPinchKg", label: "Tip pinch", suffix: "kg" },
         { type: "testGrid", key: "provocativeTests", label: "Provocative tests", options: ["Tenderness over lacertus fibrosus", "Lacertus compression test", "Resisted elbow flexion symptoms", "Tinel sign over proximal median nerve", "Durkan compression test (to assess concomitant CTS)"] },
         { type: "select", key: "nerveFailureLadder", label: "Nerve Failure Ladder", options: ["Stage 1 \u2013 Activity-related fatigue", "Stage 2 \u2013 Persistent weakness", "Stage 3 \u2013 Objective motor deficit", "Stage 4 \u2013 Functional impairment", "Stage 5 \u2013 Muscle wasting", "Stage 6 \u2013 Loss of occupational function"], columns: 1, noteLabel: "Nerve Failure Ladder stage" },
-        { type: "checkbox", key: "localizationLadder", label: "Median Nerve Localization Ladder \u2014 levels considered", options: ["Cervical spine", "Brachial plexus", "Lacertus syndrome", "Pronator syndrome", "Anterior interosseous syndrome", "Carpal tunnel syndrome"] },
-        { type: "select", key: "localizationMostConsistent", label: "Localization most consistent with", options: ["Cervical spine", "Brachial plexus", "Lacertus syndrome", "Pronator syndrome", "Anterior interosseous syndrome", "Carpal tunnel syndrome"], columns: 2, noteLabel: "Localization" },
+        { type: "checkbox", key: "localizationLadder", label: "Median Nerve Localisation Ladder \u2014 levels considered", options: ["Cervical spine", "Brachial plexus", "Lacertus syndrome", "Pronator syndrome", "Anterior interosseous syndrome", "Carpal tunnel syndrome"] },
+        { type: "select", key: "localizationMostConsistent", label: "Localisation most consistent with", options: ["Cervical spine", "Brachial plexus", "Lacertus syndrome", "Pronator syndrome", "Anterior interosseous syndrome", "Carpal tunnel syndrome"], columns: 2, noteLabel: "Localisation" },
         { type: "select", key: "compressionChainCervical", label: "Compression Chain \u2014 Cervical", options: ["Negative", "Suspicious"], columns: 2 },
         { type: "checkbox", key: "compressionChainLacertus", label: "Compression Chain \u2014 Lacertus", options: ["Positive"] },
         { type: "select", key: "compressionChainPronator", label: "Compression Chain \u2014 Pronator", options: ["Positive", "Negative"], columns: 2 },
@@ -9637,7 +9637,7 @@ const lacertusSyndromeData = {
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Key pinch", "APB MRC", "FPL/FDP strength", "Occupational endurance"] },
         { type: "info", title: "Proximal median nerve pearls", items: ["Motor dysfunction often exceeds sensory symptoms.", "A normal nerve conduction study does not exclude lacertus syndrome.", "Previous unsuccessful carpal tunnel surgery should prompt reassessment for proximal compression.", "Fatigue after repetitive use is often a more useful symptom than pain."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Long symptom duration", "Previous missed diagnosis", "Double crush syndrome", "Significant motor weakness", "Delayed decompression"] },
-        { type: "info", title: "Consultant tips", items: ["Lacertus syndrome is primarily a localization diagnosis \u2014 the quality of the history and examination is often more valuable than ancillary investigations.", "Compare motor endurance as well as maximal strength; fatigue with repetitive testing may reveal subtle proximal median nerve dysfunction.", "Always evaluate for double crush syndrome, particularly in patients with persistent symptoms after carpal tunnel release or overlapping median nerve complaints.", "Use the Median Nerve Localization Ladder systematically to distinguish lacertus syndrome from pronator syndrome, anterior interosseous nerve syndrome, and CTS.", "Success should be judged by restoration of strength, endurance, and occupational function, not by resolution of paresthesia alone."] },
+        { type: "info", title: "Consultant tips", items: ["Lacertus syndrome is primarily a localisation diagnosis \u2014 the quality of the history and examination is often more valuable than ancillary investigations.", "Compare motor endurance as well as maximal strength; fatigue with repetitive testing may reveal subtle proximal median nerve dysfunction.", "Always evaluate for double crush syndrome, particularly in patients with persistent symptoms after carpal tunnel release or overlapping median nerve complaints.", "Use the Median Nerve Localisation Ladder systematically to distinguish lacertus syndrome from pronator syndrome, anterior interosseous nerve syndrome, and CTS.", "Success should be judged by restoration of strength, endurance, and occupational function, not by resolution of paraesthesia alone."] },
       ],
     }],
 };
@@ -9656,10 +9656,10 @@ const guyonsCanalSyndromeData = {
   ],
   redFlags: [
     { text: "Intrinsic weakness is present but dorsal ulnar sensation is also impaired", consider: "Consider cubital tunnel syndrome or a more proximal lesion rather than isolated Guyon's canal syndrome." },
-    { text: "Sensory symptoms are isolated to the dorsal ulnar hand", consider: "A Guyon's canal lesion is unlikely; reassess localization." },
+    { text: "Sensory symptoms are isolated to the dorsal ulnar hand", consider: "A Guyon's canal lesion is unlikely; reassess localisation." },
     { text: "Imaging demonstrates a structural lesion", consider: "Plan treatment around the underlying pathology rather than nerve decompression alone." },
     { text: "Symptoms persist despite appropriate decompression (Decision Point 4)", consider: "Reassess the Compression Chain for double crush syndrome or an alternative diagnosis." },
-    { text: "Electrodiagnostic studies are inconclusive but clinical localization is convincing", consider: "Integrate examination findings with imaging and serial assessment." },
+    { text: "Electrodiagnostic studies are inconclusive but clinical localisation is convincing", consider: "Integrate examination findings with imaging and serial assessment." },
     { text: "Occupational exposure (cycling, vibration tools) continues", consider: "Address ergonomic modification as part of definitive management." },
   ],
   // DP1\u2013DP3 are the reasoning that maps clinical pattern to Guyon's canal
@@ -9671,11 +9671,11 @@ const guyonsCanalSyndromeData = {
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Localize lesion", next: "zonePatternQ" },
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Localise lesion", next: "zonePatternQ" },
       zonePatternQ: {
         type: "question",
         title: "Which clinical pattern predominates?",
-        text: "Pathway suggests using the clinical pattern to localize the Guyon's canal zone.",
+        text: "Pathway suggests using the clinical pattern to localise the Guyon's canal zone.",
         options: [
           { label: "Predominantly sensory (Decision Point 1)", next: "zone3Note" },
           { label: "Motor weakness without sensory loss (Decision Point 2)", next: "zone2Note" },
@@ -9724,7 +9724,7 @@ const guyonsCanalSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Sensory & motor exam, zone classification, localization ladders",
+      subtitle: "Sensory & motor exam, zone classification, localisation ladders",
       fields: [
         { type: "checkbox", key: "inspection", label: "Inspection", options: ["First dorsal interosseous wasting", "Hypothenar wasting", "Clawing", "Previous scars", "Wrist deformity", "Other"] },
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
@@ -9755,7 +9755,7 @@ const guyonsCanalSyndromeData = {
       title: "Investigations",
       subtitle: "Electrodiagnostic studies, ultrasound, MRI, radiographs/CT",
       fields: [
-        { type: "select", key: "electrodiagnostic", label: "Electrodiagnostic studies", options: ["Ulnar neuropathy localized to the wrist", "Mixed findings", "Normal"], columns: 3 },
+        { type: "select", key: "electrodiagnostic", label: "Electrodiagnostic studies", options: ["Ulnar neuropathy localised to the wrist", "Mixed findings", "Normal"], columns: 3 },
         { type: "info", title: "Ultrasound — assess", items: ["Ganglion cyst", "Nerve enlargement", "Space-occupying lesion", "Ulnar artery abnormality"] },
         { type: "info", title: "MRI — reserved for", items: ["Suspected ganglion", "Tumour", "Recurrent symptoms", "Diagnostic uncertainty"] },
         { type: "info", title: "Radiographs / CT (when indicated) — assess for", items: ["Hook of hamate fracture", "Pisiform pathology", "Carpal arthritis", "Previous fracture"] },
@@ -9820,7 +9820,7 @@ const guyonsCanalSyndromeData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + QuickDASH" }, { left: "Follow-up", right: "QuickDASH" }, { left: "Final", right: "QuickDASH" }] },
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Key pinch", "First dorsal interosseous MRC", "Static two-point discrimination"] },
-        { type: "info", title: "Guyon's canal pearls", items: ["Preservation of dorsal ulnar sensation strongly suggests a lesion distal to the dorsal ulnar cutaneous branch.", "Zone classification predicts the clinical pattern and guides localization.", "Ganglion cysts and hook of hamate pathology are common surgically correctable causes.", "Cycling-related neuropathy (\u201chandlebar palsy\u201d) should always be considered in the appropriate clinical setting."] },
+        { type: "info", title: "Guyon's canal pearls", items: ["Preservation of dorsal ulnar sensation strongly suggests a lesion distal to the dorsal ulnar cutaneous branch.", "Zone classification predicts the clinical pattern and guides localisation.", "Ganglion cysts and hook of hamate pathology are common surgically correctable causes.", "Cycling-related neuropathy (\u201chandlebar palsy\u201d) should always be considered in the appropriate clinical setting."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Long symptom duration", "Severe intrinsic wasting", "Missed structural lesion", "Delayed decompression", "Double crush syndrome"] },
         { type: "info", title: "Consultant tips", items: ["Guyon's Canal Zone Classification should be documented routinely because it links anatomy directly to the clinical examination.", "Testing dorsal ulnar cutaneous nerve sensation is one of the simplest and most valuable methods of distinguishing Guyon's canal syndrome from cubital tunnel syndrome.", "Always look for structural causes such as ganglion cysts, hook of hamate fractures, or ulnar artery pathology; treatment often depends on correcting the underlying lesion.", "Dynamic occupational factors, particularly prolonged cycling and repetitive vibration exposure, should be addressed as part of management.", "The primary goal is restoration of intrinsic muscle control, coordinated pinch, and fine motor dexterity, not simply resolution of numbness."] },
       ],
@@ -9856,7 +9856,7 @@ const radialTunnelSyndromeData = {
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Exclude lateral epicondylopathy \u2192 Assess pain localization", next: "weaknessCheckQ" },
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Exclude lateral epicondylopathy \u2192 Assess pain localisation", next: "weaknessCheckQ" },
       weaknessCheckQ: {
         type: "question",
         title: "Objective finger extension weakness present? (Decision Point 2)",
@@ -9869,7 +9869,7 @@ const radialTunnelSyndromeData = {
       pinTerminal: { type: "terminal", tone: "amber", title: "Reconsider diagnosis \u2014 PIN syndrome", text: "Pathway suggests evaluating for Posterior Interosseous Nerve Syndrome rather than isolated radial tunnel syndrome." },
       localizationQ: {
         type: "question",
-        title: "Pain localized to the lateral epicondyle rather than the radial tunnel? (Decision Point 3)",
+        title: "Pain localised to the lateral epicondyle rather than the radial tunnel? (Decision Point 3)",
         text: "Pathway suggests this check once objective weakness has been excluded.",
         options: [
           { label: "Yes", next: "reassessLETerminal" },
@@ -9916,7 +9916,7 @@ const radialTunnelSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Inspection, motor exam, Pain Localization Framework",
+      subtitle: "Inspection, motor exam, Pain Localisation Framework",
       fields: [
         { type: "checkbox", key: "inspection", label: "Inspection", options: ["No deformity", "Muscle wasting absent", "Previous scars", "Other"] },
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
@@ -9933,8 +9933,8 @@ const radialTunnelSyndromeData = {
         { type: "select", key: "compressionChainCervical", label: "Compression Chain Assessment \u2014 Cervical Spine", options: ["Negative", "Suspicious"], columns: 2 },
         { type: "checkbox", key: "compressionChainRadialTunnel", label: "Compression Chain Assessment \u2014 Radial Tunnel", options: ["Positive"] },
         { type: "checkbox", key: "compressionChainPIN", label: "Compression Chain Assessment \u2014 Posterior Interosseous Nerve", options: ["Motor deficit absent", "Suspicious"] },
-        { type: "select", key: "maxTenderness", label: "Pain Localization Framework \u2014 Maximum tenderness", options: ["Lateral epicondyle", "Radial tunnel"], columns: 2 },
-        { type: "checkbox", key: "painReproducedBy", label: "Pain Localization Framework \u2014 Pain reproduced by", options: ["Supination", "Middle finger extension", "Gripping", "Lifting"] },
+        { type: "select", key: "maxTenderness", label: "Pain Localisation Framework \u2014 Maximum tenderness", options: ["Lateral epicondyle", "Radial tunnel"], columns: 2 },
+        { type: "checkbox", key: "painReproducedBy", label: "Pain Localisation Framework \u2014 Pain reproduced by", options: ["Supination", "Middle finger extension", "Gripping", "Lifting"] },
         { type: "select", key: "neurovascularStatus", label: "Neurovascular \u2014 overall", options: ["Normal", "Abnormal"], columns: 2 },
         { type: "conditional", when: (s) => s.neurovascularStatus === "Abnormal", fields: [
           { type: "checkbox", key: "neurovascular", label: "Neurovascular \u2014 abnormal in", options: ["Radial sensory examination", "Perfusion normal"] },
@@ -10039,7 +10039,7 @@ const pinSyndromeData = {
     { text: "Pain is the dominant complaint with preserved motor strength", consider: "Radial Tunnel Syndrome is more likely than PIN syndrome." },
     { text: "Wrist extension is absent rather than preserved with radial deviation", consider: "Evaluate for a higher radial nerve lesion." },
     { text: "Isolated inability to extend the thumb is present", consider: "Exclude tendon rupture, particularly EPL rupture, before diagnosing PIN syndrome." },
-    { text: "EMG findings do not correlate with the clinical examination", consider: "Reassess localization and consider repeat studies if clinically appropriate." },
+    { text: "EMG findings do not correlate with the clinical examination", consider: "Reassess localisation and consider repeat studies if clinically appropriate." },
     { text: "Progressive weakness continues despite conservative treatment without a clear compressive lesion", consider: "Broaden the differential to include plexopathy, motor neuron disease, or other neuromuscular disorders." },
   ],
   // Like Radial Tunnel Syndrome, this template is diagnosis-caveat-heavy:
@@ -10049,7 +10049,7 @@ const pinSyndromeData = {
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Confirm pure motor deficit \u2192 Localize lesion \u2192 Identify structural cause", next: "sensoryCheckQ" },
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Confirm pure motor deficit \u2192 Localise lesion \u2192 Identify structural cause", next: "sensoryCheckQ" },
       sensoryCheckQ: {
         type: "question",
         title: "Sensory loss present? (Decision Point 3)",
@@ -10059,7 +10059,7 @@ const pinSyndromeData = {
           { label: "No", next: "painCheckQ" },
         ],
       },
-      proximalLesionTerminal: { type: "terminal", tone: "amber", title: "Reconsider localization", text: "Pathway suggests reconsidering localization and evaluating for a more proximal radial nerve lesion." },
+      proximalLesionTerminal: { type: "terminal", tone: "amber", title: "Reconsider localisation", text: "Pathway suggests reconsidering localisation and evaluating for a more proximal radial nerve lesion." },
       painCheckQ: {
         type: "question",
         title: "Pain predominates over motor weakness? (Decision Point 2)",
@@ -10109,7 +10109,7 @@ const pinSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Motor exam, Radial Nerve Localization Framework",
+      subtitle: "Motor exam, Radial Nerve Localisation Framework",
       fields: [
         { type: "checkbox", key: "inspection", label: "Inspection", options: ["Finger drop", "Thumb drop", "Forearm muscle wasting", "Previous scars", "Other"] },
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
@@ -10130,12 +10130,12 @@ const pinSyndromeData = {
         },
         { type: "testGrid", key: "provocativeExam", label: "Provocative examination", options: ["Resisted supination pain", "Tenderness over Arcade of Frohse", "Radial tunnel tenderness", "Dynamic compression signs"] },
         { type: "select", key: "nerveFailureLadder", label: "Nerve Failure Ladder", options: ["Stage 1 \u2013 Isolated motor weakness", "Stage 2 \u2013 Multiple extensor weakness", "Stage 3 \u2013 Functional limitation", "Stage 4 \u2013 Occupational impairment", "Stage 5 \u2013 Muscle wasting", "Stage 6 \u2013 Severe loss of hand function"], columns: 1, noteLabel: "Nerve Failure Ladder stage" },
-        ...abnormalCheck({ key: "localizationTriceps", label: "Radial Nerve Localization Framework \u2014 Triceps", ok: "Normal"  }),
-        ...abnormalCheck({ key: "localizationBrachioradialis", label: "Radial Nerve Localization Framework \u2014 Brachioradialis", ok: "Normal"  }),
-        { type: "select", key: "localizationWristExtension", label: "Radial Nerve Localization Framework \u2014 Wrist Extension", options: ["Preserved", "Weak"], columns: 2 },
-        { type: "checkbox", key: "localizationFingerExtension", label: "Radial Nerve Localization Framework \u2014 Finger Extension", options: ["Weak"] },
-        { type: "checkbox", key: "localizationThumbExtension", label: "Radial Nerve Localization Framework \u2014 Thumb Extension", options: ["Weak"] },
-        { type: "select", key: "localization", label: "Radial Nerve Localization Framework \u2014 Localization", options: ["PIN", "More proximal radial nerve lesion"], columns: 2 },
+        ...abnormalCheck({ key: "localizationTriceps", label: "Radial Nerve Localisation Framework \u2014 Triceps", ok: "Normal"  }),
+        ...abnormalCheck({ key: "localizationBrachioradialis", label: "Radial Nerve Localisation Framework \u2014 Brachioradialis", ok: "Normal"  }),
+        { type: "select", key: "localizationWristExtension", label: "Radial Nerve Localisation Framework \u2014 Wrist Extension", options: ["Preserved", "Weak"], columns: 2 },
+        { type: "checkbox", key: "localizationFingerExtension", label: "Radial Nerve Localisation Framework \u2014 Finger Extension", options: ["Weak"] },
+        { type: "checkbox", key: "localizationThumbExtension", label: "Radial Nerve Localisation Framework \u2014 Thumb Extension", options: ["Weak"] },
+        { type: "select", key: "localization", label: "Radial Nerve Localisation Framework \u2014 Localisation", options: ["PIN", "More proximal radial nerve lesion"], columns: 2 },
         { type: "checkbox", key: "compressionChainCervical", label: "Compression Chain \u2014 Cervical Spine", options: ["Negative"] },
         { type: "select", key: "compressionChainRadialTunnel", label: "Compression Chain \u2014 Radial Tunnel", options: ["Pain predominant", "Not predominant"], columns: 2 },
         { type: "checkbox", key: "compressionChainPIN", label: "Compression Chain \u2014 PIN", options: ["Clinical findings consistent"] },
@@ -10215,9 +10215,9 @@ const pinSyndromeData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + QuickDASH" }, { left: "Follow-up", right: "QuickDASH" }, { left: "Final", right: "QuickDASH" }] },
         { type: "info", title: "Additional documentation", items: ["MRC grades", "Grip strength", "Finger extension", "Thumb extension"] },
-        { type: "info", title: "PIN pearls", items: ["PIN syndrome is primarily a motor neuropathy.", "Significant sensory loss should prompt reconsideration of the diagnosis.", "Preserved wrist extension with radial deviation is a valuable localization sign.", "Identify surgically correctable causes such as ganglion cysts or tumours."] },
+        { type: "info", title: "PIN pearls", items: ["PIN syndrome is primarily a motor neuropathy.", "Significant sensory loss should prompt reconsideration of the diagnosis.", "Preserved wrist extension with radial deviation is a valuable localisation sign.", "Identify surgically correctable causes such as ganglion cysts or tumours."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Long symptom duration", "Severe denervation", "Delayed decompression", "Structural compression", "Advanced muscle wasting"] },
-        { type: "info", title: "Consultant tips", items: ["Manual muscle testing of each individual extensor muscle provides more useful localization than documenting \u201cfinger extension weak.\u201d", "Observe the pattern of wrist extension carefully; preserved extension with radial deviation strongly supports PIN localization.", "Always differentiate PIN syndrome from tendon rupture before planning nerve surgery.", "MRI and ultrasound are particularly useful when a space-occupying lesion is suspected.", "Functional recovery should be assessed by the patient's ability to release objects, extend the fingers, and return to meaningful hand use, not simply by MRC grades."] },
+        { type: "info", title: "Consultant tips", items: ["Manual muscle testing of each individual extensor muscle provides more useful localisation than documenting \u201cfinger extension weak.\u201d", "Observe the pattern of wrist extension carefully; preserved extension with radial deviation strongly supports PIN localisation.", "Always differentiate PIN syndrome from tendon rupture before planning nerve surgery.", "MRI and ultrasound are particularly useful when a space-occupying lesion is suspected.", "Functional recovery should be assessed by the patient's ability to release objects, extend the fingers, and return to meaningful hand use, not simply by MRC grades."] },
       ],
     }],
 };
@@ -10236,9 +10236,9 @@ const ainSyndromeData = {
   ],
   redFlags: [
     { text: "The patient cannot make an \u201cOK\u201d sign but tendon integrity has not been assessed", consider: "Exclude FPL or FDP tendon rupture before diagnosing AIN syndrome." },
-    { text: "Sensory symptoms develop during follow-up", consider: "Re-evaluate the Median Nerve Localization Ladder for a more proximal median neuropathy or concurrent CTS." },
+    { text: "Sensory symptoms develop during follow-up", consider: "Re-evaluate the Median Nerve Localisation Ladder for a more proximal median neuropathy or concurrent CTS." },
     { text: "Weakness extends beyond the classic AIN-innervated muscles", consider: "Consider pronator syndrome, lacertus syndrome, brachial plexopathy, or cervical pathology." },
-    { text: "EMG findings and clinical examination are discordant", consider: "Repeat localization clinically and consider interval electrodiagnostic testing." },
+    { text: "EMG findings and clinical examination are discordant", consider: "Repeat localisation clinically and consider interval electrodiagnostic testing." },
     { text: "Recovery plateaus unexpectedly", consider: "Reassess for structural compression, neuralgic amyotrophy, or alternative diagnoses." },
     { text: "Precision pinch remains poor despite improving muscle strength", consider: "Evaluate for tendon adhesions, joint stiffness, or compensatory movement patterns." },
   ],
@@ -10262,7 +10262,7 @@ const ainSyndromeData = {
           { label: "No", next: "excludeTendonStep" },
         ],
       },
-      reassessLocalizationTerminal: { type: "terminal", tone: "amber", title: "Reassess localization", text: "Pathway suggests reassessing localization using the Median Nerve Localization Ladder." },
+      reassessLocalizationTerminal: { type: "terminal", tone: "amber", title: "Reassess localisation", text: "Pathway suggests reassessing localisation using the Median Nerve Localisation Ladder." },
       excludeTendonStep: { type: "info", title: "Exclude tendon rupture (Decision Point 3)", text: "Differentiate AIN neuropathy from FPL/FDP tendon rupture using the OK sign and individual muscle testing.", next: "recoveryTrack" },
       recoveryTrack: { type: "info", title: "AIN pathway (Decision Point 1)", text: "Assess spontaneous recovery potential \u2192 Observation and hand therapy (selected patients) \u2192 Serial motor assessment \u2192 Review", next: "progressiveWeaknessQ" },
       progressiveWeaknessQ: {
@@ -10303,7 +10303,7 @@ const ainSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Motor exam, Motor Localization Matrix, localization ladders",
+      subtitle: "Motor exam, Motor Localisation Matrix, localisation ladders",
       fields: [
         { type: "checkbox", key: "inspection", label: "Inspection", options: ["Forearm wasting", "Previous scars", "No visible deformity", "Other"] },
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
@@ -10317,20 +10317,20 @@ const ainSyndromeData = {
         { type: "number", key: "tipPinchKg", label: "Tip pinch", suffix: "kg" },
         { type: "number", key: "keyPinchKg", label: "Key pinch", suffix: "kg" },
         { type: "number", key: "gripStrengthKg", label: "Grip strength", suffix: "kg" },
-        { type: "checkbox", key: "matrixPower", label: "Motor Localization Matrix \u2014 Power", options: ["FPL", "FDP (Index)", "Pronator quadratus"] },
-        { type: "select", key: "matrixPattern", label: "Motor Localization Matrix \u2014 Pattern", options: ["Typical AIN", "Atypical"], columns: 2 },
-        ...abnormalCheck({ key: "matrixPreservationAPB", label: "Motor Localization Matrix \u2014 Preservation: APB", ok: "Normal"  }),
-        ...abnormalCheck({ key: "matrixPreservationThenar", label: "Motor Localization Matrix \u2014 Preservation: Thenar strength", ok: "Normal"  }),
-        ...abnormalCheck({ key: "matrixPreservationSensation", label: "Motor Localization Matrix \u2014 Preservation: Sensation", ok: "Normal"  }),
-        { type: "checkbox", key: "matrixPerformance", label: "Motor Localization Matrix \u2014 Performance", options: ["Precision pinch", "Fine motor tasks", "Occupational function"] },
+        { type: "checkbox", key: "matrixPower", label: "Motor Localisation Matrix \u2014 Power", options: ["FPL", "FDP (Index)", "Pronator quadratus"] },
+        { type: "select", key: "matrixPattern", label: "Motor Localisation Matrix \u2014 Pattern", options: ["Typical AIN", "Atypical"], columns: 2 },
+        ...abnormalCheck({ key: "matrixPreservationAPB", label: "Motor Localisation Matrix \u2014 Preservation: APB", ok: "Normal"  }),
+        ...abnormalCheck({ key: "matrixPreservationThenar", label: "Motor Localisation Matrix \u2014 Preservation: Thenar strength", ok: "Normal"  }),
+        ...abnormalCheck({ key: "matrixPreservationSensation", label: "Motor Localisation Matrix \u2014 Preservation: Sensation", ok: "Normal"  }),
+        { type: "checkbox", key: "matrixPerformance", label: "Motor Localisation Matrix \u2014 Performance", options: ["Precision pinch", "Fine motor tasks", "Occupational function"] },
         { type: "select", key: "sensoryExam", label: "Sensory examination", options: ["Normal", "Abnormal"], columns: 2 },
         {
           type: "conditional",
           when: (s) => s.sensoryExam === "Abnormal",
           fields: [{ type: "checkbox", key: "reconsiderDx", label: "If abnormal", options: ["Reconsider diagnosis"] }],
         },
-        { type: "checkbox", key: "localizationLadder", label: "Median Nerve Localization Ladder \u2014 levels considered", options: ["Cervical spine", "Brachial plexus", "Lacertus", "Pronator", "AIN", "Carpal tunnel"] },
-        { type: "select", key: "localizationMostConsistent", label: "Localization most consistent with", options: ["Cervical spine", "Brachial plexus", "Lacertus", "Pronator", "AIN", "Carpal tunnel"], columns: 2, noteLabel: "Localization" },
+        { type: "checkbox", key: "localizationLadder", label: "Median Nerve Localisation Ladder \u2014 levels considered", options: ["Cervical spine", "Brachial plexus", "Lacertus", "Pronator", "AIN", "Carpal tunnel"] },
+        { type: "select", key: "localizationMostConsistent", label: "Localisation most consistent with", options: ["Cervical spine", "Brachial plexus", "Lacertus", "Pronator", "AIN", "Carpal tunnel"], columns: 2, noteLabel: "Localisation" },
         { type: "checkbox", key: "compressionChainCervical", label: "Compression Chain \u2014 Cervical", options: ["Negative"] },
         { type: "select", key: "compressionChainProximalMedian", label: "Compression Chain \u2014 Proximal Median Nerve", options: ["Negative", "Suspicious"], columns: 2 },
         { type: "checkbox", key: "compressionChainAIN", label: "Compression Chain \u2014 AIN", options: ["Clinical findings consistent"] },
@@ -10406,7 +10406,7 @@ const ainSyndromeData = {
         { type: "info", title: "Additional documentation", items: ["Tip pinch", "FPL MRC", "FDP (Index) MRC", "OK sign"] },
         { type: "info", title: "AIN pearls", items: ["AIN syndrome is a pure motor neuropathy.", "Sensory symptoms should prompt reconsideration of the diagnosis.", "A flattened \u201cOK\u201d sign reflects weakness, not lack of effort.", "Always exclude tendon rupture before diagnosing AIN syndrome."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Long symptom duration", "Severe denervation", "Structural compression", "Delayed diagnosis", "Advanced motor deficit"] },
-        { type: "info", title: "Consultant tips", items: ["The OK sign is a localization test, not merely a screening maneuver; assess it carefully and compare with the opposite hand.", "Always examine FPL and FDP to the index finger separately to define the pattern of weakness accurately.", "Distinguish AIN syndrome from tendon rupture before recommending nerve surgery.", "Many patients improve with observation and structured therapy; serial examination is often more informative than a single assessment.", "Success should be measured by restoration of precision pinch, dexterity, and meaningful hand function, not simply by muscle strength grades."] },
+        { type: "info", title: "Consultant tips", items: ["The OK sign is a localisation test, not merely a screening manoeuvre; assess it carefully and compare with the opposite hand.", "Always examine FPL and FDP to the index finger separately to define the pattern of weakness accurately.", "Distinguish AIN syndrome from tendon rupture before recommending nerve surgery.", "Many patients improve with observation and structured therapy; serial examination is often more informative than a single assessment.", "Success should be measured by restoration of precision pinch, dexterity, and meaningful hand function, not simply by muscle strength grades."] },
       ],
     }],
 };
@@ -10425,14 +10425,14 @@ const wartenbergSyndromeData = {
   ],
   redFlags: [
     { text: "Motor weakness is identified", consider: "Wartenberg syndrome alone is unlikely; evaluate for PIN syndrome or a more proximal radial neuropathy." },
-    { text: "Finkelstein test is strongly positive with localized first dorsal compartment tenderness", consider: "Consider de Quervain disease as the primary diagnosis, while recognizing that both conditions may coexist." },
+    { text: "Finkelstein test is strongly positive with localised first dorsal compartment tenderness", consider: "Consider de Quervain disease as the primary diagnosis, while recognising that both conditions may coexist." },
     { text: "Sensory symptoms extend beyond the superficial radial nerve distribution", consider: "Reassess for cervical radiculopathy, brachial plexopathy, or systemic neuropathy." },
-    { text: "Persistent dysesthesia follows surgery or trauma", consider: "Evaluate for neuroma formation or scar entrapment." },
+    { text: "Persistent dysaesthesia follows surgery or trauma", consider: "Evaluate for neuroma formation or scar entrapment." },
     { text: "Symptoms fail to improve after removal of external compression", consider: "Investigate for structural causes or alternative diagnoses." },
     { text: "Neuropathic pain becomes disproportionate to examination findings", consider: "Consider complex regional pain syndrome or another chronic pain disorder." },
   ],
   // DP2 (motor weakness) and DP3 (radial styloid pain) are both early
-  // diagnostic gates that redirect the diagnosis entirely (toward PIN/
+  // diagnostic gates that redirect the diagnosis entirely (towards PIN/
   // proximal neuropathy or de Quervain/thumb CMC arthritis respectively),
   // consistent with how the other radial-nerve conditions in this
   // subsection are structured. DP4 (external compression) is checked next,
@@ -10451,7 +10451,7 @@ const wartenbergSyndromeData = {
           { label: "No", next: "styloidPainQ" },
         ],
       },
-      reassessLocalizationTerminal: { type: "terminal", tone: "amber", title: "Reassess localization", text: "Pathway suggests reassessing localization; evaluate for PIN syndrome or proximal radial neuropathy." },
+      reassessLocalizationTerminal: { type: "terminal", tone: "amber", title: "Reassess localisation", text: "Pathway suggests reassessing localisation; evaluate for PIN syndrome or proximal radial neuropathy." },
       styloidPainQ: {
         type: "question",
         title: "Persistent radial styloid pain? (Decision Point 3)",
@@ -10472,7 +10472,7 @@ const wartenbergSyndromeData = {
         ],
       },
       removeCompressionStep: { type: "info", title: "Remove compression", text: "Remove compression \u2192 Observe response", next: "conservativeTrack" },
-      conservativeTrack: { type: "info", title: "Wartenberg pathway (Decision Point 1)", text: "Activity modification \u2192 Neuropathic pain management (when appropriate) \u2192 Hand therapy / desensitization \u2192 Review", next: "persistentQ" },
+      conservativeTrack: { type: "info", title: "Wartenberg pathway (Decision Point 1)", text: "Activity modification \u2192 Neuropathic pain management (when appropriate) \u2192 Hand therapy / desensitisation \u2192 Review", next: "persistentQ" },
       persistentQ: {
         type: "question",
         title: "Persistent symptoms or structural lesion?",
@@ -10501,7 +10501,7 @@ const wartenbergSyndromeData = {
       index: 2,
       title: "Focused History",
       subtitle: "Side, symptoms, modifiers, function",
-      fields: [{ type: "select", key: "gender", label: "Gender", options: ["Male", "Female"], columns: 2 },{ type: "number", key: "age", label: "Age", suffix: "years" },{ type: "select", key: "side", label: "Side", options: ["Right", "Left", "Bilateral"], columns: 3 },{ type: "select", key: "dominantHand", label: "Dominant hand", options: ["Yes", "No"], columns: 2 },{ type: "text", key: "occupation", label: "Occupation" },{ type: "text", key: "duration", label: "Duration of symptoms", placeholder: "e.g. 2 months" },{ type: "vas", key: "vas" },{ type: "checkbox", key: "symptoms", label: "Symptoms", options: ["Burning pain", "Tingling", "Numbness", "Hypersensitivity", "Electric shock sensation", "Dysesthesia", "No weakness"] },{ type: "checkbox", key: "symptomModifiers", label: "Symptom modifiers", options: ["Tight watch or bracelet", "Handcuffs", "Wrist splint", "Forearm rotation", "Thumb movement", "Relieved after removing compression"] },{ type: "checkbox", key: "functionalLimits", label: "Functional limitation", options: ["Wearing a watch", "Writing", "Keyboard", "Gripping", "Driving", "Fine motor work"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "text", key: "sportHobby", label: "Sport/Hobby" },{ type: "checkbox", key: "patientPriorities", label: "Patient priorities", options: ["Pain relief", "Sensory improvement", "Return to work", "Return to sport"] },{ type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["NSAIDs", "Splint", "Physiotherapy", "Injection"] },{
+      fields: [{ type: "select", key: "gender", label: "Gender", options: ["Male", "Female"], columns: 2 },{ type: "number", key: "age", label: "Age", suffix: "years" },{ type: "select", key: "side", label: "Side", options: ["Right", "Left", "Bilateral"], columns: 3 },{ type: "select", key: "dominantHand", label: "Dominant hand", options: ["Yes", "No"], columns: 2 },{ type: "text", key: "occupation", label: "Occupation" },{ type: "text", key: "duration", label: "Duration of symptoms", placeholder: "e.g. 2 months" },{ type: "vas", key: "vas" },{ type: "checkbox", key: "symptoms", label: "Symptoms", options: ["Burning pain", "Tingling", "Numbness", "Hypersensitivity", "Electric shock sensation", "Dysaesthesia", "No weakness"] },{ type: "checkbox", key: "symptomModifiers", label: "Symptom modifiers", options: ["Tight watch or bracelet", "Handcuffs", "Wrist splint", "Forearm rotation", "Thumb movement", "Relieved after removing compression"] },{ type: "checkbox", key: "functionalLimits", label: "Functional limitation", options: ["Wearing a watch", "Writing", "Keyboard", "Gripping", "Driving", "Fine motor work"] },{ type: "select", key: "symptomProgression", label: "Progression of symptoms since onset", options: ["Improving", "Worsening", "Stable/unchanged", "Fluctuating"], columns: 2 },{ type: "text", key: "sportHobby", label: "Sport/Hobby" },{ type: "checkbox", key: "patientPriorities", label: "Patient priorities", options: ["Pain relief", "Sensory improvement", "Return to work", "Return to sport"] },{ type: "checkbox", key: "prevTreatment", label: "Previous treatment", options: ["NSAIDs", "Splint", "Physiotherapy", "Injection"] },{
           type: "conditional",
           when: (s) => (s.prevTreatment || []).length > 0,
           fields: [{ type: "select", key: "treatmentResponse", label: "Response", options: ["Good", "Partial", "None"], columns: 3, noteLabel: "Previous treatment response" }],
@@ -10511,7 +10511,7 @@ const wartenbergSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Sensory exam, Radial Sensory Localization Framework",
+      subtitle: "Sensory exam, Radial Sensory Localisation Framework",
       fields: [
         { type: "checkbox", key: "inspection", label: "Inspection", options: ["Normal appearance", "Surgical scars", "Swelling", "Skin changes", "Other"] },
         { type: "conditional", when: (s) => (s.inspection || []).includes("Other"), fields: [
@@ -10527,11 +10527,11 @@ const wartenbergSyndromeData = {
         ...abnormalCheck({ key: "gripMotor", label: "Motor examination \u2014 Grip", ok: "Normal"  }),
         ...abnormalCheck({ key: "pinchMotor", label: "Motor examination \u2014 Pinch", ok: "Normal"  }),
         { type: "testGrid", key: "provocativeTests", label: "Provocative tests", options: ["Tinel sign over superficial radial nerve", "Compression reproduces symptoms", "Wrist pronation/flexion provocation", "Finkelstein test (to exclude concomitant de Quervain disease)"] },
-        { type: "select", key: "nerveFailureLadder", label: "Nerve Failure Ladder", options: ["Stage 1 \u2013 Intermittent paresthesia", "Stage 2 \u2013 Persistent dysesthesia", "Stage 3 \u2013 Objective sensory deficit", "Stage 4 \u2013 Functional limitation due to pain", "Stage 5 \u2013 Chronic neuropathic pain", "Stage 6 \u2013 Occupational limitation"], columns: 1, noteLabel: "Nerve Failure Ladder stage" },
-        { type: "checkbox", key: "localizationCervical", label: "Radial Sensory Localization Framework \u2014 Cervical Spine", options: ["Negative"] },
-        { type: "checkbox", key: "localizationRadialTunnel", label: "Radial Sensory Localization Framework \u2014 Radial Tunnel", options: ["Negative"] },
-        { type: "checkbox", key: "localizationPIN", label: "Radial Sensory Localization Framework \u2014 PIN", options: ["Motor normal"] },
-        { type: "checkbox", key: "localizationSuperficialRadial", label: "Radial Sensory Localization Framework \u2014 Superficial Radial Nerve", options: ["Clinical findings consistent"] },
+        { type: "select", key: "nerveFailureLadder", label: "Nerve Failure Ladder", options: ["Stage 1 \u2013 Intermittent paraesthesia", "Stage 2 \u2013 Persistent dysaesthesia", "Stage 3 \u2013 Objective sensory deficit", "Stage 4 \u2013 Functional limitation due to pain", "Stage 5 \u2013 Chronic neuropathic pain", "Stage 6 \u2013 Occupational limitation"], columns: 1, noteLabel: "Nerve Failure Ladder stage" },
+        { type: "checkbox", key: "localizationCervical", label: "Radial Sensory Localisation Framework \u2014 Cervical Spine", options: ["Negative"] },
+        { type: "checkbox", key: "localizationRadialTunnel", label: "Radial Sensory Localisation Framework \u2014 Radial Tunnel", options: ["Negative"] },
+        { type: "checkbox", key: "localizationPIN", label: "Radial Sensory Localisation Framework \u2014 PIN", options: ["Motor normal"] },
+        { type: "checkbox", key: "localizationSuperficialRadial", label: "Radial Sensory Localisation Framework \u2014 Superficial Radial Nerve", options: ["Clinical findings consistent"] },
         { type: "checkbox", key: "compressionChainCervical", label: "Compression Chain \u2014 Cervical", options: ["Negative"] },
         { type: "checkbox", key: "compressionChainForearm", label: "Compression Chain \u2014 Forearm", options: ["Negative"] },
         { type: "checkbox", key: "compressionChainDistalRadial", label: "Compression Chain \u2014 Distal radial sensory nerve", options: ["Positive"] },
@@ -10607,10 +10607,10 @@ const wartenbergSyndromeData = {
       subtitle: "Validated scores, Wartenberg pearls",
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + QuickDASH" }, { left: "Follow-up", right: "VAS + QuickDASH" }, { left: "Final", right: "QuickDASH" }] },
-        { type: "info", title: "Additional documentation", items: ["Two-point discrimination", "Area of dysesthesia", "Functional tolerance"] },
+        { type: "info", title: "Additional documentation", items: ["Two-point discrimination", "Area of dysaesthesia", "Functional tolerance"] },
         { type: "info", title: "Wartenberg pearls", items: ["Motor weakness is not a feature of isolated Wartenberg syndrome.", "The diagnosis is primarily clinical.", "Symptoms may resolve simply by removing the external source of compression.", "de Quervain disease and Wartenberg syndrome may coexist."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Long-standing compression", "Previous surgery", "Neuroma formation", "Persistent external compression", "Chronic neuropathic pain"] },
-        { type: "info", title: "Consultant tips", items: ["Map the sensory disturbance carefully; precise sensory localization is often more valuable than additional investigations.", "A normal motor examination is one of the strongest features supporting isolated superficial radial nerve involvement.", "Always consider coexisting de Quervain disease, particularly when radial styloid tenderness is present.", "Removing an external compressive source can be both diagnostic and therapeutic.", "Success is measured by restoration of comfortable hand use, normal sensory function, and return to daily activities, rather than imaging findings."] },
+        { type: "info", title: "Consultant tips", items: ["Map the sensory disturbance carefully; precise sensory localisation is often more valuable than additional investigations.", "A normal motor examination is one of the strongest features supporting isolated superficial radial nerve involvement.", "Always consider coexisting de Quervain disease, particularly when radial styloid tenderness is present.", "Removing an external compressive source can be both diagnostic and therapeutic.", "Success is measured by restoration of comfortable hand use, normal sensory function, and return to daily activities, rather than imaging findings."] },
       ],
     }],
 };
@@ -10624,15 +10624,15 @@ const doubleCrushSyndromeData = {
     { text: "Progressive multifocal weakness", consider: "Urgent reassessment recommended." },
     { text: "Upper motor neuron signs", consider: "Urgent reassessment recommended." },
     { text: "Severe cervical myelopathy", consider: "Urgent reassessment recommended." },
-    { text: "Generalized peripheral neuropathy with rapid progression", consider: "Urgent reassessment recommended." },
+    { text: "Generalised peripheral neuropathy with rapid progression", consider: "Urgent reassessment recommended." },
     { text: "Suspicion of motor neuron disease", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
-    { text: "A single compression site does not adequately explain the patient's symptoms", consider: "Reapply the Sequential Localization Algorithm rather than forcing a diagnosis." },
+    { text: "A single compression site does not adequately explain the patient's symptoms", consider: "Reapply the Sequential Localisation Algorithm rather than forcing a diagnosis." },
     { text: "Electrodiagnostic studies identify multiple abnormalities", consider: "Correlate each finding with the history and examination before attributing symptoms to every abnormal result." },
     { text: "Symptoms persist after technically successful decompression", consider: "Determine whether the untreated site, rather than the operated site, is now the dominant source of disability." },
-    { text: "Widespread neurological findings extend beyond one peripheral nerve", consider: "Consider cervical myelopathy, brachial plexopathy, generalized neuropathy, or motor neuron disease." },
-    { text: "Pain, sensory loss, and motor weakness do not follow a recognizable anatomical pattern", consider: "Re-examine the patient and broaden the differential diagnosis." },
+    { text: "Widespread neurological findings extend beyond one peripheral nerve", consider: "Consider cervical myelopathy, brachial plexopathy, generalised neuropathy, or motor neuron disease." },
+    { text: "Pain, sensory loss, and motor weakness do not follow a recognisable anatomical pattern", consider: "Re-examine the patient and broaden the differential diagnosis." },
     { text: "The patient requests simultaneous treatment of multiple compression sites", consider: "Confirm that each site is clinically significant and discuss the benefits and risks of staged versus combined intervention." },
   ],
   // This condition ties together every other Peripheral Nerve template in
@@ -10643,11 +10643,11 @@ const doubleCrushSyndromeData = {
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Sequential localization \u2192 Identify primary lesion \u2192 Assess contribution of secondary lesion", next: "singleSiteQ" },
+      initial: { type: "info", title: "Initial Assessment", text: "Diagnosis \u2192 Sequential localisation \u2192 Identify primary lesion \u2192 Assess contribution of secondary lesion", next: "singleSiteQ" },
       singleSiteQ: {
         type: "question",
         title: "Single compression site clearly explains symptoms? (Decision Point 1)",
-        text: "Pathway suggests this decision once sequential localization is complete.",
+        text: "Pathway suggests this decision once sequential localisation is complete.",
         options: [
           { label: "Yes", next: "singleLesionTerminal" },
           { label: "No", next: "multifocalQ" },
@@ -10663,7 +10663,7 @@ const doubleCrushSyndromeData = {
           { label: "No", next: "reconsiderTerminal" },
         ],
       },
-      reconsiderTerminal: { type: "terminal", tone: "amber", title: "Reconsider diagnosis", text: "Pathway suggests reconsidering the diagnosis and reapplying the Sequential Localization Algorithm." },
+      reconsiderTerminal: { type: "terminal", tone: "amber", title: "Reconsider diagnosis", text: "Pathway suggests reconsidering the diagnosis and reapplying the Sequential Localisation Algorithm." },
       primaryTreatmentStep: { type: "info", title: "Treat dominant lesion first", text: "Shared decision-making \u2192 Identify dominant lesion \u2192 Treat dominant compression first", next: "reassessQ" },
       reassessQ: {
         type: "question",
@@ -10675,7 +10675,7 @@ const doubleCrushSyndromeData = {
         ],
       },
       continueMonitoring: { type: "terminal", tone: "green", title: "Continue monitoring", text: "Pathway suggests continuing monitoring; no further intervention indicated at this time." },
-      secondaryTreatmentTerminal: { type: "terminal", tone: "amber", title: "Consider secondary lesion treatment", text: "Pathway suggests repeating the Sequential Localization Algorithm, treating the secondary lesion only if symptoms persist or clinical indications remain, then rehabilitation and return to function." },
+      secondaryTreatmentTerminal: { type: "terminal", tone: "amber", title: "Consider secondary lesion treatment", text: "Pathway suggests repeating the Sequential Localisation Algorithm, treating the secondary lesion only if symptoms persist or clinical indications remain, then rehabilitation and return to function." },
     },
   },
   sections: [{
@@ -10703,26 +10703,26 @@ const doubleCrushSyndromeData = {
       id: "exam",
       index: 3,
       title: "Focused Examination",
-      subtitle: "Pattern recognition, Sequential Localization Algorithm, Compression Chain",
+      subtitle: "Pattern recognition, Sequential Localisation Algorithm, Compression Chain",
       fields: [
         { type: "select", key: "dominantPresentation", label: "Neurological Pattern Recognition \u2014 Dominant presentation", options: ["Pain-predominant", "Sensory-predominant", "Motor-predominant", "Mixed"], columns: 2 },
-        { type: "select", key: "slaStep1Pattern", label: "Sequential Localization Algorithm \u2014 Step 1: Dominant clinical pattern", options: ["Pain", "Sensory", "Motor", "Mixed"], columns: 2 },
-        { type: "select", key: "slaStep2Nerve", label: "Sequential Localization Algorithm \u2014 Step 2: Primary nerve involved", options: ["Median", "Ulnar", "Radial"], columns: 3 },
-        { type: "select", key: "slaStep3Localization", label: "Sequential Localization Algorithm \u2014 Step 3: Localization", options: ["Cervical spine", "Brachial plexus", "Proximal compression", "Distal compression"], columns: 2 },
-        { type: "select", key: "slaStep4Evidence", label: "Sequential Localization Algorithm \u2014 Step 4: Evidence for second lesion", options: ["Yes", "No"], columns: 2 },
+        { type: "select", key: "slaStep1Pattern", label: "Sequential Localisation Algorithm \u2014 Step 1: Dominant clinical pattern", options: ["Pain", "Sensory", "Motor", "Mixed"], columns: 2 },
+        { type: "select", key: "slaStep2Nerve", label: "Sequential Localisation Algorithm \u2014 Step 2: Primary nerve involved", options: ["Median", "Ulnar", "Radial"], columns: 3 },
+        { type: "select", key: "slaStep3Localization", label: "Sequential Localisation Algorithm \u2014 Step 3: Localisation", options: ["Cervical spine", "Brachial plexus", "Proximal compression", "Distal compression"], columns: 2 },
+        { type: "select", key: "slaStep4Evidence", label: "Sequential Localisation Algorithm \u2014 Step 4: Evidence for second lesion", options: ["Yes", "No"], columns: 2 },
         {
           type: "conditional",
           when: (s) => s.slaStep4Evidence === "Yes",
-          fields: [{ type: "text", key: "slaStep4Location", label: "Second lesion \u2014 location", noteLabel: "Sequential Localization Algorithm \u2014 second lesion location" }],
+          fields: [{ type: "text", key: "slaStep4Location", label: "Second lesion \u2014 location", noteLabel: "Sequential Localisation Algorithm \u2014 second lesion location" }],
         },
-        { type: "text", key: "slaStep5Driver", label: "Sequential Localization Algorithm \u2014 Step 5: Primary driver of disability" },
+        { type: "text", key: "slaStep5Driver", label: "Sequential Localisation Algorithm \u2014 Step 5: Primary driver of disability" },
         { type: "select", key: "compressionChainCervical", label: "Compression Chain \u2014 Cervical", options: ["Positive", "Negative"], columns: 2 },
         { type: "select", key: "compressionChainBrachialPlexus", label: "Compression Chain \u2014 Shoulder/Brachial Plexus", options: ["Positive", "Negative"], columns: 2 },
         { type: "checkbox", key: "compressionChainMedian", label: "Compression Chain \u2014 Median Nerve", options: ["CTS", "Lacertus", "Pronator", "AIN"] },
         { type: "checkbox", key: "compressionChainUlnar", label: "Compression Chain \u2014 Ulnar Nerve", options: ["Cubital tunnel", "Guyon's canal"] },
         { type: "checkbox", key: "compressionChainRadial", label: "Compression Chain \u2014 Radial Nerve", options: ["Radial tunnel", "PIN", "Wartenberg"] },
-        { type: "checkbox", key: "motorLocalizationComplete", label: "Motor Localization Matrix \u2014 Complete", options: ["Yes"] },
-        { type: "checkbox", key: "sensoryLocalizationComplete", label: "Sensory Localization \u2014 Complete", options: ["Yes"] },
+        { type: "checkbox", key: "motorLocalizationComplete", label: "Motor Localisation Matrix \u2014 Complete", options: ["Yes"] },
+        { type: "checkbox", key: "sensoryLocalizationComplete", label: "Sensory Localisation \u2014 Complete", options: ["Yes"] },
       ],
     },
     {
@@ -10731,7 +10731,7 @@ const doubleCrushSyndromeData = {
       title: "Investigations",
       subtitle: "Electrodiagnostic studies, ultrasound, MRI",
       fields: [
-        { type: "info", title: "Electrodiagnostic studies — assess", items: ["Single lesion", "Multiple lesions", "Generalized neuropathy"] },
+        { type: "info", title: "Electrodiagnostic studies — assess", items: ["Single lesion", "Multiple lesions", "Generalised neuropathy"] },
         { type: "info", title: "Ultrasound", items: ["Evaluate each suspected compression site."] },
         { type: "info", title: "MRI — when indicated", items: ["Cervical spine", "Peripheral nerve", "Structural lesion"] },
         { type: "checkbox", key: "ultrasoundCommon", label: "Ultrasound — findings", options: ["Normal appearances", "Nerve enlargement (increased cross-sectional area)", "Nerve flattening", "Loss of fascicular pattern", "Nerve subluxation or dislocation", "Compressive mass or ganglion", "Tenosynovitis", "Hypervascularity"] },
@@ -10792,9 +10792,9 @@ const doubleCrushSyndromeData = {
       fields: [
         { type: "table", rows: [{ left: "Initial", right: "VAS + QuickDASH" }, { left: "Follow-up", right: "QuickDASH" }, { left: "Final", right: "QuickDASH" }] },
         { type: "info", title: "Additional documentation", items: ["Grip strength", "Pinch strength", "Motor recovery", "Sensory recovery"] },
-        { type: "info", title: "Double Crush pearls", items: ["Failure of one operation should trigger reassessment of localization before considering revision surgery.", "Do not assume every abnormal investigation is clinically relevant; correlate findings with the patient's functional impairment.", "The dominant lesion is not always the most distal lesion.", "Treatment should prioritize restoration of meaningful function rather than normalization of investigations."] },
-        { type: "info", title: "Predictors of poor outcome", items: ["Long-standing symptoms", "Multiple compression sites", "Diabetes mellitus", "Generalized peripheral neuropathy", "Delayed diagnosis", "Previous unsuccessful surgery"] },
-        { type: "info", title: "Consultant tips", items: ["Double Crush Syndrome is fundamentally a clinical localization diagnosis \u2014 investigations should support, not replace, careful neurological examination.", "Avoid diagnostic anchoring; revisit the Compression Chain whenever the patient's presentation is atypical or recovery does not follow the expected course.", "Patients often benefit from addressing the dominant lesion first, with reassessment before considering additional procedures.", "Review previous operative notes and postoperative progress carefully when evaluating persistent or recurrent symptoms after decompression surgery.", "The ultimate goal is to restore information flow throughout the upper limb, preserving sensation, strength, dexterity, and participation in work and daily life."] },
+        { type: "info", title: "Double Crush pearls", items: ["Failure of one operation should trigger reassessment of localisation before considering revision surgery.", "Do not assume every abnormal investigation is clinically relevant; correlate findings with the patient's functional impairment.", "The dominant lesion is not always the most distal lesion.", "Treatment should prioritise restoration of meaningful function rather than normalisation of investigations."] },
+        { type: "info", title: "Predictors of poor outcome", items: ["Long-standing symptoms", "Multiple compression sites", "Diabetes mellitus", "Generalised peripheral neuropathy", "Delayed diagnosis", "Previous unsuccessful surgery"] },
+        { type: "info", title: "Consultant tips", items: ["Double Crush Syndrome is fundamentally a clinical localisation diagnosis \u2014 investigations should support, not replace, careful neurological examination.", "Avoid diagnostic anchoring; revisit the Compression Chain whenever the patient's presentation is atypical or recovery does not follow the expected course.", "Patients often benefit from addressing the dominant lesion first, with reassessment before considering additional procedures.", "Review previous operative notes and postoperative progress carefully when evaluating persistent or recurrent symptoms after decompression surgery.", "The ultimate goal is to restore information flow throughout the upper limb, preserving sensation, strength, dexterity, and participation in work and daily life."] },
       ],
     }],
 };
@@ -11030,26 +11030,26 @@ const distalRadiusFxData = {
     { text: "Suspected infection", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
-    { text: "Radiographs show progressive displacement despite immobilization", consider: "Re-evaluate fracture stability and discuss operative options." },
+    { text: "Radiographs show progressive displacement despite immobilisation", consider: "Re-evaluate fracture stability and discuss operative options." },
     { text: "Pain is increasing rather than improving", consider: "Exclude compartment syndrome, infection, complex regional pain syndrome, or occult associated injuries." },
     { text: "Median nerve symptoms worsen after reduction or casting (Decision Point 3)", consider: "Assess urgently for acute carpal tunnel syndrome and consider cast adjustment or surgical decompression if indicated." },
     { text: "Wrist pain persists after fracture union (Decision Point 4)", consider: "Investigate for associated ligament injuries, TFCC pathology, or DRUJ instability." },
     { text: "Functional recovery lags behind radiographic healing", consider: "Evaluate for stiffness, tendon complications, malunion, or inadequate rehabilitation." },
-    { text: "Radiographs appear satisfactory but the patient remains significantly disabled", consider: "Prioritize the patient's function and clinical examination over imaging alone." },
+    { text: "Radiographs appear satisfactory but the patient remains significantly disabled", consider: "Prioritise the patient's function and clinical examination over imaging alone." },
   ],
   // DP1 is the initial stability branch. DP2 (progressive displacement) is
   // checked within the conservative track, since serial radiographs are how
   // it's detected. DP3 and DP4 are carried by the red flags above rather
   // than separate branches, since your original phrases both as reassessment
   // triggers rather than treatment forks. The Trauma Decision Ladder's seven
-  // steps are summarized in the initial assessment node rather than built as
+  // steps are summarised in the initial assessment node rather than built as
   // seven separate nodes, since they describe the general trauma workflow
   // rather than patient-specific branch points.
   pathway: {
     start: "initial",
     nodes: {
       initial: {
-          guidance: (s) => [...drfPathwayGuidance.initial(s), ...drfPathwayGuidance.overview(s)], type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognize \u2192 classify \u2192 assess stability \u2192 assess displacement \u2192 determine treatment \u2192 monitor healing \u2192 restore function)", next: "stableQ" },
+          guidance: (s) => [...drfPathwayGuidance.initial(s), ...drfPathwayGuidance.overview(s)], type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognise \u2192 classify \u2192 assess stability \u2192 assess displacement \u2192 determine treatment \u2192 monitor healing \u2192 restore function)", next: "stableQ" },
       stableQ: {
           guidance: (s) => [...drfPathwayGuidance.stable(s), ...drfAlignmentRows(s).filter((r) => r.ok === false).map((r) => `${r.name} ${r.value}: outside the acceptable limit (${r.limit}).`), ...(drfInstabilityFactors(s).length >= 3 ? [`${drfInstabilityFactors(s).length} Lafontaine instability factors: three or more predict loss of reduction when treated closed.`] : [])],
         type: "question",
@@ -11070,10 +11070,10 @@ const distalRadiusFxData = {
           { label: "Higher functional demand", next: "operativeTerminal" },
         ],
       },
-      nonOperativeDespiteDisplacementTerminal: { type: "terminal", tone: "green", title: "Non-operative management appropriate", text: "Pathway suggests non-operative management despite displacement, given strong evidence (AAOS/ASSH 2020) of no long-term functional benefit from surgery in this group \u2192 immobilization \u2192 serial radiographs \u2192 progressive rehabilitation." },
+      nonOperativeDespiteDisplacementTerminal: { type: "terminal", tone: "green", title: "Non-operative management appropriate", text: "Pathway suggests non-operative management despite displacement, given strong evidence (AAOS/ASSH 2020) of no long-term functional benefit from surgery in this group \u2192 immobilisation \u2192 serial radiographs \u2192 progressive rehabilitation." },
       operativeTerminal: {
           guidance: drfPathwayGuidance.operative, type: "terminal", tone: "amber", title: "Discuss operative fixation", text: "Pathway suggests shared decision-making, discussing operative fixation, then early finger motion, progressive wrist motion, strengthening, and return to function." },
-      conservativeTrack: { type: "info", title: "Conservative treatment", text: "Immobilization \u2192 Serial radiographs \u2192 Progressive rehabilitation", next: "displacementQ" },
+      conservativeTrack: { type: "info", title: "Conservative treatment", text: "Immobilisation \u2192 Serial radiographs \u2192 Progressive rehabilitation", next: "displacementQ" },
       displacementQ: {
         type: "question",
         title: "Progressive displacement on serial radiographs? (Decision Point 2)",
@@ -11212,7 +11212,7 @@ const distalRadiusFxData = {
         drfPrompt((s) => s.drfUlnarStyloid === "Base fracture" || s.drfUlnarStyloid === "Foveal fracture", "Ulnar styloid base or foveal fracture: consider fixation or TFCC repair if the DRUJ is unstable after the radius is fixed."),
         { type: "checkbox", key: "instabilityFeatures", label: "Stability Assessment \u2014 Instability features", options: ["Dorsal tilt >20\u00b0", "Dorsal comminution", "Intra-articular extension", "Associated ulna fracture", "Age >60", "DRUJ instability", "Osteoporosis", "Loss of reduction", "Radial shortening"] },
         { type: "checkbox", key: "acceptableAlignment", label: "Stability Assessment \u2014 Acceptable alignment (adults)", options: ["Radial shortening 3 mm or less (compared with the other wrist)", "Radial inclination 15\u00b0 or more", "Dorsal tilt 10\u00b0 or less (volar tilt 20\u00b0 or less)", "Articular step 2 mm or less", "Ulnar variance within 3 mm of the other wrist", "No progressive displacement"] },
-        { type: "info", title: "Acceptable alignment after reduction (adults)", items: ["Radial shortening: 3 mm or less compared with the other wrist (radial height about 8 mm or more).", "Radial inclination: 15\u00b0 or more.", "Tilt: no more than 10\u00b0 dorsal, no more than 20\u00b0 volar.", "Articular step: 2 mm or less.", "Under 65, shortening over 3 mm, dorsal tilt over 10\u00b0 or a step over 2 mm after reduction favour fixation (AAOS 2009; AAOS/ASSH 2020); at 65 or over, fixation gives no better long-term patient-reported outcome.", "Instability (Lafontaine): dorsal tilt over 20\u00b0, dorsal comminution, intra-articular extension, associated ulna fracture, age over 60; three or more predict loss of reduction.", "Thresholds should be individualized according to patient age, functional demands, bone quality, and surgeon judgment."] },
+        { type: "info", title: "Acceptable alignment after reduction (adults)", items: ["Radial shortening: 3 mm or less compared with the other wrist (radial height about 8 mm or more).", "Radial inclination: 15\u00b0 or more.", "Tilt: no more than 10\u00b0 dorsal, no more than 20\u00b0 volar.", "Articular step: 2 mm or less.", "Under 65, shortening over 3 mm, dorsal tilt over 10\u00b0 or a step over 2 mm after reduction favour fixation (AAOS 2009; AAOS/ASSH 2020); at 65 or over, fixation gives no better long-term patient-reported outcome.", "Instability (Lafontaine): dorsal tilt over 20\u00b0, dorsal comminution, intra-articular extension, associated ulna fracture, age over 60; three or more predict loss of reduction.", "Thresholds should be individualised according to patient age, functional demands, bone quality, and surgeon judgement."] },
         { type: "stageDetect", title: "Alignment and what the pattern suggests", key: null, detect: (s) => ({ stage: null, lines: drfGuidance(s) }) },
         { type: "info", title: null, items: [DRF_SOURCES] },
       ],
@@ -11230,7 +11230,7 @@ const distalRadiusFxData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Neurovascular assessment, reduction if indicated, immobilization" }, { left: "1 week", right: "Swelling, maintenance of reduction, wound/cast review" }, { left: "2 weeks", right: "Repeat radiographs, reassess stability" }, { left: "6 weeks", right: "Clinical and radiographic union, begin progressive wrist motion if appropriate" }, { left: "3 months", right: "Functional recovery, strengthening, return to light work" }, { left: "6 months", right: "Final outcome, return to unrestricted activities if appropriate" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Neurovascular assessment, reduction if indicated, immobilisation" }, { left: "1 week", right: "Swelling, maintenance of reduction, wound/cast review" }, { left: "2 weeks", right: "Repeat radiographs, reassess stability" }, { left: "6 weeks", right: "Clinical and radiographic union, begin progressive wrist motion if appropriate" }, { left: "3 months", right: "Functional recovery, strengthening, return to light work" }, { left: "6 months", right: "Final outcome, return to unrestricted activities if appropriate" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "1 week", "2 weeks", "6 weeks", "3 months", "6 months", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -11252,9 +11252,9 @@ const distalRadiusFxData = {
         { type: "numberGroup", key: "romFollowUp", label: "Healing Dashboard \u2014 ROM", items: ["Flexion", "Extension", "Pronation", "Supination"], suffix: "\u00b0" },
         { type: "number", key: "gripStrengthPercent", label: "Healing Dashboard \u2014 grip strength", suffix: "% of opposite side" },
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["Independent ADLs", "Driving", "Work", "Sport"] },
-        { type: "info", title: "Distal radius pearls", items: ["A \u201cwell-aligned\u201d fracture is not necessarily a stable fracture.", "Always assess the DRUJ independently of the distal radius.", "Median nerve symptoms require repeated reassessment, particularly after reduction and immobilization.", "Early finger mobilization helps reduce stiffness and edema, even while the wrist remains protected."] },
+        { type: "info", title: "Distal radius pearls", items: ["A \u201cwell-aligned\u201d fracture is not necessarily a stable fracture.", "Always assess the DRUJ independently of the distal radius.", "Median nerve symptoms require repeated reassessment, particularly after reduction and immobilisation.", "Early finger mobilisation helps reduce stiffness and oedema, even while the wrist remains protected."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Significant intra-articular incongruity", "Progressive loss of reduction", "Osteoporotic bone", "High-energy injury", "Untreated DRUJ instability", "Delayed rehabilitation"] },
-        { type: "info", title: "Consultant tips", items: ["Always review serial radiographs, not just the initial images; secondary displacement is common in unstable fractures.", "Assess the DRUJ as a separate joint injury and not merely as an extension of the distal radius fracture.", "Record objective radiographic parameters at each visit to improve consistency and facilitate audit.", "Encourage early digital motion while protecting fracture stability to minimize stiffness and edema.", "Success should be measured by restoration of alignment, stability, motion, strength, and meaningful patient function, rather than radiographic union alone."] },
+        { type: "info", title: "Consultant tips", items: ["Always review serial radiographs, not just the initial images; secondary displacement is common in unstable fractures.", "Assess the DRUJ as a separate joint injury and not merely as an extension of the distal radius fracture.", "Record objective radiographic parameters at each visit to improve consistency and facilitate audit.", "Encourage early digital motion while protecting fracture stability to minimise stiffness and oedema.", "Success should be measured by restoration of alignment, stability, motion, strength, and meaningful patient function, rather than radiographic union alone."] },
       ],
     }],
 };
@@ -11272,7 +11272,7 @@ const scaphoidFxData = {
     { text: "Median nerve symptoms following associated trauma", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
-    { text: "Snuffbox tenderness persists despite normal initial radiographs", consider: "Do not dismiss the diagnosis; immobilize and obtain MRI where available." },
+    { text: "Snuffbox tenderness persists despite normal initial radiographs", consider: "Do not dismiss the diagnosis; immobilise and obtain MRI where available." },
     { text: "Healing appears delayed on serial imaging", consider: "Evaluate fracture stability, smoking status, biological factors, and the need for CT or operative intervention." },
     { text: "Persistent wrist pain continues after radiographic union", consider: "Assess for associated ligament injuries, chondral damage, or occult carpal instability." },
     { text: "A proximal pole fracture is identified", consider: "Consider its higher risk of avascular necrosis and tailor follow-up and treatment accordingly." },
@@ -11286,7 +11286,7 @@ const scaphoidFxData = {
   // unstable branch. DP4 and DP5 (delayed union, nonunion) are follow-up
   // branches reached after the conservative track, matching where your
   // document places them (within Standard Follow-up and Healing Dashboard
-  // review). The Trauma Decision Ladder is summarized in the initial
+  // review). The Trauma Decision Ladder is summarised in the initial
   // assessment rather than built as seven separate nodes.
   pathway: {
     start: "initial",
@@ -11295,13 +11295,13 @@ const scaphoidFxData = {
       suspicionQ: {
         type: "question",
         title: "Negative radiographs but high clinical suspicion? (Decision Point 1)",
-        text: "Pathway suggests this check before finalizing the diagnosis.",
+        text: "Pathway suggests this check before finalising the diagnosis.",
         options: [
           { label: "Yes", next: "immobilizeMRIStep" },
           { label: "No", next: "stableQ" },
         ],
       },
-      immobilizeMRIStep: { type: "info", title: "Immobilize and obtain MRI", text: "Immobilize \u2192 MRI", next: "stableQ" },
+      immobilizeMRIStep: { type: "info", title: "Immobilise and obtain MRI", text: "Immobilise \u2192 MRI", next: "stableQ" },
       stableQ: {
         type: "question",
         title: "Stable distal pole/waist fracture? (Decision Point 2)",
@@ -11313,10 +11313,10 @@ const scaphoidFxData = {
       },
       stableTreatmentChoice: {
         type: "question",
-        title: "Cast immobilization or percutaneous fixation?",
-        text: "Both achieve broadly similar union rates for stable distal pole/waist fractures. Percutaneous screw fixation may shorten time to return to work/sport and avoids prolonged cast immobilization, at the cost of a surgical procedure \u2014 a genuine preference-sensitive choice rather than a default.",
+        title: "Cast immobilisation or percutaneous fixation?",
+        text: "Both achieve broadly similar union rates for stable distal pole/waist fractures. Percutaneous screw fixation may shorten time to return to work/sport and avoids prolonged cast immobilisation, at the cost of a surgical procedure \u2014 a genuine preference-sensitive choice rather than a default.",
         options: [
-          { label: "Cast immobilization", next: "conservativeTrack" },
+          { label: "Cast immobilisation", next: "conservativeTrack" },
           { label: "Percutaneous fixation (patient preference)", next: "percutaneousTerminal" },
         ],
       },
@@ -11342,7 +11342,7 @@ const scaphoidFxData = {
       herbertCTerminal: { type: "terminal", tone: "amber", title: "C \u2014 delayed union", text: "Pathway suggests reassessing biology and stability: fixation, with grafting where there is a gap or resorption at the fracture, and reviewing any modifiable factors such as smoking." },
       herbertDTerminal: { type: "terminal", tone: "amber", title: "D1/D2 \u2014 established non-union", text: "Pathway suggests fixation with bone grafting, correcting any humpback deformity and restoring length. A vascularised graft is suggested where the proximal pole is avascular; assess vascularity on MRI or at operation before deciding." },
       operativeTerminal: { type: "terminal", tone: "amber", title: "Discuss operative fixation (Decision Point 3)", text: "Pathway suggests shared decision-making, discussing operative fixation (\u00b1 bone grafting when indicated), then serial CT assessment, rehabilitation, and return to function." },
-      conservativeTrack: { type: "info", title: "Conservative management", text: "Immobilization \u2192 Serial imaging \u2192 Progressive rehabilitation", next: "delayedUnionQ" },
+      conservativeTrack: { type: "info", title: "Conservative management", text: "Immobilisation \u2192 Serial imaging \u2192 Progressive rehabilitation", next: "delayedUnionQ" },
       delayedUnionQ: {
         type: "question",
         title: "Delayed union on serial imaging? (Decision Point 4)",
@@ -11411,9 +11411,9 @@ const scaphoidFxData = {
       subtitle: "Radiographs, MRI/CT if negative but high suspicion",
       fields: [
         { type: "checkbox", key: "initialRadiographs", label: "Initial radiographs", options: ["PA", "Lateral", "Scaphoid view", "Oblique"] },
-        { type: "info", title: "If radiographs negative but suspicion high", items: ["MRI (preferred)", "CT (fracture characterization and surgical planning)", "Repeat radiographs if advanced imaging is unavailable"] },
+        { type: "info", title: "If radiographs negative but suspicion high", items: ["MRI (preferred)", "CT (fracture characterisation and surgical planning)", "Repeat radiographs if advanced imaging is unavailable"] },
         { type: "info", title: "CT assessment", items: ["Displacement", "Gap", "Humpback deformity", "Comminution", "Union"] },
-        { type: "info", title: "MRI assessment", items: ["Occult fracture", "Bone edema", "Proximal pole vascularity", "Associated ligament injury"] },
+        { type: "info", title: "MRI assessment", items: ["Occult fracture", "Bone oedema", "Proximal pole vascularity", "Associated ligament injury"] },
         { type: "checkbox", key: "radiographsCommon", label: "Radiographs — findings", options: ["No acute bony abnormality", "Fracture", "Displacement", "Angulation", "Comminution", "Intra-articular extension", "Dislocation or subluxation", "Avulsion fragment", "Shortening", "Loss of reduction", "Nonunion", "Malunion", "Hardware in situ"] },
         { type: "text", key: "radiographsFinding", label: "Radiographs — additional detail" },
         { type: "checkbox", key: "mriCommon", label: "MRI — findings", options: ["Normal appearances", "Occult fracture", "Bone marrow oedema", "Ligament injury", "Tendon injury", "Cartilage injury", "Effusion", "Avascular changes"] },
@@ -11470,7 +11470,7 @@ const scaphoidFxData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, classify fracture, immobilize if indicated" }, { left: "2 weeks", right: "Clinical review, advanced imaging if required" }, { left: "6 weeks", right: "Assess early healing; CT if union is uncertain or management will change" }, { left: "12 weeks", right: "Evaluate progression to union and initiate strengthening when appropriate" }, { left: "6 months", right: "Functional recovery, return to unrestricted activity if union achieved" }, { left: "12 months (selected cases)", right: "Assess late complications, especially after proximal pole fractures or nonunion" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, classify fracture, immobilise if indicated" }, { left: "2 weeks", right: "Clinical review, advanced imaging if required" }, { left: "6 weeks", right: "Assess early healing; CT if union is uncertain or management will change" }, { left: "12 weeks", right: "Evaluate progression to union and initiate strengthening when appropriate" }, { left: "6 months", right: "Functional recovery, return to unrestricted activity if union achieved" }, { left: "12 months (selected cases)", right: "Assess late complications, especially after proximal pole fractures or nonunion" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "2 weeks", "6 weeks", "12 weeks", "6 months", "12 months (selected cases)", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -11517,27 +11517,27 @@ const thumbUCLInjuryData = {
     { text: "Suspected Stener lesion with marked instability", consider: "Urgent reassessment recommended." },
     { text: "Neurovascular compromise", consider: "Urgent reassessment recommended." },
     { text: "Associated fracture-dislocation", consider: "Urgent reassessment recommended." },
-    { text: "Progressive instability despite immobilization", consider: "Urgent reassessment recommended." },
+    { text: "Progressive instability despite immobilisation", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
     { text: "The thumb remains painful despite apparently normal radiographs", consider: "Re-examine ligament stability and consider ultrasound or MRI." },
     { text: "Valgus laxity is present but the endpoint is firm", consider: "Consider a partial tear rather than assuming complete rupture." },
     { text: "A palpable mass is present proximal to the MCP joint", consider: "Strongly suspect a Stener lesion and reassess management." },
     { text: "Persistent weakness follows apparent ligament healing", consider: "Evaluate pinch mechanics, tendon function, and rehabilitation progress." },
-    { text: "Instability persists after appropriate treatment", consider: "Consider chronic UCL insufficiency requiring reconstruction rather than continued immobilization." },
-    { text: "Pain localizes away from the UCL", consider: "Reassess for radial collateral ligament injury, volar plate injury, or occult fracture." },
+    { text: "Instability persists after appropriate treatment", consider: "Consider chronic UCL insufficiency requiring reconstruction rather than continued immobilisation." },
+    { text: "Pain localises away from the UCL", consider: "Reassess for radial collateral ligament injury, volar plate injury, or occult fracture." },
   ],
   // DP1 is the stable-partial-tear branch. DP2 (absent endpoint) and DP3
   // (Stener lesion suspected) both trigger the same operative branch in your
   // main flow ("Complete tear or Stener lesion?"), so combined into one
   // question rather than built as separate forks. DP4 (persistent
   // instability) is checked after the conservative track. The Trauma
-  // Decision Ladder's seven steps are summarized in the initial assessment
+  // Decision Ladder's seven steps are summarised in the initial assessment
   // rather than built as seven separate nodes.
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognize \u2192 assess MCP stability \u2192 determine completeness \u2192 exclude Stener lesion \u2192 determine treatment \u2192 protect healing \u2192 restore pinch function)", next: "stableQ" },
+      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognise \u2192 assess MCP stability \u2192 determine completeness \u2192 exclude Stener lesion \u2192 determine treatment \u2192 protect healing \u2192 restore pinch function)", next: "stableQ" },
       stableQ: {
         type: "question",
         title: "Stable partial tear (firm endpoint)? (Decision Point 1)",
@@ -11547,7 +11547,7 @@ const thumbUCLInjuryData = {
           { label: "No", next: "stenerCheckQ" },
         ],
       },
-      conservativeTrack: { type: "info", title: "Thumb spica immobilization", text: "Thumb spica immobilization \u2192 Progressive rehabilitation \u2192 Restore pinch", next: "persistentInstabilityQ" },
+      conservativeTrack: { type: "info", title: "Thumb spica immobilisation", text: "Thumb spica immobilisation \u2192 Progressive rehabilitation \u2192 Restore pinch", next: "persistentInstabilityQ" },
       persistentInstabilityQ: {
         type: "question",
         title: "Persistent instability after rehabilitation? (Decision Point 4)",
@@ -11667,7 +11667,7 @@ const thumbUCLInjuryData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, assess stability, immobilize if indicated" }, { left: "1\u20132 weeks", right: "Review swelling, reassess stability, review imaging" }, { left: "6 weeks", right: "Begin progressive motion if appropriate; evaluate ligament healing" }, { left: "3 months", right: "Restore pinch strength, return to light work and sport-specific training" }, { left: "6 months", right: "Final assessment of stability, function, and unrestricted activity" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, assess stability, immobilise if indicated" }, { left: "1\u20132 weeks", right: "Review swelling, reassess stability, review imaging" }, { left: "6 weeks", right: "Begin progressive motion if appropriate; evaluate ligament healing" }, { left: "3 months", right: "Restore pinch strength, return to light work and sport-specific training" }, { left: "6 months", right: "Final assessment of stability, function, and unrestricted activity" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "1–2 weeks", "6 weeks", "3 months", "6 months", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -11692,7 +11692,7 @@ const thumbUCLInjuryData = {
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["ADLs", "Driving", "Work", "Sport"] },
         { type: "info", title: "Thumb UCL pearls", items: ["A firm endpoint is often more informative than the absolute degree of valgus laxity.", "Compare with the contralateral thumb whenever possible to account for individual ligamentous laxity.", "A palpable mass proximal to the MCP joint raises suspicion for a Stener lesion, which generally prevents spontaneous healing.", "Restoration of thumb stability is the foundation for recovering effective key pinch."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Missed Stener lesion", "Chronic instability", "Delayed diagnosis", "Persistent MCP instability", "High-demand manual occupation"] },
-        { type: "info", title: "Consultant tips", items: ["The quality of the endpoint during valgus stress testing is often more clinically meaningful than the measured angle of laxity.", "Always compare with the opposite thumb before concluding that instability is pathological.", "Maintain a high index of suspicion for Stener lesions in complete ruptures; failure to recognize them is a common cause of persistent instability.", "Protect ligament healing early, but introduce progressive thumb motion and strengthening in a structured manner once stability permits.", "Success should be measured by restoration of thumb stability, key pinch, dexterity, and return to meaningful activities, rather than ligament healing alone."] },
+        { type: "info", title: "Consultant tips", items: ["The quality of the endpoint during valgus stress testing is often more clinically meaningful than the measured angle of laxity.", "Always compare with the opposite thumb before concluding that instability is pathological.", "Maintain a high index of suspicion for Stener lesions in complete ruptures; failure to recognise them is a common cause of persistent instability.", "Protect ligament healing early, but introduce progressive thumb motion and strengthening in a structured manner once stability permits.", "Success should be measured by restoration of thumb stability, key pinch, dexterity, and return to meaningful activities, rather than ligament healing alone."] },
       ],
     }],
 };
@@ -11925,7 +11925,7 @@ const metacarpalFxData = {
     { text: "Compartment syndrome of the hand (rare but important)", consider: "Urgent reassessment recommended." },
   ],
   redFlags: [
-    { text: "Radiographs appear acceptable but the fingers scissor or overlap during flexion", consider: "Prioritize the clinical examination; rotational deformity generally requires correction." },
+    { text: "Radiographs appear acceptable but the fingers scissor or overlap during flexion", consider: "Prioritise the clinical examination; rotational deformity generally requires correction." },
     { text: "Loss of knuckle prominence is the only abnormal finding", consider: "Confirm whether shortening or angulation is functionally significant before recommending surgery." },
     { text: "Persistent pain or stiffness develops despite fracture union", consider: "Evaluate tendon adhesions, joint stiffness, and rehabilitation progress." },
     { text: "Multiple metacarpals are fractured", consider: "Reassess global hand alignment rather than evaluating each fracture in isolation." },
@@ -11933,12 +11933,12 @@ const metacarpalFxData = {
     { text: "Grip strength fails to recover despite satisfactory alignment", consider: "Reassess rotation, tendon integrity, intrinsic muscle function, and hand therapy compliance." },
   ],
   // Rotation is treated as its own early gate, consistent with how strongly
-  // your original emphasizes it ("unacceptable \u2014 even small degrees...").
+  // your original emphasises it ("unacceptable \u2014 even small degrees...").
   // Open fracture/fight bite is checked first since it changes management
   // regardless of the fracture pattern itself. DP2 (stable fracture) is the
   // main conservative-vs-operative branch. DP4 (persistent malrotation after
   // reduction) is checked after an initial reduction attempt. The Trauma
-  // Decision Ladder's seven steps are summarized in the initial assessment
+  // Decision Ladder's seven steps are summarised in the initial assessment
   // rather than built as seven separate nodes.
   pathway: {
     start: "initial",
@@ -11983,8 +11983,8 @@ const metacarpalFxData = {
           { label: "No", next: "unstableTerminal" },
         ],
       },
-      conservativeTerminal: { type: "terminal", tone: "green", title: "Conservative management", text: "Pathway suggests conservative management, protective immobilization, early finger motion, progressive strengthening, and return to function." },
-      unstableTerminal: { type: "terminal", tone: "amber", title: "Discuss reduction and fixation", text: "Pathway suggests shared decision-making, discussing reduction and fixation, then protected early mobilization, hand therapy, and restoring grip and dexterity." },
+      conservativeTerminal: { type: "terminal", tone: "green", title: "Conservative management", text: "Pathway suggests conservative management, protective immobilisation, early finger motion, progressive strengthening, and return to function." },
+      unstableTerminal: { type: "terminal", tone: "amber", title: "Discuss reduction and fixation", text: "Pathway suggests shared decision-making, discussing reduction and fixation, then protected early mobilisation, hand therapy, and restoring grip and dexterity." },
     },
   },
   sections: [{
@@ -12083,7 +12083,7 @@ const metacarpalFxData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm fracture pattern, assess rotation, immobilize or reduce as indicated" }, { left: "1\u20132 weeks", right: "Review swelling, repeat radiographs if unstable, reassess finger cascade" }, { left: "4\u20136 weeks", right: "Assess clinical and radiographic union, begin progressive strengthening if appropriate" }, { left: "3 months", right: "Restore grip strength, dexterity, and return to work/sport" }, { left: "6 months", right: "Final assessment of function, alignment, and complications if present" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm fracture pattern, assess rotation, immobilise or reduce as indicated" }, { left: "1\u20132 weeks", right: "Review swelling, repeat radiographs if unstable, reassess finger cascade" }, { left: "4\u20136 weeks", right: "Assess clinical and radiographic union, begin progressive strengthening if appropriate" }, { left: "3 months", right: "Restore grip strength, dexterity, and return to work/sport" }, { left: "6 months", right: "Final assessment of function, alignment, and complications if present" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "1–2 weeks", "4–6 weeks", "3 months", "6 months", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -12107,8 +12107,8 @@ const metacarpalFxData = {
         { type: "number", key: "gripStrengthPercent", label: "Healing Dashboard \u2014 grip strength", suffix: "% of opposite hand" },
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["ADLs", "Driving", "Work", "Sport"] },
         { type: "info", title: "Metacarpal pearls", items: ["Rotation is unacceptable \u2014 even small degrees of rotational malalignment can cause significant functional impairment.", "Loss of knuckle prominence may indicate shortening or angulation but must be interpreted alongside functional examination.", "Always examine the hand in a clenched fist; rotational deformity is primarily a clinical diagnosis, not a radiographic one.", "Suspected \u201cfight bite\u201d injuries require careful wound assessment and a low threshold for irrigation, antibiotics, and surgical consultation."] },
-        { type: "info", title: "Predictors of poor outcome", items: ["Rotational malalignment", "Open fracture", "Multiple metacarpal fractures", "Intra-articular involvement", "Delayed mobilization", "Missed tendon injury"] },
-        { type: "info", title: "Consultant tips", items: ["Clinical assessment of rotation is more important than measuring angulation on radiographs; always examine the patient making a full fist.", "Acceptable angulation varies by metacarpal, but rotational deformity is poorly tolerated in every ray.", "Early controlled motion is essential once stability allows; prolonged immobilization frequently results in avoidable stiffness.", "Evaluate the entire hand \u2014 associated tendon, ligament, and adjacent metacarpal injuries are easily overlooked.", "Success is defined by restoration of a normal digital cascade, strong grip, coordinated finger motion, and return to meaningful function, not by radiographs alone."] },
+        { type: "info", title: "Predictors of poor outcome", items: ["Rotational malalignment", "Open fracture", "Multiple metacarpal fractures", "Intra-articular involvement", "Delayed mobilisation", "Missed tendon injury"] },
+        { type: "info", title: "Consultant tips", items: ["Clinical assessment of rotation is more important than measuring angulation on radiographs; always examine the patient making a full fist.", "Acceptable angulation varies by metacarpal, but rotational deformity is poorly tolerated in every ray.", "Early controlled motion is essential once stability allows; prolonged immobilisation frequently results in avoidable stiffness.", "Evaluate the entire hand \u2014 associated tendon, ligament, and adjacent metacarpal injuries are easily overlooked.", "Success is defined by restoration of a normal digital cascade, strong grip, coordinated finger motion, and return to meaningful function, not by radiographs alone."] },
       ],
     }],
 };
@@ -12128,9 +12128,9 @@ const phalangealFxData = {
   ],
   redFlags: [
     { text: "Rotational malalignment is present on the finger cascade, even with acceptable radiographic angulation", consider: "Correct rotation \u2014 radiographs alone do not reliably show rotational deformity." },
-    { text: "The fracture involves the PIP or DIP joint surface", consider: "Reassess joint congruity and collateral ligament stability before finalizing a conservative plan." },
+    { text: "The fracture involves the PIP or DIP joint surface", consider: "Reassess joint congruity and collateral ligament stability before finalising a conservative plan." },
     { text: "A condylar fracture is present", consider: "These fractures are inherently unstable and prone to displacement; consider a lower threshold for fixation." },
-    { text: "Stiffness develops early during immobilization", consider: "Begin protected motion as soon as fracture stability allows \u2014 the PIP joint is particularly prone to permanent stiffness." },
+    { text: "Stiffness develops early during immobilisation", consider: "Begin protected motion as soon as fracture stability allows \u2014 the PIP joint is particularly prone to permanent stiffness." },
     { text: "A nail bed injury accompanies a distal phalanx fracture", consider: "Treat as an open fracture and manage the nail bed and fracture together." },
     { text: "Persistent pain or deformity remains after apparent healing", consider: "Reassess for malunion, missed intra-articular extension, or associated tendon pathology." },
   ],
@@ -12174,11 +12174,11 @@ const phalangealFxData = {
         ],
       },
       conservativeTerminal: { type: "terminal", tone: "green", title: "Conservative management", text: "Pathway suggests conservative management \u2192 protective buddy strapping/splinting \u2192 early finger motion \u2192 progressive strengthening \u2192 return to function." },
-      operativeStep: { type: "info", title: "Shared decision-making", text: "Shared decision-making \u2192 Discuss reduction and fixation \u2192 Protected early mobilization \u2192 Hand therapy", next: "malrotationQ" },
+      operativeStep: { type: "info", title: "Shared decision-making", text: "Shared decision-making \u2192 Discuss reduction and fixation \u2192 Protected early mobilisation \u2192 Hand therapy", next: "malrotationQ" },
       malrotationQ: {
         type: "question",
         title: "Persistent malrotation or joint incongruity after reduction?",
-        text: "Pathway suggests this check once reduction and early mobilization have been trialled.",
+        text: "Pathway suggests this check once reduction and early mobilisation have been trialled.",
         options: [
           { label: "Yes", next: "operativeFixationTerminal" },
           { label: "No", next: "restoreFunctionTerminal" },
@@ -12315,9 +12315,9 @@ const phalangealFxData = {
         { type: "select", key: "fingerCascadeHealing", label: "Healing Dashboard \u2014 finger cascade", options: ["Normal", "Malrotation", "Persistent overlap"], columns: 3 },
         { type: "number", key: "gripStrengthPercent", label: "Healing Dashboard \u2014 grip strength", suffix: "% of opposite hand" },
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["ADLs", "Driving", "Work", "Sport"] },
-        { type: "info", title: "Phalangeal pearls", items: ["Rotational deformity is best assessed by observing the finger cascade during active flexion, not by radiographs alone.", "The PIP joint is particularly susceptible to permanent stiffness \u2014 minimize immobilization time whenever fracture stability allows.", "Condylar fractures are inherently unstable and often require a lower threshold for fixation.", "Treat a distal phalanx fracture with an associated nail bed injury as an open fracture."] },
-        { type: "info", title: "Predictors of poor outcome", items: ["Intra-articular involvement", "Condylar fracture", "Prolonged immobilization", "Rotational malunion", "Multiple digit involvement", "Delayed presentation"] },
-        { type: "info", title: "Consultant tips", items: ["Always assess rotation dynamically by asking the patient to make a fist \u2014 static inspection frequently misses subtle malrotation.", "PIP joint stiffness is often more disabling than the fracture itself \u2014 prioritize early protected motion whenever the fracture is stable enough to allow it.", "Condylar and intra-articular fractures deserve particular caution because of their propensity for late displacement and joint incongruity.", "Distal phalanx fractures with nail bed involvement should be treated with the same urgency as an open fracture.", "Success should be measured by restoration of a normal finger cascade, full active motion, and grip strength, not simply radiographic union."] },
+        { type: "info", title: "Phalangeal pearls", items: ["Rotational deformity is best assessed by observing the finger cascade during active flexion, not by radiographs alone.", "The PIP joint is particularly susceptible to permanent stiffness \u2014 minimise immobilisation time whenever fracture stability allows.", "Condylar fractures are inherently unstable and often require a lower threshold for fixation.", "Treat a distal phalanx fracture with an associated nail bed injury as an open fracture."] },
+        { type: "info", title: "Predictors of poor outcome", items: ["Intra-articular involvement", "Condylar fracture", "Prolonged immobilisation", "Rotational malunion", "Multiple digit involvement", "Delayed presentation"] },
+        { type: "info", title: "Consultant tips", items: ["Always assess rotation dynamically by asking the patient to make a fist \u2014 static inspection frequently misses subtle malrotation.", "PIP joint stiffness is often more disabling than the fracture itself \u2014 prioritise early protected motion whenever the fracture is stable enough to allow it.", "Condylar and intra-articular fractures deserve particular caution because of their propensity for late displacement and joint incongruity.", "Distal phalanx fractures with nail bed involvement should be treated with the same urgency as an open fracture.", "Success should be measured by restoration of a normal finger cascade, full active motion, and grip strength, not simply radiographic union."] },
       ],
     }],
 };
@@ -12338,25 +12338,25 @@ const bennettRolandoFxData = {
   redFlags: [
     { text: "Radiographs show persistent CMC subluxation despite reduction", consider: "Re-evaluate stability and fixation strategy." },
     { text: "A Bennett fracture appears anatomically reduced but thumb mechanics remain poor", consider: "Assess opposition, first web space mobility, and pinch rather than relying on radiographs alone." },
-    { text: "A Rolando fracture demonstrates severe comminution", consider: "Prioritize restoration of a stable, functional thumb column over perfect reconstruction of every fragment." },
+    { text: "A Rolando fracture demonstrates severe comminution", consider: "Prioritise restoration of a stable, functional thumb column over perfect reconstruction of every fragment." },
     { text: "Persistent pain develops after union (Decision Point 4)", consider: "Evaluate for post-traumatic CMC arthritis, tendon dysfunction, or malunion, and assess joint mechanics." },
     { text: "Pinch strength fails to recover despite fracture healing", consider: "Review thumb alignment, rehabilitation, and associated ligament or tendon injuries." },
-    { text: "Functional demands are exceptionally high (e.g., surgeon, musician, elite athlete)", consider: "Individualize treatment goals and rehabilitation to optimize fine motor performance." },
+    { text: "Functional demands are exceptionally high (e.g., surgeon, musician, elite athlete)", consider: "Individualise treatment goals and rehabilitation to optimise fine motor performance." },
   ],
   // DP1 is the initial stable/congruent branch. DP2 (CMC subluxation ->
   // reduction -> reassess) is a sub-step reached before the pattern-specific
   // decision, since reduction and reassessment logically happen before
-  // finalizing a fixation strategy. DP3 (Rolando with comminution -> CT ->
+  // finalising a fixation strategy. DP3 (Rolando with comminution -> CT ->
   // discuss fixation strategy) branches within the unstable track. DP4
   // (persistent pain after union) is carried by a red flag rather than a
   // pathway branch, since it's a late follow-up reassessment trigger, not a
-  // treatment fork. The Trauma Decision Ladder's seven steps are summarized
+  // treatment fork. The Trauma Decision Ladder's seven steps are summarised
   // in the initial assessment node rather than built as seven separate
   // nodes, consistent with the other trauma templates in this subsection.
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognize \u2192 define pattern \u2192 assess CMC congruity \u2192 assess thumb column stability \u2192 determine treatment \u2192 monitor healing \u2192 restore pinch and opposition) \u2192 Assess Thumb Column Principle", next: "patternQ" },
+      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognise \u2192 define pattern \u2192 assess CMC congruity \u2192 assess thumb column stability \u2192 determine treatment \u2192 monitor healing \u2192 restore pinch and opposition) \u2192 Assess Thumb Column Principle", next: "patternQ" },
       patternQ: {"type": "question", "title": "Fracture pattern? (Decision Point 1)", "text": "Pathway suggests defining the pattern on a true AP (Robert's) and lateral (Gedda or Bett's) view, with an oblique or 30° pronated view when needed; the five patterns are in the diagnosis section. Bennett fractures are about 30% of thumb metacarpal base fractures, about four times as common as Rolando fractures (Younis et al., Cureus 2025).", "options": [{"label": "Extra-articular (oblique or transverse)", "next": "extraQ"}, {"label": "Bennett", "next": "bennettQ"}, {"label": "Rolando", "next": "rolandoCTStep"}, {"label": "Comminuted intra-articular", "next": "comminutedCTStep"}]},
       extraQ: {"type": "question", "title": "Angulation 30° or less, and stable? (Decision Point 2)", "text": "Pathway suggests this check: up to about 30° of angulation is tolerated through compensation at the trapeziometacarpal joint, and greater angulation warrants manipulation to avoid hyperextension of the MCP joint. Note any palmar comminution (Winterstein fracture).", "options": [{"label": "Yes", "next": "extraConservativeTerminal"}, {"label": "No", "next": "extraReductionStep"}]},
       extraReductionStep: {"type": "info", "title": "Closed reduction", "text": "Longitudinal traction, dorsal pressure, gentle pronation and thumb extension → reassess stability", "next": "extraStableQ"},
@@ -12473,7 +12473,7 @@ const bennettRolandoFxData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm fracture pattern, assess CMC stability, immobilize or reduce as indicated" }, { left: "1\u20132 weeks", right: "Review alignment, wound (if operative), repeat radiographs if required" }, { left: "4\u20136 weeks", right: "Assess union and begin progressive thumb motion if stability allows" }, { left: "3 months", right: "Restore pinch strength, opposition, and return to work" }, { left: "6 months", right: "Final assessment of thumb mechanics, function, and symptoms" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm fracture pattern, assess CMC stability, immobilise or reduce as indicated" }, { left: "1\u20132 weeks", right: "Review alignment, wound (if operative), repeat radiographs if required" }, { left: "4\u20136 weeks", right: "Assess union and begin progressive thumb motion if stability allows" }, { left: "3 months", right: "Restore pinch strength, opposition, and return to work" }, { left: "6 months", right: "Final assessment of thumb mechanics, function, and symptoms" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "1–2 weeks", "4–6 weeks", "3 months", "6 months", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -12498,7 +12498,7 @@ const bennettRolandoFxData = {
         { type: "number", key: "keyPinchPercent", label: "Healing Dashboard \u2014 Pinch Strength: Key pinch", suffix: "% of opposite side" },
         { type: "number", key: "tipPinchPercent", label: "Healing Dashboard \u2014 Pinch Strength: Tip pinch", suffix: "% of opposite side" },
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 Functional Status", options: ["ADLs", "Driving", "Work", "Sport"] },
-        { type: "info", title: "Bennett & Rolando pearls", items: ["Bennett fractures are inherently unstable because deforming muscular forces displace the metacarpal shaft.", "Rolando fractures are often comminuted and require individualized treatment strategies aimed at restoring joint congruity and stability.", "Even small residual articular incongruities may contribute to symptomatic post-traumatic CMC arthritis.", "Thumb opposition and key pinch should be assessed at every follow-up visit, not only radiographic healing."] },
+        { type: "info", title: "Bennett & Rolando pearls", items: ["Bennett fractures are inherently unstable because deforming muscular forces displace the metacarpal shaft.", "Rolando fractures are often comminuted and require individualised treatment strategies aimed at restoring joint congruity and stability.", "Even small residual articular incongruities may contribute to symptomatic post-traumatic CMC arthritis.", "Thumb opposition and key pinch should be assessed at every follow-up visit, not only radiographic healing."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Persistent CMC subluxation", "Articular incongruity", "Severe comminution", "Delayed reduction", "High-energy injury", "Post-traumatic arthritis"] },
         { type: "info", title: "Consultant tips", items: ["The thumb CMC joint is the foundation of pinch; maintaining its congruity is more important than simply achieving fracture union.", "Bennett fractures are usually unstable because of the deforming pull of the abductor pollicis longus (APL) \u2014 anticipate displacement and monitor closely.", "CT is particularly valuable in Rolando fractures to define the articular anatomy and assist surgical planning.", "Introduce thumb motion as soon as stability permits to preserve opposition while protecting fixation.", "Success should be measured by restoration of stable pinch, smooth opposition, pain-free CMC motion, and return to meaningful hand function, not by radiographic appearance alone."] },
       ],
@@ -12533,12 +12533,12 @@ const perilunateInjuryData = {
   // acute persistent-instability decision doesn't apply the same way to a
   // late-presenting injury. DP2 (persistent instability) closes the acute
   // track, determining definitive repair vs. protected rehabilitation. The
-  // Trauma Decision Ladder's seven steps are summarized in the initial
+  // Trauma Decision Ladder's seven steps are summarised in the initial
   // assessment node rather than built as seven separate nodes.
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Assess Carpal Ring Principle \u2192 Apply Trauma Decision Ladder (recognize \u2192 assess carpal alignment \u2192 determine instability \u2192 assess associated fractures \u2192 determine treatment \u2192 monitor healing \u2192 restore wrist function)", next: "dislocationQ" },
+      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Assess Carpal Ring Principle \u2192 Apply Trauma Decision Ladder (recognise \u2192 assess carpal alignment \u2192 determine instability \u2192 assess associated fractures \u2192 determine treatment \u2192 monitor healing \u2192 restore wrist function)", next: "dislocationQ" },
       dislocationQ: {
         type: "question",
         title: "Perilunate dislocation identified? (Decision Point 1)",
@@ -12676,7 +12676,7 @@ const perilunateInjuryData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Recognize injury, assess neurovascular status, perform urgent reduction if indicated" }, { left: "1\u20132 weeks", right: "Wound review (if operative), radiographic alignment, neurovascular reassessment" }, { left: "6 weeks", right: "Assess healing, begin progressive motion if stability allows" }, { left: "3 months", right: "Restore wrist motion, strength, and functional use" }, { left: "6 months", right: "Evaluate return to work/sport and long-term carpal stability" }, { left: "12 months (selected cases)", right: "Assess for chronic instability or post-traumatic arthritis" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Recognise injury, assess neurovascular status, perform urgent reduction if indicated" }, { left: "1\u20132 weeks", right: "Wound review (if operative), radiographic alignment, neurovascular reassessment" }, { left: "6 weeks", right: "Assess healing, begin progressive motion if stability allows" }, { left: "3 months", right: "Restore wrist motion, strength, and functional use" }, { left: "6 months", right: "Evaluate return to work/sport and long-term carpal stability" }, { left: "12 months (selected cases)", right: "Assess for chronic instability or post-traumatic arthritis" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "1–2 weeks", "6 weeks", "3 months", "6 months", "12 months (selected cases)", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -12698,9 +12698,9 @@ const perilunateInjuryData = {
         { type: "numberGroup", key: "romFollowUp", label: "Healing Dashboard \u2014 ROM", items: ["Flexion", "Extension", "Pronation", "Supination"], suffix: "\u00b0" },
         { type: "number", key: "gripStrengthPercent", label: "Healing Dashboard \u2014 grip strength", suffix: "% of opposite side" },
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["ADLs", "Driving", "Work", "Sport"] },
-        { type: "info", title: "Perilunate pearls", items: ["The lateral wrist radiograph is the most important image for recognizing perilunate injuries.", "Any disruption of Gilula's arcs should prompt careful evaluation for carpal instability.", "Median nerve symptoms may indicate acute carpal tunnel syndrome secondary to the dislocation.", "Delayed diagnosis markedly increases the risk of chronic instability, stiffness, and arthritis."] },
+        { type: "info", title: "Perilunate pearls", items: ["The lateral wrist radiograph is the most important image for recognising perilunate injuries.", "Any disruption of Gilula's arcs should prompt careful evaluation for carpal instability.", "Median nerve symptoms may indicate acute carpal tunnel syndrome secondary to the dislocation.", "Delayed diagnosis markedly increases the risk of chronic instability, stiffness, and arthritis."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Missed diagnosis", "Delayed reduction", "Persistent instability", "Associated fractures", "Chondral injury", "Post-traumatic arthritis"] },
-        { type: "info", title: "Consultant tips", items: ["Never delegate interpretation of the lateral wrist radiograph. Every upper extremity surgeon should personally assess carpal alignment.", "Learn to recognize disruption of Gilula's arcs and abnormal capitate-lunate relationships; these findings often establish the diagnosis.", "Acute reduction should be performed promptly when indicated, but definitive treatment should address both osseous and ligamentous injuries.", "Monitor the median nerve carefully before and after reduction, documenting any changes.", "Success should be measured by restoration of stable carpal mechanics, pain-free motion, grip strength, and durable wrist function, not simply reduction of the dislocation."] },
+        { type: "info", title: "Consultant tips", items: ["Never delegate interpretation of the lateral wrist radiograph. Every upper extremity surgeon should personally assess carpal alignment.", "Learn to recognise disruption of Gilula's arcs and abnormal capitate-lunate relationships; these findings often establish the diagnosis.", "Acute reduction should be performed promptly when indicated, but definitive treatment should address both osseous and ligamentous injuries.", "Monitor the median nerve carefully before and after reduction, documenting any changes.", "Success should be measured by restoration of stable carpal mechanics, pain-free motion, grip strength, and durable wrist function, not simply reduction of the dislocation."] },
       ],
     }],
 };
@@ -12730,15 +12730,15 @@ const hookOfHamateFxData = {
   // tendon injury) is checked next as an urgent complication. DP2 (acute,
   // acceptable characteristics) matches the main flow's first branch. DP3
   // (nonunion) and the main flow's grouped "persistent pain, nonunion,
-  // tendon or ulnar nerve involvement" branch both lead toward the same
+  // tendon or ulnar nerve involvement" branch both lead towards the same
   // operative discussion, so DP3 is built as a real question with two
   // terminals that share the same underlying recommendation but preserve
   // your original's distinct phrasing for each. The Trauma Decision Ladder's
-  // seven steps are summarized in the initial assessment node.
+  // seven steps are summarised in the initial assessment node.
   pathway: {
     start: "initial",
     nodes: {
-      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognize \u2192 confirm fracture \u2192 assess union \u2192 assess associated injuries \u2192 determine treatment \u2192 monitor healing \u2192 restore grip)", next: "normalRadiographsQ" },
+      initial: { type: "info", title: "Initial Assessment (Trauma Decision Ladder)", text: "Diagnosis \u2192 Apply Trauma Decision Ladder (recognise \u2192 confirm fracture \u2192 assess union \u2192 assess associated injuries \u2192 determine treatment \u2192 monitor healing \u2192 restore grip)", next: "normalRadiographsQ" },
       normalRadiographsQ: {
         type: "question",
         title: "Persistent ulnar-sided wrist pain with normal radiographs? (Decision Point 1)",
@@ -12768,7 +12768,7 @@ const hookOfHamateFxData = {
           { label: "No", next: "nonunionQ" },
         ],
       },
-      nonOperativeTerminal: { type: "terminal", tone: "green", title: "Immobilization or operative management", text: "Pathway suggests shared decision-making, choosing immobilization or operative management based on patient factors and functional demands, then rehabilitation and restoring grip. Conservative treatment has a documented high nonunion rate for this fracture (case series report success in roughly 1 in 6 versus 8 in 8 with primary surgical treatment) \u2014 excision is generally favoured as first-line, particularly for athletes and others prioritising a faster, more reliable return to activity." },
+      nonOperativeTerminal: { type: "terminal", tone: "green", title: "Immobilisation or operative management", text: "Pathway suggests shared decision-making, choosing immobilisation or operative management based on patient factors and functional demands, then rehabilitation and restoring grip. Conservative treatment has a documented high nonunion rate for this fracture (case series report success in roughly 1 in 6 versus 8 in 8 with primary surgical treatment) \u2014 excision is generally favoured as first-line, particularly for athletes and others prioritising a faster, more reliable return to activity." },
       nonunionQ: {
         type: "question",
         title: "Nonunion? (Decision Point 3)",
@@ -12873,7 +12873,7 @@ const hookOfHamateFxData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, assess ulnar nerve and tendon integrity, immobilize or plan operative treatment as indicated" }, { left: "2 weeks", right: "Clinical review, wound review (if operative), reassess symptoms" }, { left: "6 weeks", right: "Evaluate healing and begin progressive strengthening if appropriate" }, { left: "3 months", right: "Assess grip, sport-specific activities, and functional recovery" }, { left: "6 months", right: "Final evaluation of grip strength, ulnar nerve function, and return to unrestricted activities" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Confirm diagnosis, assess ulnar nerve and tendon integrity, immobilise or plan operative treatment as indicated" }, { left: "2 weeks", right: "Clinical review, wound review (if operative), reassess symptoms" }, { left: "6 weeks", right: "Evaluate healing and begin progressive strengthening if appropriate" }, { left: "3 months", right: "Assess grip, sport-specific activities, and functional recovery" }, { left: "6 months", right: "Final evaluation of grip strength, ulnar nerve function, and return to unrestricted activities" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "2 weeks", "6 weeks", "3 months", "6 months", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -12901,8 +12901,8 @@ const hookOfHamateFxData = {
         // documentation) \u2014 merged into one checklist, adding the two
         // genuinely new items about explaining the healing timeline and the
         // treatment plan's priorities. Flagged for your review.
-        { type: "checkbox", key: "neverMiss", label: "Never miss checklist \u2014 before the patient leaves", options: ["Hook tenderness documented", "Ulnar nerve function documented", "Flexor tendon integrity assessed", "Fracture confirmed or excluded with appropriate imaging (CT reviewed if obtained)", "Trauma Decision Ladder completed", "Healing timeline and sport-specific restrictions explained", "Treatment plan prioritizes pain-free grip and prevention of tendon/nerve complications", "Follow-up arranged"] },
-        { type: "info", title: "Consultant tips", items: ["Maintain a high index of suspicion in athletes and manual workers with persistent hypothenar pain after seemingly minor trauma.", "CT is generally the most useful imaging modality for confirming the diagnosis and assessing nonunion.", "Evaluate the ulnar nerve and ring/little finger flexor tendons at every visit; these structures are particularly vulnerable.", "Treatment decisions should be individualized, balancing fracture characteristics, symptoms, functional demands, and patient preferences.", "Success should be judged by restoration of pain-free grip, sport-specific performance, preserved tendon function, and intact ulnar nerve function, rather than radiographic appearance alone."] },
+        { type: "checkbox", key: "neverMiss", label: "Never miss checklist \u2014 before the patient leaves", options: ["Hook tenderness documented", "Ulnar nerve function documented", "Flexor tendon integrity assessed", "Fracture confirmed or excluded with appropriate imaging (CT reviewed if obtained)", "Trauma Decision Ladder completed", "Healing timeline and sport-specific restrictions explained", "Treatment plan prioritises pain-free grip and prevention of tendon/nerve complications", "Follow-up arranged"] },
+        { type: "info", title: "Consultant tips", items: ["Maintain a high index of suspicion in athletes and manual workers with persistent hypothenar pain after seemingly minor trauma.", "CT is generally the most useful imaging modality for confirming the diagnosis and assessing nonunion.", "Evaluate the ulnar nerve and ring/little finger flexor tendons at every visit; these structures are particularly vulnerable.", "Treatment decisions should be individualised, balancing fracture characteristics, symptoms, functional demands, and patient preferences.", "Success should be judged by restoration of pain-free grip, sport-specific performance, preserved tendon function, and intact ulnar nerve function, rather than radiographic appearance alone."] },
       ],
     }],
 };
@@ -12912,7 +12912,7 @@ const fingertipInjuryData = {
   name: "Fingertip Injuries & Nail Bed Trauma",
   region: "hand",
   urgentFlags: [
-    { text: "Digital ischemia", consider: "Urgent reassessment recommended." },
+    { text: "Digital ischaemia", consider: "Urgent reassessment recommended." },
     { text: "Progressive infection", consider: "Urgent reassessment recommended." },
     { text: "Bite injury", consider: "Urgent reassessment recommended." },
     { text: "Compartment syndrome of the digit (rare)", consider: "Urgent reassessment recommended." },
@@ -12923,9 +12923,9 @@ const fingertipInjuryData = {
     { text: "The wound appears small but sensibility is markedly impaired", consider: "Evaluate for digital nerve injury rather than focusing solely on the skin defect." },
     { text: "The nail plate is intact but the underlying nail bed is tender after a crush injury", consider: "Consider an occult nail bed laceration or subungual injury." },
     { text: "Bone exposure is present", consider: "Reassess reconstructive options with the goal of preserving a durable, sensate fingertip." },
-    { text: "Healing progresses but cold intolerance and hypersensitivity limit function", consider: "Intensify desensitization therapy and address patient expectations." },
+    { text: "Healing progresses but cold intolerance and hypersensitivity limit function", consider: "Intensify desensitisation therapy and address patient expectations." },
     { text: "Nail growth becomes abnormal", consider: "Re-evaluate for germinal matrix injury or scar formation." },
-    { text: "The fingertip is healed but the patient avoids using it", consider: "Prioritize restoration of confidence, sensibility, and function rather than appearance alone." },
+    { text: "The fingertip is healed but the patient avoids using it", consider: "Prioritise restoration of confidence, sensibility, and function rather than appearance alone." },
   ],
   // DP1 (viable, minimal tissue loss) and DP3 (bone exposed or major tissue
   // loss) are the two sides of the main flow's central branch. DP2 (nail bed
@@ -12934,7 +12934,7 @@ const fingertipInjuryData = {
   // either track, since it applies regardless of initial severity \u2014 both
   // the conservative and reconstructive paths converge on this same
   // follow-up question before reaching their final outcome. The Trauma
-  // Decision Ladder's seven steps are summarized in the initial assessment.
+  // Decision Ladder's seven steps are summarised in the initial assessment.
   pathway: {
     start: "initial",
     nodes: {
@@ -12948,7 +12948,7 @@ const fingertipInjuryData = {
           { label: "No (bone exposed or major tissue loss)", next: "majorTissueLossStep" },
         ],
       },
-      majorTissueLossStep: { type: "info", title: "Evaluate reconstructive options (Decision Point 3)", text: "Evaluate reconstructive options \u2192 Individualize management \u2192 Shared decision-making \u2192 Discuss reconstruction (e.g., local flap, graft, revision amputation, or replantation where appropriate) \u2192 Structured rehabilitation", next: "sensoryDeficitQ" },
+      majorTissueLossStep: { type: "info", title: "Evaluate reconstructive options (Decision Point 3)", text: "Evaluate reconstructive options \u2192 Individualise management \u2192 Shared decision-making \u2192 Discuss reconstruction (e.g., local flap, graft, revision amputation, or replantation where appropriate) \u2192 Structured rehabilitation", next: "sensoryDeficitQ" },
       nailBedQ: {
         type: "question",
         title: "Nail bed laceration present? (Decision Point 2)",
@@ -12959,7 +12959,7 @@ const fingertipInjuryData = {
         ],
       },
       nailBedRepairStep: { type: "info", title: "Repair and protect", text: "Repair when indicated \u2192 Protect nail fold", next: "conservativeTrack" },
-      conservativeTrack: { type: "info", title: "Conservative management or primary repair", text: "Conservative management or primary repair when appropriate \u2192 Protective dressing/splint \u2192 Early mobilization of uninvolved joints \u2192 Desensitization and scar management", next: "sensoryDeficitQ" },
+      conservativeTrack: { type: "info", title: "Conservative management or primary repair", text: "Conservative management or primary repair when appropriate \u2192 Protective dressing/splint \u2192 Early mobilisation of uninvolved joints \u2192 Desensitisation and scar management", next: "sensoryDeficitQ" },
       sensoryDeficitQ: {
         type: "question",
         title: "Persistent sensory deficit? (Decision Point 4)",
@@ -13045,7 +13045,7 @@ const fingertipInjuryData = {
         { type: "checkbox", key: "injuryType", label: "Injury", options: ["Nail bed", "Pulp", "Tuft fracture", "Amputation", "Crush", "Laceration"] },
         { type: "select", key: "tissueLossLevel", label: "Level of tissue loss", options: ["Minimal", "Moderate", "Severe"], columns: 3 },
         { type: "checkbox", key: "viableFeatures", label: "Tissue Viability Assessment \u2014 Viable", options: ["Well perfused", "Healthy pulp", "Repairable nail bed"] },
-        { type: "checkbox", key: "compromisedFeatures", label: "Tissue Viability Assessment \u2014 Compromised", options: ["Devitalized tissue", "Bone exposure", "Ischemia", "Contamination"] },
+        { type: "checkbox", key: "compromisedFeatures", label: "Tissue Viability Assessment \u2014 Compromised", options: ["Devitalised tissue", "Bone exposure", "Ischaemia", "Contamination"] },
       ],
     },
     {
@@ -13085,7 +13085,7 @@ const fingertipInjuryData = {
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["ADLs", "Fine motor tasks", "Work", "Sport"] },
         { type: "info", title: "Fingertip pearls", items: ["Preserve length, sensibility, and durability whenever reasonably achievable.", "Accurate repair of the germinal matrix is essential for normal nail growth.", "Cold intolerance is common after fingertip trauma; counsel patients early.", "Functional recovery often depends more on sensibility than cosmetic appearance."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Crush mechanism", "Germinal matrix loss", "Digital nerve injury", "Infection", "Delayed presentation", "Heavy smoking"] },
-        { type: "info", title: "Consultant tips", items: ["View the fingertip as a functional sensory organ, not merely a soft tissue injury.", "Preservation of protective sensation is often more important than achieving perfect cosmetic appearance.", "Handle the germinal matrix meticulously; small technical errors may produce permanent nail deformity.", "Early desensitization, edema control, and scar management are integral components of treatment.", "Success is measured by restoration of pain-free sensibility, durable pulp, stable nail growth, precision pinch, and confident fingertip use."] },
+        { type: "info", title: "Consultant tips", items: ["View the fingertip as a functional sensory organ, not merely a soft tissue injury.", "Preservation of protective sensation is often more important than achieving perfect cosmetic appearance.", "Handle the germinal matrix meticulously; small technical errors may produce permanent nail deformity.", "Early desensitisation, oedema control, and scar management are integral components of treatment.", "Success is measured by restoration of pain-free sensibility, durable pulp, stable nail growth, precision pinch, and confident fingertip use."] },
       ],
     }],
 };
@@ -13097,7 +13097,7 @@ const tendonLacerationData = {
   urgentFlags: [
     { text: "Repair rupture", consider: "Urgent reassessment recommended." },
     { text: "Progressive infection", consider: "Urgent reassessment recommended." },
-    { text: "Digital ischemia", consider: "Urgent reassessment recommended." },
+    { text: "Digital ischaemia", consider: "Urgent reassessment recommended." },
     { text: "Compartment syndrome", consider: "Urgent reassessment recommended." },
     { text: "Loss of previously regained motion", consider: "Urgent reassessment recommended." },
     { text: "Severe postoperative pain suggesting repair compromise", consider: "Urgent reassessment recommended." },
@@ -13105,12 +13105,12 @@ const tendonLacerationData = {
   // Decision Point 4 (adhesions limiting function) restates the first red
   // flag below almost exactly, so folded into it rather than duplicated.
   redFlags: [
-    { text: "Motion fails to improve despite an intact repair (Decision Point 4)", consider: "Differentiate tendon adhesions from repair rupture before altering rehabilitation; optimize therapy and consider secondary procedures (e.g., tenolysis) if indicated." },
+    { text: "Motion fails to improve despite an intact repair (Decision Point 4)", consider: "Differentiate tendon adhesions from repair rupture before altering rehabilitation; optimise therapy and consider secondary procedures (e.g., tenolysis) if indicated." },
     { text: "Passive motion is full but active motion is poor", consider: "Suspect tendon dysfunction or adhesion rather than joint stiffness." },
-    { text: "Rehabilitation is progressing too aggressively or too slowly", consider: "Rebalance protection and mobilization according to repair strength and tendon zone." },
-    { text: "Persistent stiffness develops after otherwise successful repair", consider: "Review edema control, splinting, and therapy compliance before considering surgery." },
+    { text: "Rehabilitation is progressing too aggressively or too slowly", consider: "Rebalance protection and mobilisation according to repair strength and tendon zone." },
+    { text: "Persistent stiffness develops after otherwise successful repair", consider: "Review oedema control, splinting, and therapy compliance before considering surgery." },
     { text: "Functional recovery remains poor despite restored tendon continuity", consider: "Reassess nerve injury, pulley integrity, and overall hand mechanics." },
-    { text: "The patient is unable to participate reliably in rehabilitation", consider: "Individualize the treatment and splinting strategy, as rehabilitation is integral to success." },
+    { text: "The patient is unable to participate reliably in rehabilitation", consider: "Individualise the treatment and splinting strategy, as rehabilitation is integral to success." },
   ],
   // DP1 (complete laceration) and DP2 (partial laceration) form the initial
   // branch, matching how your original separates these into genuinely
@@ -13118,10 +13118,10 @@ const tendonLacerationData = {
   // within the repair track, since it's addressed alongside tendon repair
   // rather than as a separate pathway. The main flow's second top-level
   // branch (delayed presentation or tendon loss) is checked after nerve
-  // injury, since chronicity/tissue loss changes the entire strategy toward
+  // injury, since chronicity/tissue loss changes the entire strategy towards
   // reconstruction regardless of the acute repair pathway. DP4 is carried
   // by a red flag rather than a pathway branch. The Trauma Decision Ladder's
-  // seven steps are summarized in the initial assessment node.
+  // seven steps are summarised in the initial assessment node.
   pathway: {
     start: "initial",
     nodes: {
@@ -13135,8 +13135,8 @@ const tendonLacerationData = {
           { label: "Partial laceration (Decision Point 2)", next: "partialTerminal" },
         ],
       },
-      partialTerminal: { type: "terminal", tone: "teal", title: "Assess tendon integrity and function", text: "Pathway suggests assessing tendon integrity and function, then individualizing treatment." },
-      repairStep: { type: "info", title: "Repair indicated", text: "Repair \u2192 Protected mobilization", next: "nerveInjuryQ" },
+      partialTerminal: { type: "terminal", tone: "teal", title: "Assess tendon integrity and function", text: "Pathway suggests assessing tendon integrity and function, then individualising treatment." },
+      repairStep: { type: "info", title: "Repair indicated", text: "Repair \u2192 Protected mobilisation", next: "nerveInjuryQ" },
       nerveInjuryQ: {
         type: "question",
         title: "Associated nerve injury? (Decision Point 3)",
@@ -13156,8 +13156,8 @@ const tendonLacerationData = {
           { label: "No", next: "earlyMobilizationTerminal" },
         ],
       },
-      reconstructionTerminal: { type: "terminal", tone: "amber", title: "Assess reconstructive options", text: "Pathway suggests assessing reconstructive options (e.g., tendon graft, staged reconstruction, tendon transfer), then individualized rehabilitation and restoring functional motion." },
-      earlyMobilizationTerminal: { type: "terminal", tone: "green", title: "Early protected mobilization", text: "Pathway suggests early protected mobilization with a therapist-directed protocol, progressive strengthening, and restoring coordinated hand function." },
+      reconstructionTerminal: { type: "terminal", tone: "amber", title: "Assess reconstructive options", text: "Pathway suggests assessing reconstructive options (e.g., tendon graft, staged reconstruction, tendon transfer), then individualised rehabilitation and restoring functional motion." },
+      earlyMobilizationTerminal: { type: "terminal", tone: "green", title: "Early protected mobilisation", text: "Pathway suggests early protected mobilisation with a therapist-directed protocol, progressive strengthening, and restoring coordinated hand function." },
     },
   },
   sections: [{
@@ -13259,7 +13259,7 @@ const tendonLacerationData = {
       index: 9,
       title: "Standard Follow-up",
       subtitle: "Review schedule",
-      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Identify tendon(s), zone, associated injuries, plan repair" }, { left: "3\u20137 days (if repaired)", right: "Wound review, splint check, initiate therapist-directed protected mobilization" }, { left: "2\u20136 weeks", right: "Monitor tendon glide, edema, and repair integrity" }, { left: "6\u201312 weeks", right: "Progress strengthening and coordinated motion" }, { left: "3\u20136 months", right: "Restore dexterity, grip, work and sport-specific function" }, { left: "12 months (selected cases)", right: "Final assessment of tendon function and late complications" }] },
+      fields: [{ type: "table", rows: [{ left: "Injury Day", right: "Identify tendon(s), zone, associated injuries, plan repair" }, { left: "3\u20137 days (if repaired)", right: "Wound review, splint check, initiate therapist-directed protected mobilisation" }, { left: "2\u20136 weeks", right: "Monitor tendon glide, oedema, and repair integrity" }, { left: "6\u201312 weeks", right: "Progress strengthening and coordinated motion" }, { left: "3\u20136 months", right: "Restore dexterity, grip, work and sport-specific function" }, { left: "12 months (selected cases)", right: "Final assessment of tendon function and late complications" }] },
         { type: "select", key: "followUpInterval", label: "Next review scheduled for", options: ["Injury Day", "3–7 days (if repaired)", "2–6 weeks", "6–12 weeks", "3–6 months", "12 months (selected cases)", "Other"], columns: 2 },
         { type: "conditional", when: (s) => s.followUpInterval === "Other", fields: [
           { type: "text", key: "followUpIntervalOther", label: "Specify follow-up timing" },
@@ -13282,7 +13282,7 @@ const tendonLacerationData = {
         { type: "number", key: "tamDegrees", label: "Healing Dashboard \u2014 TAM", suffix: "/260\u00b0" },
         { type: "number", key: "gripStrengthPercent", label: "Healing Dashboard \u2014 grip strength", suffix: "% opposite side" },
         { type: "checkbox", key: "functionalStatus", label: "Healing Dashboard \u2014 functional status", options: ["ADLs", "Driving", "Work", "Sport"] },
-        { type: "info", title: "Tendon pearls", items: ["Zone II flexor injuries require meticulous surgical technique and carefully supervised rehabilitation.", "A technically excellent repair can still fail functionally if tendon gliding is not restored.", "Protect the pulley system whenever possible to maintain normal biomechanics.", "Early protected mobilization should be individualized according to repair strength, tissue quality, and therapist guidance."] },
+        { type: "info", title: "Tendon pearls", items: ["Zone II flexor injuries require meticulous surgical technique and carefully supervised rehabilitation.", "A technically excellent repair can still fail functionally if tendon gliding is not restored.", "Protect the pulley system whenever possible to maintain normal biomechanics.", "Early protected mobilisation should be individualised according to repair strength, tissue quality, and therapist guidance."] },
         { type: "info", title: "Predictors of poor outcome", items: ["Crush injury", "Delayed repair", "Zone II flexor injury", "Infection", "Digital nerve injury", "Poor rehabilitation adherence"] },
         { type: "info", title: "Consultant tips", items: ["Rehabilitation is part of the operation. A technically excellent repair without an appropriate therapy programme is unlikely to achieve an optimal result.", "Document the injury zone carefully, as it strongly influences surgical strategy, prognosis, and rehabilitation.", "Examine and document digital nerve and vascular status before and after repair.", "Tendon gliding is as important as tendon continuity; avoid unnecessary bulk, preserve pulleys where possible, and coordinate closely with hand therapists.", "Success should be judged by restoration of smooth tendon excursion, coordinated finger motion, strength, dexterity, and return to meaningful function, rather than by tendon healing alone."] },
       ],
@@ -14172,7 +14172,7 @@ const ecuTendinopathyData = {
   name: "ECU Tendinopathy & Subluxation",
   region: "wrist",
   redFlags: [
-    { text: "Acute post-traumatic snap/pop with inability to actively stabilize the wrist", consider: "Consider acute ECU subluxation/dislocation requiring urgent immobilization to prevent chronic instability." },
+    { text: "Acute post-traumatic snap/pop with inability to actively stabilise the wrist", consider: "Consider acute ECU subluxation/dislocation requiring urgent immobilisation to prevent chronic instability." },
     { text: "Concurrent signs of DRUJ instability or TFCC tenderness", consider: "These commonly coexist; examine specifically for concurrent DRUJ and TFCC pathology." },
     { text: "Marked swelling, warmth, or systemic symptoms", consider: "Exclude infective tenosynovitis." },
     { text: "Persistent symptoms despite splinting", consider: "Reconsider the diagnosis (TFCC tear, DRUJ instability, ulnar impaction) rather than repeating conservative treatment." },
@@ -14318,7 +14318,7 @@ const drujInstabilityData = {
   name: "DRUJ Instability & Arthritis",
   region: "wrist",
   redFlags: [
-    { text: "Acute post-traumatic instability with gross deformity", consider: "Consider urgent reduction/immobilization and exclude a Galeazzi-equivalent injury." },
+    { text: "Acute post-traumatic instability with gross deformity", consider: "Consider urgent reduction/immobilisation and exclude a Galeazzi-equivalent injury." },
     { text: "Signs of ulnar nerve or artery compromise", consider: "Assess neurovascular status urgently." },
     { text: "Rapidly progressive pain and swelling", consider: "Exclude infection or an inflammatory arthropathy." },
     { text: "Instability associated with distal radius malunion", consider: "Consider whether a corrective radius osteotomy is needed alongside DRUJ management." },
@@ -16593,7 +16593,7 @@ const REGIONS = {
       { id: "wrist-masses", label: "Masses", conditions: [wristGanglionData, carpalBossData] },
     ],
   },
-  // Hand is organized into subsections rather than one flat list, since the
+  // Hand is organised into subsections rather than one flat list, since the
   // remaining condition set still spans distinct clinical categories
   // (general hand pathology and acute hand/wrist trauma). Peripheral Nerve
   // was originally a third subsection here but has been promoted to its own
@@ -16692,8 +16692,9 @@ const WHATS_NEW = [
     when: "30 December 2026",
     items: [
       "Clinic notes follow the surgeon's own layout: clinical examination with the limb, investigations, an impression with the time since injury, and a plan giving the reason for surgery, the procedure and site, risks one per line, and work-up.",
+      "Follow-up notes: one account of the interval and response, pain and motion under examination, an assessment that names the diagnosis, and the next review as the last item of the plan.",
+      "Post-operative notes: Procedure, Visit purpose, Subjective, Objective, Assessment and Plan, with one-tap answers for wound details, neurovascular status and symptoms since surgery. British spelling throughout the app.",
       "Risks: the alternative to surgery is shown with them, and written only when you confirm it was discussed.",
-      "Injury templates have a one-tap Skin answer.",
       "Injury templates: the bone or digit, the mechanism, hand dominance and occupation are now asked in Focused history, so Brief encounter shows them.",
       "Red flags: the note lists only the ones you ticked and no longer says that the others were excluded.",
     ],
@@ -16740,7 +16741,7 @@ const CONDITION_EVIDENCE = {
   "carpal-tunnel-syndrome": {
     summary: "Severity-stratified management with early release for motor involvement, and splinting plus injection for mild disease, is consistent with AAOS guideline structure.",
     points: [
-      "Thenar wasting or motor involvement moves the decision toward early release rather than a further conservative trial.",
+      "Thenar wasting or motor involvement moves the decision towards early release rather than a further conservative trial.",
       "Reviewed against AAOS guideline structure and found consistent \u2014 no change was made to this pathway.",
     ],
     links: [
@@ -16852,7 +16853,7 @@ const CONDITION_EVIDENCE = {
   "proximal-humerus-fracture": {
     summary: "Randomised evidence does not support routine surgery for most displaced proximal humerus fractures in older adults. Non-operative management is a reasonable default rather than a fallback, and is offered as a first-class option in this pathway for that reason.",
     points: [
-      "PROFHER (n=250, displaced surgical-neck fractures): no significant difference in Oxford Shoulder Score over 2 years between surgical and non-surgical treatment. Authors concluded the results do not support the trend toward increased surgery.",
+      "PROFHER (n=250, displaced surgical-neck fractures): no significant difference in Oxford Shoulder Score over 2 years between surgical and non-surgical treatment. Authors concluded the results do not support the trend towards increased surgery.",
       "NITEP (n=88, aged 60+, displaced 2-part): no significant difference at 2 years; complications requiring revision occurred in the operative group only.",
       "PROFHER-2 is ongoing for 3- and 4-part fractures, comparing reverse arthroplasty, hemiarthroplasty and non-surgical treatment \u2014 non-surgical remains an accepted comparator arm.",
     ],
@@ -17012,7 +17013,7 @@ const CONDITION_EVIDENCE = {
     summary: "Ulnar variance is the key factor selecting between joint-levelling and revascularisation approaches, alongside the disease stage.",
     points: [
       "Ulnar-negative variance favours radial shortening osteotomy, which has well-supported long-term outcomes.",
-      "Neutral or ulnar-positive variance shifts the decision toward revascularisation or capitate-shortening approaches.",
+      "Neutral or ulnar-positive variance shifts the decision towards revascularisation or capitate-shortening approaches.",
     ],
     links: [
       { label: "Kienbock staging and ulnar variance", url: PM("Kienbock disease radial shortening osteotomy ulnar variance outcomes") },
@@ -17075,7 +17076,7 @@ const CONDITION_EVIDENCE = {
   "scapholunate-injury": {
     summary: "Management follows Garcia-Elias staging \u2014 acuity, reducibility and the presence of arthritic change. 'Acute' generally means within about 6 weeks, favouring direct repair.",
     points: [
-      "Beyond roughly 6 weeks, chronicity shifts the approach from repair toward reconstruction.",
+      "Beyond roughly 6 weeks, chronicity shifts the approach from repair towards reconstruction.",
       "Established SLAC change moves the decision to salvage procedures rather than ligament surgery.",
     ],
     links: [
@@ -17228,7 +17229,7 @@ const CONDITION_EVIDENCE = {
     summary: "Lesion stability drives management and is assessed on MRI rather than plain radiographs.",
     points: [
       "Features supporting a stable lesion: intact overlying cartilage, no loose body, and no fluid line between fragment and parent bone.",
-      "Absence of any of these points toward instability and a surgical track.",
+      "Absence of any of these points towards instability and a surgical track.",
     ],
     links: [
       { label: "Capitellar OCD stability assessment", url: PM("capitellum osteochondritis dissecans MRI stability classification treatment") },
@@ -18672,7 +18673,7 @@ function DateField({ label, value, onChange }) {
 // "hand" region but mostly measure wrist/forearm motion using the same
 // names as the Wrist region, so that bucket mirrors wrist values plus a few
 // genuinely hand/thumb-specific motions. Ranges marked "approx." are less
-// tightly standardized across sources than the others; if a motion name
+// tightly standardised across sources than the others; if a motion name
 // isn't listed for its region (e.g. grip strength, two-point
 // discrimination, thumb opposition), no reference is shown rather than
 // guessing.
@@ -18960,7 +18961,7 @@ function StrengthGrid({ muscles, values, onChange }) {
   // Tolerates either a plain string ("Deltoid") or the standard {key,label}
   // object shape - a plain string alone would give every row the same
   // (undefined) state key, silently collapsing all muscles' grades into
-  // one shared value. Normalizing here means that mistake can't recur.
+  // one shared value. Normalising here means that mistake can't recur.
   const normalized = (muscles || []).map((m) => (typeof m === "string" ? { key: m, label: m } : m));
   return (
     <div className="flex flex-col gap-3">
@@ -19687,7 +19688,7 @@ function joinClausesLower(clauses) {
 // a sentence (e.g. "symptoms included night pain and weakness"), using a
 // small dictionary of key-pattern-based phrasings for the field-key
 // conventions reused throughout this project's condition library, with a
-// generic "label: value" fallback for anything unrecognized so the engine
+// generic "label: value" fallback for anything unrecognised so the engine
 // never breaks on an unfamiliar field.
 function fieldClause(field, state) {
   if (field.type === "info" || field.type === "table") return null;
@@ -19830,7 +19831,7 @@ function fieldClause(field, state) {
       // used for the plain-checkbox fallback, so testGrid-typed special
       // tests read consistently rather than with the raw label prefix. Each
       // one is now its own standalone bulleted line rather than a
-      // continuation of a joined sentence, so it's capitalized like any
+      // continuation of a joined sentence, so it's capitalised like any
       // other list item instead of the lowercase mid-sentence form used
       // elsewhere.
       const subGrouped = label.match(/^special tests\s*\u2014\s*(.+)$/i);
@@ -20174,7 +20175,7 @@ function buildDemographics(condition, state) {
 // factors, then anything left over) rather than one long semicolon-chained
 // sentence, mirroring how buildExamination groups exam findings. Grouping
 // is by field-key pattern and field type - the same vocabulary fieldClause
-// already recognizes - so it works generically across every template
+// already recognises - so it works generically across every template
 // without any condition-specific logic.
 function emptyHistoryGroups() {
   return { presenting: [], symptoms: [], function: [], treatment: [], background: [], other: [] };
@@ -20343,11 +20344,11 @@ const SYMPTOM_FORMS = {
   "Sudden severe attack": "sudden severe attacks", "Dead arm episode": "a dead arm episode", "Finger feels weak": "a weak finger", "Finger feels unstable": "an unstable finger", "Finger locks during flexion": "locking of the finger in flexion",
   "Finger locks in extension": "locking of the finger in extension", "Finger stuck in flexion": "a finger stuck in flexion", "Finger stuck in extension": "a finger stuck in extension", "Palmar nodule": "a palmar nodule", "Cord": "a palmar cord",
   "Lump fluctuates": "a lump that fluctuates in size", "Painless lump": "a painless lump", "Drooping fingertip": "a drooping fingertip", "Open wound": "an open wound", "Weak grip": "weak grip", "Reduced in ED": "reduction in the emergency department",
-  "Difficulty overhead": "difficulty with overhead activity", "Functional loss": "loss of function", "Muscle wasting noticed": "muscle wasting", "Tendon slipping": "slipping of the tendon", "Median nerve paresthesia": "median nerve paraesthesia",
+  "Difficulty overhead": "difficulty with overhead activity", "Functional loss": "loss of function", "Muscle wasting noticed": "muscle wasting", "Tendon slipping": "slipping of the tendon", "Median nerve paraesthesia": "median nerve paraesthesia",
   "Finger held in slight flexion at rest": "a finger held in slight flexion at rest", "Interfering with grip": "interference with grip", "Rotational deformity noticed": "a rotational deformity", "Mechanical block": "a mechanical block",
   "Recent skin break/penetrating injury near the elbow": "a recent skin break or penetrating injury near the elbow", "Pop or tearing sensation": "a pop or tearing sensation", "Fever/systemic upset": "fever or systemic upset", "Fever/chills": "fever or chills",
 };
-const SYMPTOM_SITES = { "Lateral shoulder": "lateral shoulder pain", "Anterior shoulder": "anterior shoulder pain", "Posterior shoulder": "posterior shoulder pain", "Superior shoulder": "superior shoulder pain", "Bicipital groove": "pain over the bicipital groove", "Localized over AC joint": "pain over the AC joint", "Pain localized to the bicipital groove": "pain over the bicipital groove", "Pain localized over the AC joint": "pain over the AC joint", "Pain over A1 pulley": "pain over the A1 pulley", };
+const SYMPTOM_SITES = { "Lateral shoulder": "lateral shoulder pain", "Anterior shoulder": "anterior shoulder pain", "Posterior shoulder": "posterior shoulder pain", "Superior shoulder": "superior shoulder pain", "Bicipital groove": "pain over the bicipital groove", "Localised over AC joint": "pain over the AC joint", "Pain localised to the bicipital groove": "pain over the bicipital groove", "Pain localised over the AC joint": "pain over the AC joint", "Pain over A1 pulley": "pain over the A1 pulley", };
 const SYMPTOM_ACTIVITIES = new Set(["Overhead activities", "Reaching behind back", "Throwing", "Lifting", "Sleeping on shoulder", "Carrying heavy objects", "End-range elevation", "Cycling", "Prolonged gripping", "Vibrating tools", "Weightlifting", "Repetitive wrist loading", "Forearm rotation", "Thumb movement"]);
 const ACTIVITY_WORDS = { "Reaching behind back": "reaching behind the back", "Sleeping on shoulder": "sleeping on the shoulder" };
 const SYMPTOM_CAUSES = new Set(["Tight watch or bracelet", "Handcuffs", "Wrist splint"]);
@@ -20583,7 +20584,7 @@ function buildHistory(condition, state) {
   return [historyNarrative([typical, history], state, condition), thinners].filter(Boolean).join("\n") || null;
 }
 
-// Groups examination clauses into a handful of themed, labeled bullet
+// Groups examination clauses into a handful of themed, labelled bullet
 // points (inspection, palpation, motion/strength, special tests, then
 // anything left over) instead of one long semicolon-chained sentence, so
 // the exam reads as a scannable list at a glance rather than a paragraph
@@ -20626,7 +20627,7 @@ const YES_NO_NOTE_PHRASES = {
   "neurovascular \u2014 digital sensation intact": { Yes: "neurovascular \u2014 digital sensation was intact", No: "neurovascular \u2014 digital sensation was not intact" },
   "compartment assessment \u2014 passive stretch pain": { Yes: "compartment assessment \u2014 passive stretch pain was present", No: "compartment assessment \u2014 there was no passive stretch pain" },
   "dynamic ulnar nerve assessment \u2014 medial epicondyle tenderness": { Yes: "dynamic ulnar nerve assessment \u2014 medial epicondyle tenderness was present", No: "dynamic ulnar nerve assessment \u2014 there was no medial epicondyle tenderness" },
-  "sequential localization algorithm \u2014 step 4: evidence for second lesion": { Yes: "sequential localization algorithm \u2014 step 4: there was evidence of a second lesion", No: "sequential localization algorithm \u2014 step 4: there was no evidence of a second lesion" },
+  "sequential localisation algorithm \u2014 step 4: evidence for second lesion": { Yes: "sequential localisation algorithm \u2014 step 4: there was evidence of a second lesion", No: "sequential localisation algorithm \u2014 step 4: there was no evidence of a second lesion" },
   "gtim age under 20": { Yes: "the patient was under 20 years old", No: "the patient was not under 20 years old" },
   "gtim competitive sport": { Yes: "the patient played competitive sport", No: "the patient did not play competitive sport" },
   "gtim contact or overhead sport": { Yes: "the patient played contact or overhead sport", No: "the patient did not play contact or overhead sport" },
@@ -20738,7 +20739,7 @@ function phraseFindings(clauses) {
 }
 const phraseLine = (clauses) => joinClausesLower(phraseFindings(clauses));
 // Group headings in the templates name a teaching framework; the note names what was examined.
-const GROUP_NAMES = { "functional alignment principle": "Alignment", "finger cascade assessment": "Finger cascade", "carpal ring principle": "Carpal alignment", "three stability rings": "Wrist stability", "three wrist forces": "Wrist loading", "gliding system principle": "Tendon gliding", "digital unit principle": "Digital assessment", "thumb column principle": "Thumb column", "compression chain": "Compression sites", "compression chain assessment": "Compression sites", "stable elbow checklist": "Elbow stability", "functional wrist arc": "Functional arc", "functional assessment": "Function", "compartment assessment": "Compartments", "median-innervated forearm muscles": "Median-innervated forearm muscles", "sensory localization": "Sensory localisation", "median nerve localization ladder": "Median nerve localisation", "radial nerve localization framework": "Radial nerve localisation", "radial sensory localization framework": "Radial sensory localisation", "sequential localization algorithm": "Localisation", "motor localization matrix": "Motor localisation", "neurological pattern recognition": "Neurological pattern", "pain localization framework": "Pain localisation" };
+const GROUP_NAMES = { "functional alignment principle": "Alignment", "finger cascade assessment": "Finger cascade", "carpal ring principle": "Carpal alignment", "three stability rings": "Wrist stability", "three wrist forces": "Wrist loading", "gliding system principle": "Tendon gliding", "digital unit principle": "Digital assessment", "thumb column principle": "Thumb column", "compression chain": "Compression sites", "compression chain assessment": "Compression sites", "stable elbow checklist": "Elbow stability", "functional wrist arc": "Functional arc", "functional assessment": "Function", "compartment assessment": "Compartments", "median-innervated forearm muscles": "Median-innervated forearm muscles", "sensory localisation": "Sensory localisation", "median nerve localisation ladder": "Median nerve localisation", "radial nerve localisation framework": "Radial nerve localisation", "radial sensory localisation framework": "Radial sensory localisation", "sequential localisation algorithm": "Localisation", "motor localisation matrix": "Motor localisation", "neurological pattern recognition": "Neurological pattern", "pain localisation framework": "Pain localisation" };
 const groupName = (p) => { const k = p.toLowerCase(), n = GROUP_NAMES[k] || p.replace(/ (assessment|principle|framework|matrix|algorithm)$/i, ""); return `${n.charAt(0).toUpperCase()}${n.slice(1)}`; };
 function groupBullet(e) {
   const rests = (e.rests || []).map((x) => x.replace(/^(ring|step) \d+: |^alignment: /i, ""));
@@ -20748,7 +20749,7 @@ function groupBullet(e) {
   return `\u2022 ${groupName(e.prefix)}: ${phraseLine(rests)}`;
 }
 // Qualifiers whose value says it all: "location was shaft; pattern was spiral" is "shaft, spiral".
-const BARE_LABEL = /^((fracture|tear|injury|instability|disease|arthroplasty|infection|amputation|clinical|primary|sternoclavicular|diagnosis|duration|dominant) )*(location|pattern|type|phase|pathology|status|diagnosis|classification|problem|severity|displacement|timing|presentation|subtype|etiology|phalanx|stage|laterality|extent|form|fracture|injury)$/i;
+const BARE_LABEL = /^((fracture|tear|injury|instability|disease|arthroplasty|infection|amputation|clinical|primary|sternoclavicular|diagnosis|duration|dominant) )*(location|pattern|type|phase|pathology|status|diagnosis|classification|problem|severity|displacement|timing|presentation|subtype|aetiology|phalanx|stage|laterality|extent|form|fracture|injury)$/i;
 function impressionPhrases(clauses) {
   const bare = [], rest = [];
   const list = []; (clauses || []).filter(Boolean).forEach((c) => {
@@ -21307,7 +21308,7 @@ function assessmentSynthesis(condition, state) {
   grids.forEach((f, gi) => {
     const group = String(f.label || "").split(/\s+\u2014\s+/)[1] || "";
     const secondary = gi > 0 && !group.toLowerCase().split(/[^a-z]+/).some((w) => nameWords.has(w));
-    Object.entries(state[f.key] || {}).forEach(([t, r]) => { if (!r || !TESTGRID_CONCERNING.has(r)) return; const st = structureOf(t); if (st) add(st, `${r === "positive" ? "positive" : r} ${t}${/\b(test|sign|manoeuvre|maneuver)\b/i.test(t) ? "" : " test"}`, secondary); });
+    Object.entries(state[f.key] || {}).forEach(([t, r]) => { if (!r || !TESTGRID_CONCERNING.has(r)) return; const st = structureOf(t); if (st) add(st, `${r === "positive" ? "positive" : r} ${t}${/\b(test|sign|manoeuvre)\b/i.test(t) ? "" : " test"}`, secondary); });
   });
   for (const [structure, entries] of evidence) {
     const items = entries.map((e) => e.text);
@@ -21433,7 +21434,7 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "adhesive-capsulitis": ["Manipulation under anaesthesia", "Arthroscopic capsular release", "Image-guided hydrodilatation"],
   "glenohumeral-instability": ["Arthroscopic Bankart repair", "Arthroscopic Bankart repair with remplissage", "Open Bankart repair", "Latarjet procedure (open)", "Latarjet procedure (arthroscopic)", "Glenoid bone grafting"],
   "long-head-biceps": ["Biceps tenotomy", "Biceps tenodesis (open)", "Biceps tenodesis (arthroscopic)"],
-  "ac-joint": ["Arthroscopic distal clavicle excision", "Open distal clavicle excision (Mumford procedure)", "AC joint stabilization / reconstruction"],
+  "ac-joint": ["Arthroscopic distal clavicle excision", "Open distal clavicle excision (Mumford procedure)", "AC joint stabilisation / reconstruction"],
   "gh-osteoarthritis": ["Total shoulder arthroplasty (anatomic)", "Reverse shoulder arthroplasty", "Hemiarthroplasty", "Arthroscopic debridement (CAM procedure)"],
   "avn-humeral-head": ["Core decompression", "Hemiarthroplasty", "Total shoulder arthroplasty", "Reverse shoulder arthroplasty"],
   "calcific-tendinitis": ["Arthroscopic removal of calcific deposit", "Ultrasound-guided needle barbotage / lavage"],
@@ -21461,7 +21462,7 @@ const SURGICAL_OPTIONS_BY_CONDITION = {
   "wrist-oa": ["Proximal row carpectomy", "Total wrist arthrodesis (fusion)", "Total wrist arthroplasty", "Limited (e.g. four-corner) fusion"],
   "tfcc-injury": ["Arthroscopic debridement", "Arthroscopic repair", "Open repair", "Arthroscopic foveal repair", "Adams\u2013Berger reconstruction", "Ulnar shortening osteotomy", "Distal radius corrective osteotomy"],
   "scapholunate-injury": ["Arthroscopic debridement / pinning", "Open ligament repair", "Bone\u2013ligament\u2013bone reconstruction", "Ligament reconstruction (tenodesis)", "STT arthrodesis", "Scapholunate or limited fusion (salvage)", "Proximal row carpectomy"],
-  "kienbock-disease": ["Radial shortening osteotomy", "Core decompression", "Revascularization procedure", "Proximal row carpectomy", "Partial or total wrist fusion (advanced stage)"],
+  "kienbock-disease": ["Radial shortening osteotomy", "Core decompression", "Revascularisation procedure", "Proximal row carpectomy", "Partial or total wrist fusion (advanced stage)"],
   "ulnar-impaction": ["Ulnar shortening osteotomy", "Wafer procedure (arthroscopic or open)", "TFCC debridement", "Distal radius corrective osteotomy"],
   "wrist-ganglion": ["Arthroscopic excision", "Open excision"],
   // Peripheral Nerve
@@ -22069,7 +22070,7 @@ function trailToBullets(trail, surgeryAgreement, surgicalDiscussion, state) {
   // A pathway step is written as "A \u2192 B \u2192 C" and becomes one bullet per
   // stage. Arrows inside brackets belong to the phrase, not to the sequence
   // \u2014 splitting on those produced fragments such as "Apply Trauma Decision
-  // Ladder (recognize" followed by "classify".
+  // Ladder (recognise" followed by "classify".
   const splitSteps = (text) => {
     const out = []; let buf = ""; let depth = 0;
     for (const ch of text) {
@@ -22164,7 +22165,7 @@ function declinedSurgerySentence(discussion) {
   return procs.length ? `Surgery (${humanizeList(procs, { preserveCase: true })}) was discussed; the patient was not keen for surgery at this time.` : "The patient was not keen for surgery at this time.";
 }
 
-const PLAN_ORDER = [/^Request /, /^Operative indication and discussion:/, /^Procedures?( elected)?:/, null, /^Risks and complications discussed:/, /^Pre-operative work-up/];
+const PLAN_ORDER = [/^Request /, /^Operative indication and discussion:/, /^Procedures?( elected)?:/, null, /^Risks and complications discussed:/, /^Pre-operative work-up/, /^(Follow-up: |Discharged from follow-up|This is the final review)/];
 function formatPlan(decidedIn, guidanceIn) {
   // An injection given today is something done, not decided: it has its own block.
   const performed = decidedIn.filter((b) => /\binjection\b[^.]* was given\b/.test(b)), preop = decidedIn.includes(PREOP_SENTENCE);
@@ -22560,15 +22561,12 @@ function noteHeadingCase(h) {
 }
 const isNoteCapsHeading = (line) => { const t = line.trim(); return t.length > 2 && t.length <= 70 && /^[A-Z][A-Z0-9 ,&/()'\u2014-]*[A-Z)]$/.test(t) && /[A-Z]{3}/.test(t); };
 const NOTE_REPEATED_LEADS = { Impression: /^Clinical impression:\s*/, Diagnosis: /^Clinical impression:\s*/, "Differential diagnosis": /^Differential diagnoses considered:\s*/ };
-const NOTE_GAP = "\u2063";
 function tidyNoteText(text) {
   const src = String(text).split("\n"), out = [];
   for (let i = 0; i < src.length; i++) {
     const line = src[i];
-    // a small space before each main heading (and the footer), none inside a section (7 December 2026); NOTE_GAP asks for one
-    // where a note has no headings (the post-operative note)
+    // a small space before each main heading (and the footer), none inside a section (7 December 2026)
     const gap = () => { if (out.length && out[out.length - 1] !== "") out.push(""); };
-    if (line === NOTE_GAP) { gap(); continue; }
     if (line.trim() === "") continue;
     // a title or a heading with a name after it: "OPERATIVE NOTE \u2014 Right ...", "MANAGEMENT & REVIEW PLAN \u2014 Rotator Cuff Disease"
     const titled = line.match(/^([A-Z][A-Z0-9 ,&/()'-]*[A-Z)]) \u2014 (.+)$/);
@@ -22689,7 +22687,7 @@ function buildCombinedNote(session) {
   // from Primary/Secondary numbering entirely, not just given a label.
   const supersededGeneralIds = getSupersededGeneralIds(session);
 
-  // Only genuinely distinct diagnoses count toward Primary/Secondary - a
+  // Only genuinely distinct diagnoses count towards Primary/Secondary - a
   // general assessment plus the one diagnosis it led to is really a single
   // condition being assessed, not two. With two or more real diagnoses
   // (e.g. the patient also has a separate, unrelated condition documented
@@ -22967,6 +22965,70 @@ function followupConsistencyWarnings(fuState) {
   return out;
 }
 
+// ---- Follow-up note in the surgeon's layout (30 December 2026) ----------------------------------------------------------------
+// One account of the interval and the response, then examination (pain, findings, motion), a one-line assessment that names the
+// diagnosis, and a plan that ends with the follow-up. Only recorded answers are written.
+const FU_COURSES = { "Education / activity modification": ["education", "activity modification"], "Physiotherapy": ["physiotherapy"], "Hand therapy": ["hand therapy"], "Splint or brace": ["splinting or bracing"], "Medication (NSAIDs/analgesia)": ["analgesia/NSAIDs"] };
+const FU_EVENTS = { "Corticosteroid injection": ["received", "a corticosteroid injection"], "Surgery": ["underwent", "surgery"] };
+function followupTreatment(list) {
+  const courses = [], events = []; let surgery = false;
+  (list || []).forEach((t) => { if (FU_COURSES[t]) courses.push(...FU_COURSES[t]); else if (FU_EVENTS[t]) { events.push(FU_EVENTS[t]); if (t === "Surgery") surgery = true; } else courses.push(lowerListItem(t)); });
+  const known = (list || []).every((t) => FU_COURSES[t] || FU_EVENTS[t]);
+  // "conservative" is said for the app's own non-operative options, not for something typed in by hand
+  return { courses, events, conservative: known && !surgery && (list || []).length > 0, several: (list || []).length > 1 };
+}
+function followupTreatmentSentence(list, adherence) {
+  const t = followupTreatment(list); if (!t.courses.length && !t.events.length) return null;
+  const names = humanizeList(t.courses, { preserveCase: true }), course = t.courses.length ? (t.several && t.conservative && (list || []).filter((x) => FU_COURSES[x]).length > 1 ? `conservative management including ${names}` : names) : null;
+  const events = t.events.map(([v, n]) => `${v} ${n}`);
+  if (adherence === "Not started") return `The treatment advised at the last visit (${humanizeList([...t.courses, ...t.events.map((e) => e[1])], { preserveCase: true })}) has not been started.`;
+  const did = course ? (adherence === "Completed" ? `completed a course of ${course}` : adherence === "Partial" ? `only partly followed the course of ${course}` : `been treated with ${course}`) : null;
+  const have = did && /^been/.test(did) ? "has " : "", parts = [did ? `${have}${did}` : null, ...events].filter(Boolean);
+  return `Since the last visit, the patient ${humanizeList(parts, { preserveCase: true })}${adherence === "Unknown" ? "; adherence is not known" : ""}${!course && adherence === "Partial" ? "; the treatment was only partly followed" : ""}.`;
+}
+// "with conservative therapy", or the treatment itself when there was only one
+function followupTreatmentShort(list) {
+  const t = followupTreatment(list); if (!t.courses.length && !t.events.length) return null;
+  const events = t.events.map((e) => e[1]);
+  if (t.conservative && t.several) return events.length ? `conservative therapy, including ${humanizeList(events)}` : "conservative therapy";
+  return humanizeList([...t.courses, ...events], { preserveCase: true });
+}
+function followupResponseSentences(fu) {
+  const verb = (v, many) => ({ Improved: many ? "have improved" : "has improved", Unchanged: many ? "are unchanged" : "is unchanged", Worse: many ? "have worsened" : "has worsened" }[v]);
+  const overall = { Resolved: "Symptoms have resolved", Improved: "Overall, symptoms have improved", Unchanged: "Overall, symptoms are unchanged", Worse: "Overall, symptoms have worsened" }[fu.outcome];
+  const p = fu.painChange, f = fu.functionChange;
+  const detail = p && f ? (p === f ? `pain and function ${verb(p, true)}` : `pain ${verb(p)} and function ${verb(f)}`) : p ? `pain ${verb(p)}` : f ? `function ${verb(f)}` : null;
+  if (p && f && p === f && fu.outcome === p) return [`Overall, ${detail}.`];
+  if (overall && detail) return [`${overall}; ${detail}.`];
+  return overall ? [`${overall}.`] : detail ? [sentenceOf(detail)] : [];
+}
+const FU_PLAN_WORDS = { "Progress treatment (e.g. advance rehabilitation, increase activity)": "Progress rehabilitation and gradually increase physical activity.", "Modify or step down treatment": "Modify or step down treatment.", "Trial of injection": "Trial of injection.", "Refer for surgical opinion": "Refer for a surgical opinion.", "Refer to physiotherapy": "Refer to physiotherapy.", "Refer to hand therapy": "Refer to hand therapy.", "Further imaging or investigations": "Arrange further imaging or investigations.", "Continue routine follow-up": "Continue routine follow-up." };
+const FU_PURPOSE = { "Routine review of treatment progress": "review treatment progress", "Reassess symptoms and function": "reassess symptoms and functional status", "Review investigation results": "review the investigation results", "Assess response to injection/treatment": "assess the response to treatment", "Monitor for progression": "monitor for progression", "Pre-operative planning": "plan surgery" };
+// The pathway's text is a reference after the plan, in one bracket, so it cannot be read as a decision.
+function pathwayReference(guidance) {
+  if (!guidance.length) return null;
+  const t = guidance.map((g) => { const m = g.match(/^Pathway steps: (.*?)\.?$/); if (!m) return String(g).trim().replace(/\.$/, "").replace(/^Pathway /, "pathway "); const st = m[1].split("; ").map(lowerListItem); return `standard steps include ${st.some((x) => /,/.test(x)) ? st.join("; ") : humanizeList(st, { preserveCase: true })}`; });
+  return `(Pathway reference, not a recorded decision: ${t.join(". ").replace(/\. ([a-z])/g, (m, a) => `. ${a.toUpperCase()}`)}.)`;
+}
+function followupPlanText(plan, review) {
+  const text = formatPlan([...plan.decided, ...(review ? [/^(Discharged|This is the final)/.test(review) ? review : `Follow-up: ${review}`] : [])], []), agreed = plan.decided.some((b) => /has agreed to proceed/.test(b)), ref = agreed ? null : pathwayReference(plan.guidance);
+  return [text || (ref ? "Decision: none recorded at this visit." : null), ref].filter(Boolean).join("\n") || null;
+}
+// The sections as written: the response joins the interval history, motion joins the examination, the follow-up closes the plan.
+function followupSections(parts, opts) {
+  const get = (h) => parts.find((p) => p.heading === h), keep = opts || {}, out = [];
+  const hist = [get("Interval History"), keep.splitResponse ? null : get("Response to Treatment")].filter(Boolean).map((p) => p.text).join(" ");
+  if (hist) out.push({ heading: "Interval History", text: hist });
+  if (keep.splitResponse && get("Response to Treatment")) out.push(get("Response to Treatment"));
+  const exam = [get("Pain"), get("Examination"), get("Range of Motion")].filter(Boolean).map((p) => (/^\s*\u2022/.test(p.text) ? p.text : `\u2022 ${p.heading === "Range of Motion" ? `Range of motion: ${p.text === "Range of motion was full." ? "Full." : p.text}` : p.text}`)).join("\n");
+  // the re-examination has no joint motion of its own: a block of graded muscles is headed "Strength"
+  if (exam) out.push({ heading: "Examination", text: exam.replace(/\u2022 Range of motion and strength:((?:\n  \u2022 [^\n]*\d\/5[^\n]*)+)(?=\n\u2022|$)/, "\u2022 Strength:$1") });
+  ["Imaging", "Assessment"].forEach((h) => { const p = get(h); if (p) out.push({ ...p, text: keep.several && p.short ? p.short : p.text }); });
+  const mp = get("Management Plan"), rp = get("Review Plan"), text = followupPlanText(mp ? mp.plan : { decided: [], guidance: [] }, rp && !keep.splitReview ? rp.text : null);
+  if (text) out.push({ heading: "Management Plan", text });
+  if (keep.splitReview && rp) out.push({ heading: "Follow-up", text: rp.text });
+  return out;
+}
 function buildFollowupNoteParts(condition, fuState, fullState) {
   const parts = [];
   const others = (list, other) => { const out = (list || []).filter((x) => x !== "Other"); if ((list || []).includes("Other") && other && other.trim()) out.push(other.trim()); return out; };
@@ -22979,25 +23041,22 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
   const history = [];
   const sinceText = since ? `, ${since} after the last review` : "";
   const otherReasons = reasons.filter((r) => r !== "Scheduled review");
-  if (otherReasons.length) history.push(`Reviewed for ${lowerFirst(humanizeList(otherReasons))}${reasons.includes("Scheduled review") ? " at a scheduled review" : ""}${sinceText}.`);
-  else if (reasons.length) history.push(`Scheduled review${sinceText}.`);
+  const span = since && since.match(/^(\d+) (day|week|month|year)s?$/);   // "Scheduled 4-month review"
+  const visits = otherReasons.filter((x) => /^Post-(injection|operative) review$/.test(x)), causes = otherReasons.filter((x) => !visits.includes(x)).map((x) => (x === "Patient-initiated concern" ? "a patient-initiated concern" : x));
+  if (visits.length && !causes.length) history.push(`${visits[0]}${visits[1] ? ` and ${lowerFirst(visits[1])}` : ""}${sinceText}.`);
+  else if (otherReasons.length) history.push(`Reviewed for ${lowerFirst(humanizeList([...causes, ...visits]))}${reasons.includes("Scheduled review") ? " at a scheduled review" : ""}${sinceText}.`);
+  else if (reasons.length) history.push(span ? `Scheduled ${span[1]}-${span[2]} review.` : `Scheduled review${sinceText}.`);
   else if (since) history.push(`Last reviewed ${since} ago.`);
-  if (treatments.length) {
-    const adherence = { Completed: "course completed", Partial: "adherence partial", "Not started": "not started", Unknown: "adherence not known" }[fuState.adherence];
-    history.push(`Treatment since the last visit: ${lowerFirst(humanizeList(treatments))}${adherence ? `; ${adherence}` : ""}.`);
-  }
+  const given = followupTreatmentSentence(treatments, fuState.adherence);
+  if (given) history.push(given);
   if (history.length) parts.push({ heading: "Interval History", text: history.join(" ") });
 
   // 2. Response: the overall outcome, pain and function as recorded, pain today (compared only with a score recorded earlier in this
   //    session), and the reason for a limited response when given.
-  const response = [];
-  const changes = [fuState.painChange ? `pain ${fuState.painChange.toLowerCase()}` : null, fuState.functionChange ? `function ${fuState.functionChange.toLowerCase()}` : null].filter(Boolean);
-  if (fuState.outcome === "Resolved") response.push(`Symptoms have resolved${changes.length ? ` (${changes.join(", ")})` : ""}.`);
-  else if (fuState.outcome) response.push(`Overall ${fuState.outcome.toLowerCase()}${changes.length ? `: ${humanizeList(changes)}` : ""}.`);
-  else if (changes.length) { const t = humanizeList(changes); response.push(`${t.charAt(0).toUpperCase()}${t.slice(1)}.`); }
+  const response = followupResponseSentences(fuState);
   if (fuState.vas) {
     const before = fullState && fullState.vas && fullState !== fuState ? fullState.vas : null;
-    response.push(`Pain ${fuState.vas}/10${before ? ` (${before}/10 at the earlier assessment in this session)` : ""}.`);
+    parts.push({ heading: "Pain", text: `\u2022 Pain: ${fuState.vas}/10${before ? ` (${before}/10 at the earlier assessment in this session)` : ""}.` });
   }
   const limited = others(fuState.limitedResponse, fuState.limitedResponseOther);
   if (limited.length) response.push(`Reason for the limited response: ${humanizeList(limited.map(lowerListItem))}.`);
@@ -23018,19 +23077,23 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
 
   // 4. Assessment: what the recorded response and findings mean, by fixed rules, from what was entered only.
   const assessment = [];
-  const tx = treatments.length ? lowerFirst(humanizeList(treatments)) : null;
-  const stalledNow = followupProgressStalled(fuState);
-  if (fuState.outcome === "Resolved") assessment.push(`Resolved${tx ? ` following ${tx}` : ""}.`);
-  else if (fuState.outcome === "Improved") assessment.push(`Improving${tx ? ` with ${tx}` : ""}.`);
-  else if (fuState.outcome === "Unchanged") assessment.push(`No meaningful improvement${tx ? ` despite ${tx}` : ""}.`);
-  else if (fuState.outcome === "Worse") assessment.push(`Deteriorating${tx ? ` despite ${tx}` : ""}.`);
+  const tx = fuState.adherence === "Not started" ? null : followupTreatmentShort(treatments);
+  const stalledNow = followupProgressStalled(fuState), verdicts = [];
+  if (fuState.outcome === "Resolved") verdicts.push(`resolved${tx ? ` following ${tx}` : ""}`);
+  else if (fuState.outcome === "Improved") verdicts.push(`clinically improving${tx ? ` with ${tx}` : ""}`);
+  else if (fuState.outcome === "Unchanged") verdicts.push(`no meaningful improvement${tx ? ` despite ${tx}` : ""}`);
+  else if (fuState.outcome === "Worse") verdicts.push(`clinically worsening${tx ? ` despite ${tx}` : ""}`);
   // Said only when a detail runs against the overall outcome; otherwise it would repeat the response section.
   const against = [["pain", fuState.painChange], ["function", fuState.functionChange]].filter(([, c]) => c && ((fuState.outcome === "Improved" || fuState.outcome === "Resolved") ? c === "Worse" : (fuState.outcome === "Unchanged" || fuState.outcome === "Worse") ? c === "Improved" : false));
   if (against.length) assessment.push(`Mixed response: ${humanizeList(against.map(([w, c]) => `${w} ${c.toLowerCase()}`))} despite the overall ${fuState.outcome.toLowerCase()} course.`);
   if (stalledNow && /^(Partial|Not started)$/.test(fuState.adherence || "")) assessment.push(`Treatment was ${fuState.adherence === "Partial" ? "only partly followed" : "not started"}, so it has not had a full trial.`);
   if (stalledNow && fuState.adherence === "Completed") assessment.push("This follows a completed course of treatment.");
   if (Object.keys(reexam).length) { const syn = assessmentSynthesis(condition, { ...reexam, side: fullState?.side }); if (syn) assessment.push(syn.replace(/^Assessment: /, "")); }
-  if (assessment.length) parts.push({ heading: "Assessment", text: assessment.join(" ") });
+  if (verdicts.length || assessment.length) {
+    // The diagnosis is named with the verdict; where several diagnoses are listed by name, the verdict alone follows the name.
+    const v = verdicts[0], named = v ? `${summaryDiagnosisPhrase(condition, fullState || {})}, ${/^no /.test(v) ? "with " : ""}${v}.` : null;
+    parts.push({ heading: "Assessment", text: [named, ...assessment].filter(Boolean).join(" "), short: [v ? sentenceOf(v) : null, ...assessment].filter(Boolean).join(" ") });
+  }
 
   // 5. Management: the same separation as the clinic note. The pathway's suggestions are guidance; what the clinician chose or
   //    agreed is the decision; an injection given is performed today. Discharge is written in the review plan, not here as well.
@@ -23044,7 +23107,8 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
   else if (fuState.pathwaySurgeryAgreement === "Not agreed" && !plan.decided.some((x) => /not keen for surgery/.test(x))) plan.decided.push(declinedSurgerySentence(fuState.surgicalDiscussion));
   const interval = fuState.followUpInterval === "Other" ? fuState.followUpIntervalOther : fuState.followUpInterval;
   const chosen = others(fuState.planOptions, fuState.planOptionsOther).filter((x) => x !== "Discharge from follow-up" && !(x === "Continue routine follow-up" && interval && String(interval).trim()));
-  plan.decided.push(...chosen);
+  const care = followupTreatment(treatments);
+  plan.decided.push(...chosen.map((x) => (x === "Continue current management as planned" ? (care.conservative ? "Continue current conservative management as tolerated." : "Continue current management as planned.") : FU_PLAN_WORDS[x] || x)));
   if (fuState.planManualText && fuState.planManualText.trim()) plan.decided.push(fuState.planManualText.trim());
   const injection = buildInjectionSentence(fuState.injectionDetail);
   if (injection) plan.decided.push(injection);
@@ -23052,8 +23116,8 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
     const comp = buildComplicationsSentence(proceduresFromDiscussion(fuState.surgicalDiscussion), fullState || fuState, condition && condition.id);
     if (comp) plan.decided.push(comp);
   }
-  const planText = formatPlan(plan.decided, plan.guidance);
-  if (planText) parts.push({ heading: "Management Plan", text: planText });
+  const planText = followupPlanText(plan, null);
+  if (planText) parts.push({ heading: "Management Plan", text: planText, plan });
 
   // 6. What happens next: one decision (surgery, discharge, final review, or an interval), its purpose, and the escalation criteria ticked.
   const escalation = others(fuState.followUpEscalation, fuState.followUpEscalationOther).map(lowerListItem);
@@ -23065,9 +23129,9 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
     const bits = [];
     if (interval && String(interval).trim()) {
       const t = String(interval).trim();
-      bits.push(`Review ${/^\d/.test(t) ? `in ${t}` : /^(in|at|after|before|on|once|when)\b/i.test(t) ? t : `: ${t}`}.`.replace("Review : ", "Review: "));
-      const nextReasons = others(fuState.nextReviewReason, fuState.nextReviewReasonOther);
-      if (nextReasons.length) bits.push(`Purpose: ${humanizeList(nextReasons.map((r) => lowerFirst(r)))}.`);
+      const nextReasons = others(fuState.nextReviewReason, fuState.nextReviewReasonOther), known = nextReasons.filter((r) => FU_PURPOSE[r]).map((r) => FU_PURPOSE[r]), typed = nextReasons.filter((r) => !FU_PURPOSE[r]);
+      bits.push(`Review ${/^\d/.test(t) ? `in ${t}` : /^(in|at|after|before|on|once|when)\b/i.test(t) ? t : `: ${t}`}${known.length ? ` to ${humanizeList(known, { preserveCase: true })}` : ""}.`.replace("Review : ", "Review: "));
+      if (typed.length) bits.push(`Purpose: ${humanizeList(typed.map((r) => lowerFirst(r)))}.`);
     }
     if (escalation.length) bits.push(`Earlier review or escalation if: ${humanizeList(escalation)}.`);
     if (bits.length) review = bits.join(" ");
@@ -23079,8 +23143,8 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
 
 function buildFollowupNote(condition, state) {
   const fuState = state.followup || {};
-  const parts = buildFollowupNoteParts(condition, fuState, state);
-  const lines = [`FOLLOW-UP VISIT NOTE \u2014 ${summaryDiagnosisPhrase(condition, state)}`, ""];
+  const parts = followupSections(buildFollowupNoteParts(condition, fuState, state));
+  const lines = [`ORTHOPAEDIC FOLLOW-UP VISIT \u2014 ${summaryDiagnosisPhrase(condition, state)}`, ""];
   if (!parts.length) {
     lines.push("No follow-up findings have been documented yet for this condition.");
   } else {
@@ -23092,12 +23156,12 @@ function buildFollowupNote(condition, state) {
   }
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return tidyNoteText(lines.join("\n"));
+  return tidyNoteText(lines.join("\n")).replace(/(^|\n)Imaging:/g, "$1Investigations:");
 }
 
 function buildCombinedFollowupNote(session, conditionIds) {
   const items = conditionIds.map((id) => findConditionById(id)).filter(Boolean);
-  const lines = [items.length === 1 ? `FOLLOW-UP VISIT NOTE \u2014 ${summaryDiagnosisPhrase(items[0], session.statesByConditionId[items[0].id] || {})}` : `FOLLOW-UP VISIT NOTE \u2014 ${items.length} diagnoses reviewed this visit`, ""];
+  const lines = [items.length === 1 ? `ORTHOPAEDIC FOLLOW-UP VISIT \u2014 ${summaryDiagnosisPhrase(items[0], session.statesByConditionId[items[0].id] || {})}` : `ORTHOPAEDIC FOLLOW-UP VISIT \u2014 ${items.length} diagnoses reviewed this visit`, ""];
 
   const primaryFu = items.length ? ((session.statesByConditionId[items[0].id] || {}).followup || {}) : {};
   const inherited = items.length > 1 ? followupSharedDefaults(primaryFu) : null;
@@ -23110,10 +23174,15 @@ function buildCombinedFollowupNote(session, conditionIds) {
   });
 
   if (entries.length === 1) {
-    const { condition, parts } = entries[0];
+    const parts = followupSections(entries[0].parts);
     if (!parts.length) lines.push("(No follow-up findings recorded for this diagnosis.)", "");
     else parts.forEach((p) => { lines.push(p.heading.toUpperCase(), p.text, ""); });
   } else {
+    // The response and the next review are written once when they are the same for every diagnosis; otherwise the response keeps its own
+    // section under a shared history, and each plan ends with its own follow-up.
+    const same = (h) => { const t = entries.map((e) => (e.parts.find((p) => p.heading === h) || {}).text); return t.every((x) => x === t[0]); };
+    const opts = { several: true, splitResponse: same("Interval History") && !same("Response to Treatment"), splitReview: same("Review Plan") };
+    entries.forEach((e) => { e.parts = followupSections(e.parts, opts); });
     // One note for the visit: a section that came out the same for every
     // diagnosis is written once; where it differs, the section is written
     // once with a line per diagnosis beneath it.
@@ -23123,7 +23192,7 @@ function buildCombinedFollowupNote(session, conditionIds) {
 
     // Sections keep the clinical order whichever diagnosis has them first: a re-examination recorded only for the second diagnosis
     // still comes before the assessment, not after the review plan. Headings not in the list keep their place at the end.
-    const CLINICAL_ORDER = ["Diagnosis", "Interval History", "Response to Treatment", "Examination", "Range of Motion", "Imaging", "Assessment", "Management Plan", "Review Plan"];
+    const CLINICAL_ORDER = ["Diagnosis", "Interval History", "Response to Treatment", "Examination", "Range of Motion", "Imaging", "Assessment", "Management Plan", "Follow-up", "Review Plan"];
     const rank = (h) => { const i = CLINICAL_ORDER.indexOf(h); return i < 0 ? CLINICAL_ORDER.length : i; };
     order.sort((x, y) => rank(x) - rank(y));
     order.forEach((heading) => {
@@ -23148,7 +23217,7 @@ function buildCombinedFollowupNote(session, conditionIds) {
 
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return tidyNoteText(lines.join("\n"));
+  return tidyNoteText(lines.join("\n")).replace(/(^|\n)Imaging:/g, "$1Investigations:");
 }
 
 
@@ -23182,8 +23251,8 @@ const POSTOP_PLAN_OPTIONS = [
   "Continue current rehabilitation protocol",
   "Progress rehabilitation / advance loading",
   "Modify or restrict rehabilitation",
-  "Continue immobilization (splint/cast/sling)",
-  "Wean from immobilization",
+  "Continue immobilisation (splint/cast/sling)",
+  "Wean from immobilisation",
   "Trial of injection",
   "Refer to physiotherapy",
   "Refer to hand therapy",
@@ -23313,7 +23382,7 @@ const POSTOP_RETURN_SPORT_OPTIONS = ["Not yet", "Restricted", "Cleared"];
 // injection given and the free-text findings stay per-procedure.
 const POSTOP_SHARED_KEYS = [
   "rehabAdherence", "followUpEscalation", "followUpEscalationOther",
-  "surgeryDate", "reason", "reasonOther", "woundStatus", "functionalProgress", "vas",
+  "surgeryDate", "reason", "reasonOther", "woundStatus", "woundDetails", "functionalProgress", "vas",
   "complications", "complicationsOther", "planOptions", "planOptionsOther",
   "followUpInterval", "followUpIntervalOther", "nextReviewReason", "nextReviewReasonOther",
   "returnToWork", "returnToSport",
@@ -23413,9 +23482,12 @@ function postopConsistencyWarnings(po, condition) {
   if (comps.length && !plan.some((p) => /Treat complication|Further imaging|Discuss further surgical|Modify or restrict|Continue immobili|Other/.test(p)) && !po.planManual) out.push("A complication is documented, but no management for it is selected in the plan.");
   if (plan.includes("Discharge from follow-up") && plan.includes("Continue routine follow-up")) out.push("Discharge and continued routine follow-up are both selected.");
   if (plan.includes("Progress rehabilitation / advance loading") && plan.includes("Modify or restrict rehabilitation")) out.push("Progressing and restricting rehabilitation are both selected.");
-  if (plan.includes("Continue immobilization (splint/cast/sling)") && plan.includes("Wean from immobilization")) out.push("Continuing and weaning immobilisation are both selected.");
+  if (plan.includes("Continue immobilisation (splint/cast/sling)") && plan.includes("Wean from immobilisation")) out.push("Continuing and weaning immobilisation are both selected.");
   if (!po.surgeryDate) out.push("The date of surgery is not recorded, so the stage and the protocol cannot be worked out.");
   else { const d = new Date(`${po.surgeryDate}T00:00:00`); if (Number.isNaN(d.getTime())) out.push("The date of surgery is not a valid date."); else if (d.getTime() > Date.now() + 864e5) out.push("The date of surgery is in the future."); }
+  if (po.neurovascular === "Intact" && comps.includes("Neurovascular deficit")) out.push("Neurovascular status is recorded as intact, but a neurovascular deficit is documented.");
+  if (po.neurovascular === "Abnormal" && !comps.includes("Neurovascular deficit")) out.push("Neurovascular status is recorded as abnormal; confirm whether a complication should be documented.");
+  if ((po.woundDetails || []).includes("Clean and dry") && /infection|Dehiscence/.test(po.woundStatus || "")) out.push(`The wound is recorded as clean and dry and as ${lowerFirst(po.woundStatus)}.`);
   const progressing = plan.some((p) => /^(Progress rehabilitation|Wean from immobili)/.test(p));
   if (progressing) {
     const procs = opModulesForPostop(po);
@@ -23428,140 +23500,205 @@ function postopConsistencyWarnings(po, condition) {
   return out;
 }
 
-function buildPostopNoteParts(condition, poState) {
-  const parts = [];
+// The post-operative note as the surgeon writes it (30 December 2026): Procedure, Visit purpose, Subjective, Objective, Assessment,
+// Plan. Every phrase comes from a recorded answer: "sutures removed", "clean, dry" and "neurovascular intact" each need their own tap.
+const POSTOP_WOUND_DETAIL_OPTIONS = ["Clean and dry", "Sutures removed", "Staples removed", "Dressing changed"];
+const POSTOP_NEUROVASCULAR_OPTIONS = ["Intact", "Abnormal"];
+const POSTOP_SYMPTOM_OPTIONS = ["Resolved", "Improving as expected", "Unchanged", "Worse"];
+const POSTOP_NEXT_PURPOSE = { "Wound/suture check": "wound and suture check", "Assess healing progress": "assessment of healing", "Monitor for complications": "monitoring for complications", "Progress rehabilitation review": "rehabilitation progress review" };
+const POSTOP_PLAN_WORDS = { "Treat complication (e.g. wound care, antibiotics)": "Treat the documented complication", "Discuss further surgical intervention / revision": "Discuss further surgery or revision", "Further imaging or investigations": "Arrange further imaging or investigations" };
+// Loading "as tolerated" is written only after an operation that repairs, fixes or implants nothing; otherwise the protocol sets it.
+const POSTOP_FREE_LOADING_RE = /decompress|release|excision|tenotomy|debridement|removal|synovectomy|bursectomy|fasciectomy|neurolysis/i;
+const POSTOP_PROTECTED_RE = /repair|reconstruct|reattach|reinsert|fixation|ORIF|plate|plating|nail|wir(e|ing)|screw|pinning|arthroplast|replace|prosthe|fusion|arthrodesis|transfer|graft|flap|tenodesis|stabili|latarjet|bankart|remplissage|slap|osteotomy|carpectomy|shortening|lengthening|replant|plication|anchor|interposition|revascular/i;
+const postopSentence = (b) => { const t = String(b).trim(), c = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(c) ? c : `${c}.`; };
+const lowerProcedure = (name) => String(name).trim().split(/(\s+and\s+|,\s+)/).map((x) => (/^(\s+and\s+|,\s+)$/.test(x) ? x : lowerListItem(x))).join("");
+function postopSince(po) {
+  const t = po.surgeryDate ? timeSinceSurgery(po.surgeryDate) : null;
+  return t && /^\d/.test(t) ? t : null;
+}
+function postopPurpose(po, reasons) {
+  if (!reasons.length && !po.reviewPeriod && !po.protocolProgress && !opAssessedFor(po).items.length) return null;
+  // the review the surgeon chose; otherwise the scheduled one when today is close to it (13 days is the 2-week review), or the time itself
+  const since = postopSince(po), days = daysSinceSurgery(po.surgeryDate), due = Object.entries({ "2w": 14, "6w": 42, "3m": 91, "6m": 183, "12m": 365 }).find(([, d]) => days != null && Math.abs(days - d) <= Math.max(3, d * 0.08));
+  const period = po.reviewPeriod ? opReviewPeriodById(po.reviewPeriod) : due ? opReviewPeriodById(due[0]) : null;
+  const when = period ? period.label.replace(/ review$/i, "").toLowerCase() : since ? since.replace(/^(\d+) (\w+?)s?$/, "$1-$2") : null;
+  const other = reasons.filter((r) => r !== "Scheduled post-operative review");
+  const concern = other.some((r) => /concern|complication/i.test(r));
+  const text = `${concern ? "" : "Routine "}${when ? `${when} ` : ""}post-operative review`;
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}${other.length ? ` (${humanizeList(other)})` : ""}`;
+}
+function postopWoundText(po) {
+  const detail = po.woundDetails || [], status = po.woundStatus ? lowerFirst(po.woundStatus) : null, clean = detail.includes("Clean and dry");
+  const done = detail.filter((d) => d !== "Clean and dry").map(lowerFirst);
+  const good = status && /^(healing well|fully healed|healed)$/.test(status);
+  const state = clean ? (good ? `clean, dry, and ${status}` : [status, "clean and dry"].filter(Boolean).join("; ")) : status;
+  const all = [state, done.length ? humanizeList(done) : null].filter(Boolean).join("; ");
+  return all ? postopSentence(all) : null;
+}
+const POSTOP_ROM_JOINT = { shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "finger" };
+function postopRomText(po, condition) {
+  const set = opRomSetFor(opModulesForPostop(po), condition), part = opPostopRomPart(po, set && set.region);
+  if (!part) return po.romFull === "Not full" ? "Not full." : null;
+  // movement names in sentence case, as in the rest of the note
+  if (po.romFull !== "Full") return postopSentence((set ? set.motions : []).reduce((t, m) => t.split(m).join(m.replace(/ ([A-Z])(?=[a-z])/g, (x, c) => ` ${c.toLowerCase()}`)), part.text));
+  const joint = set && (set.motions === OP_ROM_MOTIONS.thumb ? "thumb" : POSTOP_ROM_JOINT[set.region]);
+  return `Full ${joint ? `${joint} ` : ""}range of motion.`;
+}
+// What was ticked as assessed and has no finding of its own in the note.
+function postopAlsoAssessed(po) {
+  const has = { wound: !!(po.woundStatus || (po.woundDetails || []).length), nv: !!po.neurovascular, symptom: !!po.symptomsSince, rom: !!(po.romFull || Object.keys(po.rom || {}).length), imaging: !!((po.imagingDone || []).length || po.imagingFindings || po.imagingResult), scores: !!opPostopScoresPart(po) };
+  const covered = [[/^wound (and dressing|healed)$/i, has.wound], [/^suture or staple removal$/i, (po.woundDetails || []).some((d) => /removed/.test(d))], [/^neurovascular status$/i, has.nv], [/^symptom change since surgery$/i, has.symptom], [/^range of motion( against the protocol)?$/i, has.rom], [/^imaging reviewed/i, has.imaging], [/^outcome scores recorded$/i, has.scores]];
+  const left = opAssessedFor(po).items.filter((t) => !covered.some(([re, done]) => done && re.test(t)));
+  return left.length ? postopSentence(humanizeList(left)) : null;
+}
+function postopAssessment(condition, po, others) {
+  const out = [], f = po.functionalProgress, pr = po.protocolProgress;
+  const complications = others((po.complications || []).filter((c) => c !== "None noted"), po.complicationsOther);
+  const none = !complications.length && (po.complications || []).includes("None noted");
+  const progress = { "As expected for stage": "Recovery is on track", "Ahead of expected progress": "Recovery is ahead of expected progress", "Behind expected progress": "Recovery is behind expected progress" }[f] || (f ? `Functional progress: ${lowerFirst(f)}` : null);
+  const protocol = { "On track": "on track with the protocol", "Ahead of the protocol": "ahead of the protocol", "Behind the protocol": "behind the protocol" }[pr] || null;
+  const same = f === "As expected for stage" && pr === "On track";
+  const lead = progress ? `${progress}${protocol && !same ? `; rehabilitation is ${protocol}` : ""}` : protocol ? `Rehabilitation is ${protocol}` : null;
+  if (lead) out.push(`${lead}${none ? (protocol && !same && progress ? "; no complications" : " with no complications") : ""}.`);
+  else if (none) out.push("No complications.");
+  if ((/Behind/.test(f || "") || /behind/i.test(pr || "")) && /^(Partial|Not started)$/.test(po.rehabAdherence || "")) out.push(`Rehabilitation was ${po.rehabAdherence === "Partial" ? "only partly followed" : "not started"}, which may contribute.`);
+  if (complications.length) out.push(`Complication${complications.length > 1 ? "s" : ""} documented: ${humanizeList(complications)}.`);
+  const re = po.reexam || {};
+  if (Object.keys(re).length) { const syn = assessmentSynthesis(condition, re); if (syn) out.push(syn.replace(/^Assessment: /, "")); }
+  return out.length ? out.join(" ") : null;
+}
+function postopPlanItems(po, others, alongsideRepair) {
+  const interval = String((po.followUpInterval === "Other" ? po.followUpIntervalOther : po.followUpInterval) || "").trim();
+  const discharged = (po.planOptions || []).includes("Discharge from follow-up"), name = po.procedureName || "", start = po.rehabAdherence === "Not started";
+  const loading = POSTOP_FREE_LOADING_RE.test(name) && !POSTOP_PROTECTED_RE.test(name) && !alongsideRepair && !po.surgeryRestrictionsContinue ? "as tolerated" : "within the rehabilitation protocol";
+  const items = others(po.planOptions, po.planOptionsOther).filter((x) => x !== "Discharge from follow-up" && !(x === "Continue routine follow-up" && interval))
+    .map((x) => (x === "Progress rehabilitation / advance loading" ? `${start ? "Commence and progress" : "Progress"} rehabilitation; advance loading ${loading}` : POSTOP_PLAN_WORDS[x] || x));
+  // immobilisation and restrictions before rehabilitation, in the order they are acted on
+  items.sort((x, y) => (/immobilisation/.test(y) ? 1 : 0) - (/immobilisation/.test(x) ? 1 : 0));
+  if (po.surgeryRestrictionsContinue && (po.opRestrictions || []).length) items.push(`Restrictions set at surgery continue${po.opRestrictionsEdited ? " (as modified by the surgeon)" : ""}: ${po.opRestrictions.join("; ")}`);
+  const injection = buildInjectionSentence(po.injectionDetail);
+  if (injection) items.push(injection);
+  // one decision for follow-up: discharge, a final visit, or an interval with its purpose; then when to be seen sooner
+  const escalation = others(po.followUpEscalation, po.followUpEscalationOther).map(lowerListItem), sooner = escalation.length ? humanizeList(escalation) : null;
+  if (po.followUpInterval === "Final" || discharged) {
+    items.push(po.followUpInterval === "Final" ? "This is the final visit for the patient. They can be discharged from the clinic" : "Discharged from follow-up");
+    if (sooner) items.push(`Re-refer if: ${sooner}`);
+    return items.map(postopSentence);
+  }
+  if (interval) {
+    const why = others(po.nextReviewReason, po.nextReviewReasonOther).map((r) => POSTOP_NEXT_PURPOSE[r] || lowerListItem(r));
+    items.push(`Follow-up${/^\d/.test(interval) ? ` in ${interval}` : /^(in|at|after|before|on|once|when)\b/i.test(interval) ? ` ${lowerFirst(interval)}` : `: ${interval}`}${why.length ? ` for ${humanizeList(why)}` : ""}`);
+  }
+  if (sooner) items.push(`Earlier review or escalation if: ${sooner}`);
+  return items.map(postopSentence);
+}
+// One procedure's review as parts in note order. Only what was recorded has a part.
+function buildPostopNoteParts(condition, poState, alongsideRepair) {
+  const po = poState || {}, parts = [], add = (heading, text, more) => { if (text) parts.push({ heading, text, ...(more || {}) }); };
   const others = (list, other) => { const out = (list || []).filter((x) => x !== "Other"); if ((list || []).includes("Other") && other && String(other).trim()) out.push(String(other).trim()); return out; };
-  const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
-
-  // 1. The operation, when, how long ago, and which review this is.
-  if (poState.procedureName && poState.procedureName.trim()) {
-    const dateText = poState.surgeryDate ? ` on ${formatDateDMY(poState.surgeryDate)}` : "";
-    const sinceText = poState.surgeryDate ? timeSinceSurgery(poState.surgeryDate) : null;
-    parts.push({ heading: "Procedure", text: `The patient underwent ${poState.procedureName.trim()}${dateText}${sinceText ? ` (${sinceText} since surgery)` : ""}.` });
+  const name = po.procedureName && po.procedureName.trim(), since = postopSince(po);
+  if (name) {
+    const raw = po.surgeryDate ? timeSinceSurgery(po.surgeryDate) : null;
+    add("Procedure", `${name}${po.surgeryDate ? ` (DOS: ${formatDateDMY(po.surgeryDate)}${since ? `; ${since} post-op` : raw ? `; ${raw}` : ""})` : ""}`);
   }
-  const detailsPart = opPostopDetailsPart(poState);
-  if (detailsPart) parts.push(detailsPart);
+  const details = opPostopDetailsPart(po);
+  if (details) parts.push(details);
+  add("Visit Purpose", postopPurpose(po, others(po.reason, po.reasonOther)));
 
-  // 2. Interval history: why seen, pain, rehabilitation adherence, return to activity, and the clinician's notes.
+  // the patient's account
+  const nerve = opModulesForPostop(po).some((p) => { const e = catalogueEntry(p.id); return e && e.reviewClass === "nerve-decompression"; }) || /nerve|carpal tunnel|cubital tunnel|decompression of/i.test(name || "") && /release|decompress|neurolysis/i.test(name || "");
+  const symptoms = po.symptomsSince ? lowerFirst(po.symptomsSince) : null, symptomsWithNerve = symptoms && nerve && po.neurovascular;
   const history = [];
-  const reasons = others(poState.reason, poState.reasonOther);
-  if (reasons.length) history.push(`The patient was reviewed today for ${lowerFirst(humanizeList(reasons))}.`);
-  if (poState.vas != null) history.push(`Pain ${poState.vas}/10.`);
-  const adherence = { Completed: "rehabilitation followed as prescribed", Partial: "rehabilitation only partly followed", "Not started": "rehabilitation not started", Unknown: "rehabilitation adherence not known" }[poState.rehabAdherence];
-  if (adherence) history.push(`${cap(adherence)}.`);
-  const activity = [];
-  if (poState.returnToWork) activity.push(`return to work: ${lowerFirst(poState.returnToWork)}`);
-  if (poState.returnToSport) activity.push(`return to sport or driving: ${lowerFirst(poState.returnToSport)}`);
-  if (activity.length) history.push(`${cap(activity.join("; "))}.`);
-  if (poState.statusNotes && poState.statusNotes.trim()) { const n = poState.statusNotes.trim().replace(/\.$/, ""); history.push(`${cap(n)}.`); }
-  if (history.length) parts.push({ heading: "Interval History", text: history.join(" ") });
+  if (po.vas != null) history.push(po.vas === 0 ? "No pain (0/10)." : po.vas <= 3 ? `Pain well controlled at ${po.vas}/10.` : `Pain ${po.vas}/10.`);
+  if (symptoms && !symptomsWithNerve) history.push(`Symptoms ${symptoms} since surgery.`);
+  const adherence = { Completed: "Rehabilitation followed as prescribed.", Partial: "Rehabilitation only partly followed.", "Not started": "Formal rehabilitation not yet started.", Unknown: "Rehabilitation adherence not known." }[po.rehabAdherence];
+  if (adherence) history.push(adherence);
+  const activity = [po.returnToWork ? `return to work: ${lowerFirst(po.returnToWork)}` : null, po.returnToSport ? `return to sport or driving: ${lowerFirst(po.returnToSport)}` : null].filter(Boolean);
+  if (activity.length) history.push(postopSentence(activity.join("; ")));
+  if (po.statusNotes && po.statusNotes.trim()) history.push(postopSentence(po.statusNotes));
+  add("Subjective", history.join(" "));
 
-  // 3. Examination: the wound, a focused re-examination (the diagnosis's own fields), what was assessed against the protocol; then
-  //    motion, imaging and scores as before.
-  const exam = [];
-  if (poState.woundStatus) exam.push(`Wound: ${lowerFirst(poState.woundStatus)}.`);
-  const reexam = poState.reexam || {};
-  if (Object.keys(reexam).length) { const t = examinationTextFor({ fields: followupReexamFields(condition) }, { ...reexam, __region: condition.region }); if (t && t.trim()) exam.push(t.trim()); }
-  if (exam.length) parts.push({ heading: "Examination", text: exam.join("\n") });
-  const romSet = opRomSetFor(opModulesForPostop(poState), condition);
-  const romPart = opPostopRomPart(poState, romSet && romSet.region);
-  if (romPart) parts.push(romPart);
-  const imagingPart = opPostopImagingPart(poState);
-  if (imagingPart) parts.push(imagingPart);
-  const scoresPart = opPostopScoresPart(poState);
-  if (scoresPart) parts.push(scoresPart);
-  // The review against the protocol (the period, progress against it, what was assessed): one section, shared across procedures
-  // reviewed at one visit, so a combined note writes it once.
-  const protocolPart = opPostopProtocolPart(poState);
-  if (protocolPart) parts.push(protocolPart);
-
-  // 4. Assessment: progress as the clinician judged it, with what supports it; complications as documented. Nothing about healing,
-  //    union or repair integrity is concluded here: only what was recorded.
-  const assessment = [];
-  const progressWord = { "As expected for stage": "progressing as expected for the stage", "Ahead of expected progress": "ahead of the expected progress", "Behind expected progress": "behind the expected progress" }[poState.functionalProgress];
-  const support = [poState.woundStatus ? `wound ${lowerFirst(poState.woundStatus)}` : null, poState.vas != null ? `pain ${poState.vas}/10` : null].filter(Boolean);
-  if (progressWord) assessment.push(`Recovery assessed as ${progressWord}${support.length ? ` (${support.join(", ")})` : ""}.`);
-  else if (poState.functionalProgress) assessment.push(`Functional progress was ${lowerFirst(poState.functionalProgress)}.`);
-  const behind = /Behind/.test(poState.functionalProgress || "") || /behind/i.test(poState.protocolProgress || "");
-  if (behind && /^(Partial|Not started)$/.test(poState.rehabAdherence || "")) assessment.push(`Rehabilitation was ${poState.rehabAdherence === "Partial" ? "only partly followed" : "not started"}, which may contribute.`);
-  const complications = others((poState.complications || []).filter((c) => c !== "None noted"), poState.complicationsOther);
-  if (complications.length) assessment.push(`Complication${complications.length > 1 ? "s" : ""} documented: ${humanizeList(complications.map(lowerListItem))}.`);
-  else if ((poState.complications || []).includes("None noted")) assessment.push("No complications were noted.");
-  if (Object.keys(reexam).length) { const syn = assessmentSynthesis(condition, reexam); if (syn) assessment.push(syn.replace(/^Assessment: /, "")); }
-  if (assessment.length) parts.push({ heading: "Assessment", text: assessment.join(" ") });
-
-  // 5. Plan: what the clinician decided, and anything done today. The restrictions set at surgery are written only when the
-  //    clinician confirms they continue; the standard protocol is not written as if prescribed.
-  const interval = poState.followUpInterval === "Other" ? poState.followUpIntervalOther : poState.followUpInterval;
-  const decided = others(poState.planOptions, poState.planOptionsOther).filter((x) => x !== "Discharge from follow-up" && !(x === "Continue routine follow-up" && interval && String(interval).trim()));
-  if (poState.surgeryRestrictionsContinue && (poState.opRestrictions || []).length) decided.push(`Restrictions set at surgery continue${poState.opRestrictionsEdited ? " (as modified by the surgeon)" : ""}: ${poState.opRestrictions.join("; ")}.`);
-  const injection = buildInjectionSentence(poState.injectionDetail);
-  if (injection) decided.push(injection);
-  // Written as plain sentences: the post-operative note carries no plan heading or "Decision recorded" label.
-  const sentence = (b) => { const t = String(b).trim(); const c = t.charAt(0).toUpperCase() + t.slice(1); return /[.!?]$/.test(c) ? c : `${c}.`; };
-  const planText = decided.length ? decided.map(sentence).join(" ") : null;
-  if (planText) parts.push({ heading: "Plan", text: planText });
-
-  // 6. Follow-up: one decision (discharge, final review, or an interval), its purpose, and the escalation criteria ticked.
-  const escalation = others(poState.followUpEscalation, poState.followUpEscalationOther).map(lowerListItem);
-  let follow = null;
-  // A final visit and a discharge mean the same; said once, with the fuller final-visit wording when both are chosen.
-  if (poState.followUpInterval === "Final") follow = `This is the final visit for the patient. They can be discharged from the clinic.${escalation.length ? ` Re-refer if: ${humanizeList(escalation)}.` : ""}`;
-  else if ((poState.planOptions || []).includes("Discharge from follow-up")) follow = `Discharged from follow-up.${escalation.length ? ` Re-refer if: ${humanizeList(escalation)}.` : ""}`;
-  else {
-    const bits = [];
-    if (interval && String(interval).trim()) {
-      const t = String(interval).trim();
-      bits.push(/^\d/.test(t) ? `Review in ${t}.` : /^(in|at|after|before|on|once|when)\b/i.test(t) ? `Review ${t}.` : `Review: ${t}.`);
-      const nextReasons = others(poState.nextReviewReason, poState.nextReviewReasonOther);
-      if (nextReasons.length) bits.push(`Purpose: ${humanizeList(nextReasons.map((r) => lowerFirst(r)))}.`);
-    }
-    if (escalation.length) bits.push(`Earlier review or escalation if: ${humanizeList(escalation)}.`);
-    if (bits.length) follow = bits.join(" ");
+  // the findings
+  add("Wound", postopWoundText(po));
+  add("Range of Motion", postopRomText(po, condition));
+  if (po.neurovascular) {
+    const detail = (po.neurovascularDetail || "").trim().replace(/\.$/, "");
+    add("Neurovascular", postopSentence(`${po.neurovascular === "Intact" ? "intact" : `abnormal${detail ? ` (${lowerListItem(detail)})` : ""}`}${symptomsWithNerve ? `; symptoms ${symptoms === "improving as expected" ? "progressing appropriately" : symptoms} post-decompression` : ""}`));
   }
-  if (follow) parts.push({ heading: "Follow-up", text: follow });
+  const reexam = po.reexam || {};
+  if (Object.keys(reexam).length) {
+    const t = examinationTextFor({ fields: followupReexamFields(condition) }, { ...reexam, __region: condition.region });
+    if (t && t.trim()) add("Re-examination", t.replace(/\s+$/, "").replace(/\u2022 Range of motion and strength:((?:\n  \u2022 [^\n]*\d\/5[^\n]*)+)(?=\n\u2022|$)/, "\u2022 Strength:$1"), { lines: true });
+  }
+  [opPostopImagingPart(po), opPostopScoresPart(po)].forEach((p) => { if (p) parts.push(p); });
+  add("Also Assessed", postopAlsoAssessed(po));
+
+  // the judgement as the clinician recorded it: nothing about healing, union or repair integrity is concluded here
+  const judged = postopAssessment(condition, po, others);
+  const opened = name ? `${since ? `${since} post-op ` : "Post-op "}${lowerProcedure(name)}. ` : "";
+  if (judged) add("Assessment", `${opened}${judged}`, { since, name, judged });
+  const plan = postopPlanItems(po, others, alongsideRepair);
+  if (plan.length) add("Plan", plan.join(" "), { items: plan });
   return parts;
 }
-
-// The post-operative note follows SOAP order (the patient's account, then the findings, the assessment and the plan), written as
-// plain paragraphs without Subjective/Objective/Assessment/Plan or any other section headings (7 December 2026). With more than
-// one procedure, a paragraph that came out the same for every procedure is written once; where it differs, a line per procedure.
-const POSTOP_SOAP_ORDER = ["Procedure", "Operative Details", "Interval History", "Examination", "Range of Motion", "Imaging", "Outcome Measures", "Review Against Protocol", "Assessment", "Plan", "Follow-up"];
+// The only post-operative note builder: one or several procedures reviewed at one visit. What they share is written once.
+const POSTOP_OBJECTIVE = ["Wound", "Range of Motion", "Neurovascular", "Re-examination", "Imaging", "Outcome Measures", "Also Assessed"];
+const POSTOP_LABELS = { "Operative Details": "Operative details", "Visit Purpose": "Visit purpose", "Range of Motion": "ROM", "Outcome Measures": "Outcome scores", "Also Assessed": "Also assessed" };
 function buildCombinedPostopNote(session, conditionIds) {
   const items = conditionIds.map((id) => findConditionById(id)).filter(Boolean);
   const primaryPo = items.length ? ((session.statesByConditionId[items[0].id] || {}).postop || {}) : {};
-  const title = items.length === 1 ? summaryDiagnosisPhrase(items[0], primaryPo) : `${items.length} procedures reviewed this visit`;
-  const lines = [`POST-OPERATIVE FOLLOW-UP NOTE \u2014 ${title}`];
-  const inherited = items.length > 1 ? postopSharedDefaults(primaryPo) : null;
+  const several = items.length > 1;
+  const lines = [`POST-OPERATIVE FOLLOW-UP NOTE \u2014 ${several ? `${items.length} procedures reviewed this visit` : items.length ? summaryDiagnosisPhrase(items[0], primaryPo) : "No procedure selected"}`];
+  const inherited = several ? postopSharedDefaults(primaryPo) : null;
+  const states = items.map((condition, i) => { const own = (session.statesByConditionId[condition.id] || {}).postop || {}; return i === 0 ? own : postopEffectiveState(own, inherited); });
+  // a release reviewed together with a repair is loaded by the repair's protocol
+  const repair = several && states.some((po) => !POSTOP_FREE_LOADING_RE.test(po.procedureName || "") || POSTOP_PROTECTED_RE.test(po.procedureName || ""));
   const entries = items.map((condition, i) => {
-    const own = (session.statesByConditionId[condition.id] || {}).postop || {};
-    return { condition, parts: buildPostopNoteParts(condition, i === 0 ? own : postopEffectiveState(own, inherited)) };
+    const dx = lowerDiagnosisName(condition.name);
+    return { name: dx.charAt(0).toUpperCase() + dx.slice(1), parts: buildPostopNoteParts(condition, states[i], repair) };
   });
-  const order = [];
-  entries.forEach(({ parts }) => parts.forEach((p) => { if (!order.includes(p.heading)) order.push(p.heading); }));
-  // the clinical order, whichever procedure has a part first; parts not listed sit with the findings, after imaging
-  const rank = (h) => { const i = POSTOP_SOAP_ORDER.indexOf(h); return i < 0 ? POSTOP_SOAP_ORDER.indexOf("Imaging") + 0.5 : i; };
-  order.sort((x, y) => rank(x) - rank(y));
-  if (!order.length) lines.push(items.length === 1 ? "(No post-operative findings recorded for this diagnosis.)" : "(No post-operative findings recorded.)");
-  const multiple = entries.length > 1;
-  // a small space between the parts of the note (operation; the patient's account; findings; assessment; plan), none within
-  const group = (h) => (["Procedure", "Operative Details"].includes(h) ? 0 : h === "Interval History" ? 1 : h === "Assessment" ? 3 : ["Plan", "Follow-up"].includes(h) ? 4 : 2);
-  let lastGroup = null;
-  order.forEach((heading) => {
-    if (lastGroup !== null && group(heading) !== lastGroup) lines.push(NOTE_GAP);
-    lastGroup = group(heading);
-    const present = heading === "Procedure" && multiple
-      ? entries.map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) || { heading, text: "Procedure not recorded." } }))
-      : entries.map((e) => ({ name: e.condition.name, part: e.parts.find((p) => p.heading === heading) })).filter((x) => x.part);
-    const shared = present.length === entries.length && present.every((x) => x.part.text === present[0].part.text);
-    if (shared || !multiple) present.slice(0, shared ? 1 : present.length).forEach((x) => lines.push(x.part.text));
-    else present.forEach((x) => {
-      if (x.part.text.includes("\n")) lines.push(`${x.name}:`, x.part.text);
-      else lines.push(`\u2022 ${x.name}: ${lowerFirst(x.part.text)}`);
+  const label = (h) => POSTOP_LABELS[h] || h;
+  const withPart = (h) => entries.map((e) => ({ name: e.name, part: e.parts.find((p) => p.heading === h) })).filter((x) => x.part);
+  const isShared = (list) => list.length === entries.length && list.every((x) => x.part.text === list[0].part.text);
+  const write = (h, list) => {
+    if (!list.length) return;
+    if (isShared(list)) lines.push(`\u2022 ${label(h)}: ${list[0].part.text}`);
+    else { lines.push(`\u2022 ${label(h)}:`); list.forEach((x) => lines.push(`  \u2022 ${x.name}: ${x.part.text}`)); }
+  };
+  if (!entries.some((e) => e.parts.length)) lines.push(several ? "(No post-operative findings recorded.)" : "(No post-operative findings recorded for this diagnosis.)");
+  else {
+    write("Procedure", several ? entries.map((e) => ({ name: e.name, part: e.parts.find((p) => p.heading === "Procedure") || { text: "Procedure not recorded." } })) : withPart("Procedure"));
+    ["Operative Details", "Visit Purpose", "Subjective"].forEach((h) => write(h, withPart(h)));
+
+    const objective = [];
+    POSTOP_OBJECTIVE.forEach((h) => {
+      const list = withPart(h), shared = isShared(list);
+      (shared ? list.slice(0, 1) : list).forEach((x) => {
+        const who = shared ? "" : ` (${lowerListItem(x.name)})`;
+        // the re-examination already carries its own labels (Special tests, Strength), so its lines sit straight under Objective
+        if (x.part.lines) { if (who) objective.push(`  \u2022 ${label(h)}${who}:`); x.part.text.split("\n").forEach((l) => objective.push(`${who ? "    " : "  "}${l}`)); }
+        else objective.push(`  \u2022 ${label(h)}${who}: ${x.part.text}`);
+      });
     });
-  });
-  const empty = multiple ? entries.filter((e) => !e.parts.length).map((e) => e.condition.name) : [];
-  if (empty.length) lines.push(`No post-operative findings were recorded for ${humanizeList(empty)}.`);
+    if (objective.length) lines.push("\u2022 Objective:", ...objective);
+
+    const judged = withPart("Assessment");
+    if (several && judged.length === entries.length && judged.every((x) => x.part.name && x.part.judged === judged[0].part.judged && x.part.since === judged[0].part.since)) {
+      const first = judged[0].part;
+      lines.push(`\u2022 Assessment: ${first.since ? `${first.since} post-op ` : "Post-op "}${humanizeList([...new Set(judged.map((x) => lowerProcedure(x.part.name)))])}. ${first.judged}`);
+    } else write("Assessment", judged);
+
+    const plans = withPart("Plan");
+    if (plans.length) {
+      const all = plans.length === entries.length, common = plans[0].part.items.filter((t) => all && plans.every((x) => x.part.items.includes(t)));
+      const last = (t) => /^(Follow-up\b|Discharged|This is the final|Re-refer|Earlier review)/.test(t);
+      lines.push("\u2022 Plan:", ...common.filter((t) => !last(t)).map((t) => `  \u2022 ${t}`));
+      plans.forEach((x) => { const own = x.part.items.filter((t) => !common.includes(t)); if (own.length) lines.push(`  \u2022 ${x.name}: ${own.join(" ")}`); });
+      lines.push(...common.filter(last).map((t) => `  \u2022 ${t}`));
+    }
+    const empty = several ? entries.filter((e) => !e.parts.length).map((e) => e.name) : [];
+    if (empty.length) lines.push(`\u2022 No post-operative findings were recorded for ${humanizeList(empty)}.`);
+  }
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
   return tidyNoteText(lines.join("\n"));
@@ -23829,7 +23966,7 @@ const PATHWAY_AUTO = {
   } },
   "wrist-oa": {
     auto: {
-      patternQ: (s) => (watsonStage(s) === "IV" ? autoPick("Diffuse pancarpal arthritis", "Watson stage IV") : /^(SLAC|SNAC)/.test(s.pattern || "") ? autoPick("Localized SLAC/SNAC", `the pattern (${s.pattern.replace(" wrist", "")})`) : s.pattern === "Pancarpal arthritis" ? autoPick("Diffuse pancarpal arthritis", "the pattern") : null),
+      patternQ: (s) => (watsonStage(s) === "IV" ? autoPick("Diffuse pancarpal arthritis", "Watson stage IV") : /^(SLAC|SNAC)/.test(s.pattern || "") ? autoPick("Localised SLAC/SNAC", `the pattern (${s.pattern.replace(" wrist", "")})`) : s.pattern === "Pancarpal arthritis" ? autoPick("Diffuse pancarpal arthritis", "the pattern") : null),
       slacSnacQ: (s) => { const w = watsonStage(s); return w === "III" ? autoPick("Yes", "Watson stage III (midcarpal arthritis)") : (w === "I" || w === "II") && s.flexExtArc !== "Reduced" ? autoPick("No", `Watson stage ${w}`) : null; },
     },
     guide: Object.fromEntries(["slacSnacQ", "motionPreservingDiscussion", "fusionDiscussion", "pancarpalTerminal"].map((n) => [n, (s) => ({
@@ -24263,7 +24400,7 @@ function sectionHasContent(section, state, conditionId) {
   return section.fields.some((f) => isFilled(f, state));
 }
 
-// Small labeled divider used to separate Right/Left content within History,
+// Small labelled divider used to separate Right/Left content within History,
 // Examination, and Management Pathway sections when the patient's Side is
 // set to Bilateral, so each limb's independent documentation is visually
 // distinct without needing a whole separate UI mode.
@@ -24922,10 +25059,10 @@ function collectSyncableCheckboxFields(condition) {
 
 // Given a checkbox field's key changing from oldVal to newVal (both
 // arrays), returns a patch object also updating any other checkbox field
-// in the same condition whose options include a normalized match for
+// in the same condition whose options include a normalised match for
 // whatever was just added or removed - e.g. ticking "Diabetes mellitus" in
 // one field also ticks "Diabetes" in another; unticking does the reverse.
-// Matching is exact-after-normalization only (see SYNC_SYNONYMS), skipping
+// Matching is exact-after-normalisation only (see SYNC_SYNONYMS), skipping
 // anything in SYNC_BLOCKED_TERMS - deliberately no fuzzy/substring
 // matching, since a false match here means a checkbox gets silently
 // (un)ticked in a clinical note.
@@ -25435,7 +25572,7 @@ function PathwayGuideBar({ needs, side, onOpen }) {
   return (
     <button onClick={onOpen} data-ut-guide className="w-full flex items-center gap-2 px-4 text-left active:opacity-70" style={{ minHeight: 44, background: look[0], borderTop: `1px solid ${T.border}` }} aria-label={`${side ? `${side} side. ` : ""}${line.label}: ${line.text}. Open the pathway guide.`}>
       <span className="flex-1 min-w-0 truncate text-[13px]" style={{ color: look[1] }}>
-        {side && <span className="font-semibold capitalize">{side}: </span>}<span className="font-semibold">{line.label}:</span> {line.text}
+        {side && <span className="font-semibold capitalise">{side}: </span>}<span className="font-semibold">{line.label}:</span> {line.text}
       </span>
       <ChevronRight size={17} color={look[1]} aria-hidden="true" className="shrink-0" />
     </button>
@@ -25856,7 +25993,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
           <button onClick={onBack} className="flex items-center justify-center p-2 -ml-1 active:opacity-60" style={{ minWidth: 44, minHeight: 44 }} aria-label="Back"><ArrowLeft size={22} color={T.ink} /></button>
           <div className="flex-1 min-w-0">
             <div className="font-medium text-[16px] truncate" style={{ color: T.ink }}>{condition.name}</div>
-            <div className="text-[12px] capitalize" style={{ color: T.inkSoft }}>
+            <div className="text-[12px] capitalise" style={{ color: T.inkSoft }}>
               {condition.region} · <span className="font-medium" style={{ color: T.tealDark }}>{sectionsDone}/{countableSections.length}</span> sections
             </div>
           </div>
@@ -28112,6 +28249,12 @@ function PostopConditionBlock({ index, condition, poState: ownState, onChange, d
       <SubLabel>Current status</SubLabel>
       <div className="mb-1 text-[13px] font-medium" style={{ color: T.inkSoft }}>Wound</div>
       <ButtonSelect options={POSTOP_WOUND_OPTIONS} value={poState.woundStatus || null} onChange={(v) => set("woundStatus", v)} columns={3} />
+      <div className="mt-2" role="group" aria-label="Wound details"><CheckboxGroup options={POSTOP_WOUND_DETAIL_OPTIONS} selected={poState.woundDetails || []} onChange={(v) => set("woundDetails", v)} /></div>
+      <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Neurovascular status</div>
+      <div role="group" aria-label="Neurovascular status"><ButtonSelect options={POSTOP_NEUROVASCULAR_OPTIONS} value={ownState.neurovascular || null} onChange={(v) => set("neurovascular", v)} columns={2} /></div>
+      {ownState.neurovascular === "Abnormal" && <TextField label="Describe the neurovascular finding" value={ownState.neurovascularDetail} onChange={(v) => set("neurovascularDetail", v)} />}
+      <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Symptoms since surgery</div>
+      <div role="group" aria-label="Symptoms since surgery"><ButtonSelect options={POSTOP_SYMPTOM_OPTIONS} value={ownState.symptomsSince || null} onChange={(v) => set("symptomsSince", v)} columns={2} /></div>
       <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Pain (VAS)</div>
       <VASSlider value={poState.vas} onChange={(v) => set("vas", v)} />
       <div className="mb-1 mt-3 text-[13px] font-medium" style={{ color: T.inkSoft }}>Functional progress</div>
@@ -31287,7 +31430,7 @@ const OP_PROCS_SHOULDER_2 = [
   }),
   opProc({
     id: "ac-joint-reconstruction", family: "shoulder-fracture-clavicle", variantName: "AC joint reconstruction", name: "Acromioclavicular joint reconstruction",
-    clinicNames: ["AC joint stabilization / reconstruction"], region: "shoulder", sided: "shoulder", planPriority: 90,
+    clinicNames: ["AC joint stabilisation / reconstruction"], region: "shoulder", sided: "shoulder", planPriority: 90,
     preop: ["Acute AC joint separation", "Chronic AC joint separation"], positioning: [],
     reference: opRef(
       ["High-grade acute AC joint separation (Rockwood type IV, V or VI)", "Symptomatic chronic AC joint instability (type III in selected high-demand patients, or failed non-operative treatment)", "Preferred over non-operative management in high-grade injuries with significant displacement or instability affecting function"],
@@ -31301,7 +31444,7 @@ const OP_PROCS_SHOULDER_2 = [
     prep: ["Beach chair position, arm free-draped", "Standard prep and drape; landmarks marked (clavicle, coracoid, acromion)"],
     steps: [
       st("Diagnostic arthroscopy performed to evaluate the glenohumeral joint and confirm the coracoid location from the subacromial space", (v) => v.arthroscopy === "Performed"),
-      st("Incision made from the distal clavicle toward the coracoid"),
+      st("Incision made from the distal clavicle towards the coracoid"),
       st("Deltotrapezial fascia incised and elevated for later repair"),
       st("Distal clavicle and coracoid process identified and confirmed"),
       st("Clavicle reduced to its anatomic position relative to the acromion and coracoid", (v) => v.acuity === "Acute"),
@@ -31991,7 +32134,7 @@ const OP_PROCS_WRIST = [
     summary: (v) => (v.approach ? `${v.approach.toLowerCase()} approach` : null),
     prep: OP_PREP_HAND,
     steps: [
-      st("Volar approach: longitudinal incision over the FCR tendon extending toward the scaphoid tubercle; FCR sheath opened and retracted; radioscaphocapitate ligament incised for later repair", (v) => v.approach !== "Dorsal"),
+      st("Volar approach: longitudinal incision over the FCR tendon extending towards the scaphoid tubercle; FCR sheath opened and retracted; radioscaphocapitate ligament incised for later repair", (v) => v.approach !== "Dorsal"),
       st("Dorsal approach: longitudinal incision just distal to Lister's tubercle over the scaphoid; third extensor compartment retracted; dorsal capsule incised", (v) => v.approach === "Dorsal"),
       st("Fracture site identified, haematoma evacuated, and the fracture reduced anatomically under direct vision and fluoroscopic guidance"),
       st("Guidewire placed down the central axis of the scaphoid under fluoroscopic guidance in multiple planes, confirming central placement on AP and lateral views"),
@@ -32325,7 +32468,7 @@ const OP_PROCS_HAND = [
       ["Acute complete or significant partial laceration of extensor pollicis longus, confirmed by loss of active thumb interphalangeal extension", "Preferred over splinting alone when the tendon is discontinuous", "Direct repair is for acute open injuries with healthy tendon ends; attritional or closed ruptures (for example after a distal radius fracture, or in rheumatoid disease) usually have frayed ends and need an extensor indicis proprius transfer or interposition graft"],
       ["Closed or attritional rupture (use transfer or graft)", "Segmental tendon loss", "Severely contaminated wound requiring a staged approach", "Delayed presentation with a contracted tendon"],
       ["Standard hand instrument set", "Non-absorbable suture (4-0 or 5-0 for the thin distal tendon, 3-0 or 4-0 for the thicker proximal tendon)", "K-wire for temporary IP joint pinning if needed", "Tourniquet or WALANT; loupe magnification"],
-      ["Frayed or attritional tendon ends will not hold a repair; recognise this early and use an extensor indicis proprius transfer or interposition graft", "The proximal end retracts toward the third compartment; retrieve it without blind traction", "Superficial radial nerve branches cross the operative field; protect them", "Adhesions over the dorsal thumb and wrist are common; early protected motion helps where the repair is secure", "Over-tightening limits flexion, and under-tightening leaves an extensor lag"]),
+      ["Frayed or attritional tendon ends will not hold a repair; recognise this early and use an extensor indicis proprius transfer or interposition graft", "The proximal end retracts towards the third compartment; retrieve it without blind traction", "Superficial radial nerve branches cross the operative field; protect them", "Adhesions over the dorsal thumb and wrist are common; early protected motion helps where the repair is secure", "Over-tightening limits flexion, and under-tightening leaves an extensor lag"]),
     findings: [opS("zone", "Zone", ["Zone T-I", "Zone T-II", "Zone T-III", "Zone T-IV", "Zone T-V"], 5), OP_FIELD_OTHER_FINDINGS],
     technique: [opT("suture", "Suture technique and size", "e.g. figure-of-8, 4-0"), opS("kwire", "K-wire across the IP joint", ["Placed", "Not placed"], 2)],
     closure: [OP_SKIN_SUTURE, opT("splint", "Splint", "e.g. wrist 30 degrees extension, thumb MCP and IP extended")],
@@ -32485,7 +32628,7 @@ const OP_PROCS_HAND = [
       ["Displaced or unstable metacarpal fracture (shaft, neck or base) with unacceptable angulation, rotation (any malrotation is functionally unacceptable) or shortening", "Multiple metacarpal fractures (less stable given loss of adjacent bone support)", "Intra-articular metacarpal base or head fracture with significant displacement", "Preferred over closed reduction when the fracture is unstable, rotationally malaligned, intra-articular with displacement, or open"],
       ["Stable, minimally displaced fracture without rotational deformity (favour closed treatment)", "Isolated boxer's fracture (fifth metacarpal neck) with acceptable angulation (commonly treated non-operatively)"],
       ["Mini-fragment plate and screw system (1.5\u20132.4 mm), or K-wires for percutaneous or intramedullary fixation", "Fluoroscopy", "Standard hand fracture instrument set", "Tourniquet"],
-      ["Rotational malalignment is the most functionally significant and under-recognised error; assess digit alignment through active and passive flexion (fingers pointing toward the scaphoid tubercle, no scissoring) intra-operatively and post-operatively", "Extensor tendon adhesion to dorsal plates is a recognised complication; early protected motion and adequate periosteal or tendon coverage over hardware help", "Multiple adjacent metacarpal fractures should generally all be fixed, as the stability from adjacent intact metacarpals is lost", "K-wire migration or loosening is more common with the percutaneous technique; ensure adequate purchase and decide between burying and leaving percutaneous by fracture stability"]),
+      ["Rotational malalignment is the most functionally significant and under-recognised error; assess digit alignment through active and passive flexion (fingers pointing towards the scaphoid tubercle, no scissoring) intra-operatively and post-operatively", "Extensor tendon adhesion to dorsal plates is a recognised complication; early protected motion and adequate periosteal or tendon coverage over hardware help", "Multiple adjacent metacarpal fractures should generally all be fixed, as the stability from adjacent intact metacarpals is lost", "K-wire migration or loosening is more common with the percutaneous technique; ensure adequate purchase and decide between burying and leaving percutaneous by fracture stability"]),
     findings: [opC("digits", "Digit(s) (metacarpal)", OP_DIGITS), opC("metacarpals", "Metacarpal(s)", ["Thumb", "Index", "Middle", "Ring", "Little"]), opS("site", "Fracture site", ["Shaft", "Neck", "Base", "Head"], 4), opS("rotation", "Rotational alignment after fixation (nail and tenodesis check, no scissoring)", ["Aligned", "Residual malrotation"], 2), OP_FIELD_OTHER_FINDINGS],
     technique: [opS("fixation", "Fixation", ["Plate and screws", "K-wires", "Intramedullary implant"], 1), opT("implantDetail", "Implant details", "e.g. 2.0 mm plate, K-wire size"), opS("kwireEnds", "K-wire ends (if used)", ["Percutaneous, bent and capped", "Buried"], 2)],
     closure: [OP_SKIN_SUTURE],
@@ -34054,7 +34197,7 @@ const OP_PROCS_MORE_3 = [
   }),
   opMini({
     id: "lunate-revascularisation", family: "kienbock", variant: "Revascularisation", name: "Lunate revascularisation", cls: "soft-major", pri: 80, region: "wrist",
-    names: ["Revascularization procedure"],
+    names: ["Revascularisation procedure"],
     preop: ["Kienböck disease with a viable lunate"],
     ind: ["Kienböck disease with a viable lunate and good cartilage, particularly in younger patients, to restore blood supply", "Failure of a joint-levelling procedure"],
     cons: ["Microsurgical experience, and the donor vessels used (a vascularised bone graft from the distal radius or a vascular bundle)", "Cartilage condition and the extent of collapse"],
@@ -37002,18 +37145,6 @@ function opAssessedFor(po) {
   return { period, prompts, items: ((po && po.assessed) || []).filter((a) => prompts.includes(a)) };
 }
 
-// The extra note section. Written only when one of the new fields is used, so every existing post-operative
-// note stays exactly as it was.
-function opPostopProtocolPart(po) {
-  const { period, items } = opAssessedFor(po);
-  const progress = po.protocolProgress;
-  if (!po.reviewPeriod && !progress && !items.length) return null;
-  const bits = [];
-  if (period) bits.push(`This was the ${period.label.toLowerCase()}.`);
-  if (progress) bits.push(`Progress against the rehabilitation protocol: ${lowerFirst(progress)}.`);
-  if (items.length) bits.push(`Assessed at this visit: ${humanizeList(items)}.`);
-  return bits.length ? { heading: "Review Against Protocol", text: bits.join(" ") } : null;
-}
 
 // What pasting an operative note summary fills in. The side is reported but not applied: it belongs to the
 // diagnosis, which the clinician set when the patient was first seen.
@@ -37194,7 +37325,7 @@ function opPostopTimelinePatch(po, intervalOptions) {
   const next = opNextReview(procs, period.id);
   const plan = [];
   const weeks = [...String((protocol.immobilisation || [])[0] || "").matchAll(/(\d+)\s*(?:\u2013\s*(\d+))?\s*weeks?/gi)].map((m) => Number(m[2] || m[1]));
-  if (weeks.length && days != null) plan.push(days < Math.max(...weeks) * 7 ? "Continue immobilization (splint/cast/sling)" : "Wean from immobilization");
+  if (weeks.length && days != null) plan.push(days < Math.max(...weeks) * 7 ? "Continue immobilisation (splint/cast/sling)" : "Wean from immobilisation");
   if (protocol.phase) plan.push(protocol.phase.number >= 2 ? "Progress rehabilitation / advance loading" : "Continue current rehabilitation protocol");
   if (opMilestonesFor(procs, period.id).some((t) => /radiograph|\bCT\b|imaging|electrodiagnostic/i.test(t)) || opImagingDue(procs, period.id).due.length) plan.push("Further imaging or investigations");
   plan.push(next && next.final ? "Discharge from follow-up" : "Continue routine follow-up");
