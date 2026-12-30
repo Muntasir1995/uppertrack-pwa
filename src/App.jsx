@@ -12063,7 +12063,7 @@ const metacarpalFxData = {
       subtitle: "Location, pattern, stability assessment",
       fields: [
         { type: "select", key: "location", label: "Location", options: ["Head", "Neck", "Shaft", "Base"], columns: 4 },
-        { type: "select", key: "pattern", label: "Pattern", options: ["Transverse", "Oblique", "Spiral", "Comminuted", "Intra-articular"], columns: 2 },
+        { type: "select", key: "pattern", label: "Pattern", options: ["Transverse", "Oblique", "Spiral", "Long oblique/spiral", "Comminuted", "Intra-articular"], columns: 2 },
         { type: "select", key: "openFractureClass", label: "Open fracture", options: ["Yes", "No"], columns: 2 },
         { type: "conditional", when: (st) => st.openFractureClass === "Yes", fields: [gustiloField(), GUSTILO_REFERENCE] },
         { type: "checkbox", key: "stableFeatures", label: "Stability Assessment \u2014 Stable", options: ["Minimal displacement", "Acceptable angulation", "No rotation"] },
@@ -12269,7 +12269,7 @@ const phalangealFxData = {
       fields: [
         { type: "select", key: "phalanxLocation", label: "Phalanx", options: ["Proximal", "Middle", "Distal"], columns: 3 },
         { type: "select", key: "fractureLocation", label: "Fracture location", options: ["Head", "Neck", "Shaft", "Base", "Condylar"], columns: 3 },
-        { type: "select", key: "fracturePattern", label: "Fracture pattern", options: ["Transverse", "Oblique", "Spiral", "Comminuted", "Intra-articular"], columns: 2 },
+        { type: "select", key: "fracturePattern", label: "Fracture pattern", options: ["Transverse", "Oblique", "Spiral", "Long oblique/spiral", "Comminuted", "Intra-articular"], columns: 2 },
         // "Open fracture" is asked again here, distinct from the section 1
         // field, matching the repeated-field pattern seen in the other
         // trauma templates in this subsection.
@@ -16680,7 +16680,7 @@ const ORTHOGUIDELINES = "https://www.orthoguidelines.org/";
 // The version is the date this build was made (year.month.day). A clinician can
 // read it ("is my copy today's?") and it says more than 5.31.1 ever did. Change
 // it, and add a line to WHATS_NEW, with each release.
-const APP_VERSION = "2026.12.29";
+const APP_VERSION = "2026.12.30";
 
 // Where suggestions and problems go. The one address to change if it moves.
 const CONTACT_EMAIL = "namanimuntasir@gmail.com";
@@ -16689,11 +16689,13 @@ const CONTACT_EMAIL = "namanimuntasir@gmail.com";
 // notice. Dated groups are added as releases are made.
 const WHATS_NEW = [
   {
-    when: "29 December 2026",
+    when: "30 December 2026",
     items: [
-      "Clinic notes read as written by a clinician: the history of presenting complaint is in full sentences, with the side, and the note opens at the patient line without a title or summary.",
-      "Investigations: every template asks which tests are done, not done or to request. A test to request goes into the management plan, and the pathway says which tests are usually reviewed before an operation.",
-      "The pathway starts from the treatment already received: what was tried, for how long and with what response. Your own tap always wins.",
+      "Clinic notes follow the surgeon's own layout: clinical examination with the limb, investigations, an impression with the time since injury, and a plan giving the reason for surgery, the procedure and site, risks one per line, and work-up.",
+      "Risks: the alternative to surgery is shown with them, and written only when you confirm it was discussed.",
+      "Injury templates have a one-tap Skin answer.",
+      "Injury templates: the bone or digit, the mechanism, hand dominance and occupation are now asked in Focused history, so Brief encounter shows them.",
+      "Red flags: the note lists only the ones you ticked and no longer says that the others were excluded.",
     ],
   },
 ];
@@ -17524,6 +17526,72 @@ const INV = {
   nerve: { any: ["Nerve conduction studies"], why: "to localise the lesion and record its severity" },
   mass: { any: ["MRI", "Ultrasound"], why: "to confirm the mass and its extent" },
 };
+// ---- The surgeon's rewritten metacarpal note (30 December 2026), carried to every clinic note --------------------------------
+// Skin is a one-tap answer in the injury templates, so "no open wounds or skin compromise" is written only when it was checked.
+const SKIN_TEMPLATES = /fracture|dislocation|perilunate|terrible-triad|mallet|boutonniere|tendon-lacer|extensor-tendon|thumb-ucl|thumb-rcl/;
+function ensureInjuryExam(c) {
+  const exam = (c.sections || []).find((s) => s.id === "exam"); if (!exam) return;
+  const at = exam.fields.findIndex((f) => f.key === "inspection" && f.type === "checkbox"), all = [];
+  const walk = (fs) => (fs || []).forEach((f) => { all.push(f); if (f.fields) walk(f.fields); }); walk(exam.fields);
+  if (SKIN_TEMPLATES.test(c.id) && at >= 0 && !all.some((f) => f.key === "inspectionSkin")) {
+    let k = at + 1; while (exam.fields[k] && exam.fields[k].type === "conditional" && /^inspectionOther$/.test(((exam.fields[k].fields || [])[0] || {}).key || "")) k++;
+    exam.fields.splice(k, 0, { type: "select", key: "inspectionSkin", label: "Skin", options: ["Intact, no open wound", "Compromised or at risk"], columns: 2,
+      noteText: (v, s) => (v === "Compromised or at risk" ? "skin compromised or at risk" : (s.inspection || []).some((x) => /open|skin|wound/i.test(x)) ? null : "no open wounds or skin compromise") });
+  }
+  // The label says exactly what the note will claim.
+  const refill = all.some((f) => /capillaryRefill/i.test(f.key || ""));
+  all.forEach((f) => {
+    if (f.key === "digitalSensation" && (f.options || []).includes("Normal")) { f.label = "Neurovascular \u2014 digital sensation to light touch"; f.noteText = (v, s) => (v === "Normal" ? "neurovascular \u2014 digital sensation intact to light touch" : `neurovascular \u2014 digital sensation to light touch abnormal${s.digitalSensationDetail ? ` (${String(s.digitalSensationDetail).trim()})` : ""}`); }
+    if (f.key === "digitalPerfusion" && (f.options || []).includes("Normal") && !refill) { f.label = "Neurovascular \u2014 capillary refill and digital perfusion"; f.noteText = (v, s) => (v === "Normal" ? "neurovascular \u2014 normal capillary refill and distal perfusion" : `neurovascular \u2014 capillary refill or distal perfusion abnormal${s.digitalPerfusionDetail ? ` (${String(s.digitalPerfusionDetail).trim()})` : ""}`); }
+    if (f.key === "tendonFlexor" && f.label === "Tendons \u2014 Flexor") f.label = "Tendons \u2014 Flexor (FDS and FDP)";
+  });
+}
+// What declining the operation would mean, shown with the risks before "Were these discussed with the patient?" and written only after
+// a Yes. The metacarpal wording is the surgeon's; the others are drafts for surgeon review (30 December 2026).
+const NONOP_ALTERNATIVE = {
+  "metacarpal-fracture": "accepting the deformity, with potential permanent grip dysfunction", "phalangeal-fracture": "accepting the position, with potential permanent stiffness, deformity or overlap of the finger", "bennett-rolando-fracture": "accepting the position, with potential pain, weak pinch and arthritis at the base of the thumb",
+  "rotator-cuff": "continued physiotherapy and analgesia, with possible persistent pain or weakness and enlargement of a tear", saps: "continued physiotherapy and injection, with possible persistent pain", "calcific-tendinitis": "continued physiotherapy, injection or barbotage, with possible persistent pain", "long-head-biceps": "continued physiotherapy and injection, with possible persistent pain",
+  "pec-major-rupture": "accepting the rupture, with potential permanent weakness and loss of contour", "glenohumeral-instability": "rehabilitation alone, with a risk of further dislocation", "slap-lesion": "continued physiotherapy, with possible persistent pain", "adhesive-capsulitis": "continued physiotherapy and injection, with a longer course of stiffness", "gh-osteoarthritis": "continued analgesia, physiotherapy and injection, with possible progression of pain and stiffness", "ac-joint": "continued non-operative care, with possible persistent pain or deformity",
+  "avn-humeral-head": "continued non-operative care, with possible progression to collapse", "proximal-humerus-fracture": "sling immobilisation and early rehabilitation, with possible malunion, stiffness or nonunion", "clavicle-fracture": "sling immobilisation, with a higher risk of nonunion or malunion", "sc-joint": "accepting the position, with possible persistent deformity or pain",
+  "lateral-epicondylopathy": "continued non-operative care, with possible persistent pain", "medial-epicondylopathy": "continued non-operative care, with possible persistent pain", "distal-biceps-rupture": "accepting the rupture, with potential permanent weakness of supination and flexion", "distal-triceps-rupture": "accepting the rupture, with potential permanent weakness of extension",
+  "distal-humerus-fracture": "immobilisation and early motion, with possible stiffness, malunion or nonunion", "radial-head-fracture": "early motion without fixation, with possible stiffness, pain or a mechanical block", "olecranon-fracture": "non-operative care, with possible weakness of extension or nonunion", "coronoid-terrible-triad": "non-operative care, with a risk of recurrent instability, stiffness and arthritis",
+  "elbow-ucl-injury": "rehabilitation alone, with possible persistent instability or pain when throwing", "elbow-osteoarthritis": "continued non-operative care, with possible progression of pain and stiffness", "elbow-stiffness": "continued therapy and splinting, with possible permanent loss of motion", "olecranon-bursitis": "continued non-operative care, with possible recurrence",
+  "de-quervain": "continued splinting and injection, with possible persistent pain", "intersection-syndrome": "continued non-operative care, with possible persistent pain", "ecu-tendinopathy": "continued non-operative care, with possible persistent pain or instability of the tendon", "scapholunate-injury": "non-operative care, with possible progression to carpal collapse and arthritis", "lt-instability": "continued non-operative care, with possible persistent pain or instability", "druj-instability": "continued non-operative care, with possible persistent instability or pain", "tfcc-injury": "continued non-operative care, with possible persistent ulnar-sided pain", "ulnar-impaction": "continued non-operative care, with possible persistent pain and progression of wear",
+  "distal-radius-fracture": "cast immobilisation and accepting the position, with possible malunion, stiffness or loss of function", "scaphoid-fracture": "cast immobilisation, with longer immobilisation and a risk of nonunion", "perilunate-injury": "non-operative care, with a high risk of instability, stiffness and arthritis", "hook-of-hamate-fracture": "immobilisation, with a risk of nonunion and persistent pain", "wrist-oa": "continued non-operative care, with possible progression of pain and stiffness", "thumb-cmc-oa": "continued splinting, analgesia and injection, with possible persistent pain and weak pinch", "stt-arthritis": "continued non-operative care, with possible persistent pain", "kienbock-disease": "continued non-operative care, with possible progression to collapse and arthritis", "wrist-ganglion": "observation or aspiration, with possible persistence or recurrence", "carpal-boss": "continued non-operative care, with possible persistent pain",
+  "trigger-finger": "continued splinting or injection, with possible persistent triggering or a fixed contracture", "dupuytren-disease": "observation, with possible progression of the contracture", "mallet-finger": "extension splinting, with possible residual extensor lag or deformity", "jersey-finger": "accepting the injury, with permanent loss of active DIP flexion", "sagittal-band-injury": "splinting, with possible persistent subluxation of the tendon", "extensor-tendon-injuries": "splinting, with possible permanent extensor lag", "boutonniere-deformity": "extension splinting, with possible permanent deformity", "tendon-laceration": "accepting the injury, with permanent loss of tendon function", "pip-dislocation-volar-plate": "splinting and early motion, with possible stiffness, instability or arthritis", "hand-osteoarthritis": "continued analgesia, splinting and injection, with possible progression of pain and deformity", "thumb-ucl-injury": "immobilisation, with possible persistent instability and weak pinch", "thumb-rcl-injury": "immobilisation, with possible persistent instability and pain",
+  "fingertip-injury": "dressings and healing by secondary intention, with a longer healing time and possible sensitivity", "amputation-replantation": "revision amputation, with permanent loss of the part", "glomus-tumour": "observation, with persistent pain", gctts: "observation, with possible growth of the mass", enchondroma: "observation, with a risk of pathological fracture", "flexor-tenosynovitis": "antibiotics alone, with a risk of tendon damage, stiffness and spread of infection", "hand-infection": "antibiotics alone, with a risk of spread and tissue damage",
+  "carpal-tunnel-syndrome": "continued splinting or injection, with possible progressive numbness and weakness", "cubital-tunnel-syndrome": "continued activity modification and splinting, with possible progressive numbness and weakness", "guyons-canal-syndrome": "continued non-operative care, with possible progressive numbness and weakness", "lacertus-syndrome": "continued non-operative care, with possible persistent weakness or pain", "ain-syndrome": "continued observation, with possible incomplete recovery", "pin-syndrome": "continued observation, with possible incomplete recovery", "radial-tunnel-syndrome": "continued non-operative care, with possible persistent pain", "wartenberg-syndrome": "continued non-operative care, with possible persistent pain or numbness", "suprascapular-neuropathy": "continued physiotherapy, with possible persistent weakness and muscle wasting", "thoracic-outlet-syndrome": "continued physiotherapy, with possible persistent symptoms",
+};
+// The full template opens on "Typical patient"; a template without that section starts with every section closed, like the others in Brief.
+const firstOpenSection = (c) => ((c.sections[0] || {}).id === "typical" ? "typical" : null);
+const FACT_FIELDS_FIRST = /^(metacarpalInvolved|digitInvolved|affectedDigits|mechanismOfInjury)(Other)?$/;
+// Which bone, how it happened, hand dominance and occupation are facts about this patient. In eleven injury templates they sat under
+// "Typical patient", which Brief encounter hides, so they were never asked (30 December 2026). They belong in the history.
+function moveFactsToHistory(c) {
+  if (c.isGeneralAssessment) return;
+  const typ = (c.sections || []).find((s) => s.id === "typical"), hist = (c.sections || []).find((s) => s.id === "history");
+  if (!typ || !hist || !Array.isArray(typ.fields) || !Array.isArray(hist.fields)) return;
+  const keyOf = (f) => f.key || ((f.fields || [])[0] || {}).key || "";
+  const has = (k) => hist.fields.some((f) => keyOf(f) === k), stays = (f) => !keyOf(f) || /^(typicalPresentation|riskFactors?|clinicalScenarios)/i.test(keyOf(f));
+  const moved = typ.fields.filter((f) => !stays(f)); if (!moved.length) return;
+  // asked once: the diagnosis asks these, or the ticked digits already say it
+  const asked = c.id === "metacarpal-fracture" || c.id === "phalangeal-fracture" ? new Set(["openFracture", "multipleMetacarpals", "multipleDigits", "phalanxInvolved"]) : new Set();
+  if (has("occupationBeforeInjury")) asked.add("occupation");
+  if (has("dominantArm")) asked.add("dominantHandSide");
+  const use = moved.filter((f) => !asked.has(keyOf(f)) && !has(keyOf(f))).map((f) => (f.key === "digitInvolved" && c.id === "phalangeal-fracture" ? { ...f, type: "checkbox", label: "Digit(s) involved", columns: undefined } : f));
+  typ.fields = typ.fields.filter(stays);
+  const first = use.filter((f) => FACT_FIELDS_FIRST.test(keyOf(f))).sort((a, b) => (/^mechanism/.test(keyOf(a)) ? 1 : 0) - (/^mechanism/.test(keyOf(b)) ? 1 : 0)), rest = use.filter((f) => !first.includes(f));
+  const side = hist.fields.findIndex((f) => f.key === "side"); hist.fields.splice(side + 1, 0, ...first);
+  const at = hist.fields.findIndex((f) => /^(sport|patientGoals|patientPriorities|functionalGoals|prevTreatment)$/.test(keyOf(f)));
+  hist.fields.splice(at < 0 ? hist.fields.length : at, 0, ...rest);
+  if (!typ.fields.some((f) => f.type)) c.sections = c.sections.filter((x) => x !== typ);
+}
+// Templates that never asked which digit is involved.
+const DIGIT_MISSING = { "tendon-laceration": "Digit(s) involved", "hand-infection": "Digit(s) involved (if a digit)" };
+function ensureDigits(c) {
+  const hist = DIGIT_MISSING[c.id] && c.sections.find((s) => s.id === "history"); if (!hist || hist.fields.some((f) => f.key === "affectedDigits")) return;
+  hist.fields.splice(hist.fields.findIndex((f) => f.key === "side") + 1, 0, { type: "checkbox", key: "affectedDigits", label: DIGIT_MISSING[c.id], options: ["Thumb", "Index", "Middle", "Ring", "Little"] });
+}
 const INVESTIGATIONS_BEFORE_SURGERY = {
   "rotator-cuff": [INV.cuff], saps: [INV.cuff], "calcific-tendinitis": [], "long-head-biceps": [INV.cuff], "pec-major-rupture": [INV.tendon],
   "glenohumeral-instability": [{ any: ["MRI", "CT"], why: "to assess the labrum and bone loss" }], "slap-lesion": [INV.labrum],
@@ -17615,6 +17683,9 @@ const stepNeedsTests = (node) => SURGERY_KEYWORDS.test(`${node.title || ""} ${no
 
 // The history essentials first (they add Other options), then every Other gets its box, shown once Other is chosen.
 [...Object.values(REGIONS).flatMap((r) => getRegionConditions(r)), ...Object.values(GENERAL_ASSESSMENTS)].forEach((c) => {
+  moveFactsToHistory(c);
+  ensureDigits(c);
+  ensureInjuryExam(c);
   ensureHistoryEssentials(c);
   (c.sections || []).forEach((sec) => showOtherBoxOnlyWhenChosen(sec.fields));
   ensureOtherFreeText(c);
@@ -19489,7 +19560,7 @@ const dashBullets = (text) => String(text || "").replace(/^([ \t]*)\u2022[ \t]*/
 function wrapForRecord(text, width = NOTE_LINE_LENGTH) {
   return String(text || "").split("\n").map((line) => {
     if (line.length <= width) return line;
-    const lead = line.match(/^(\s*)((?:[-\u2022]\s+)?)/), hang = " ".repeat(lead[0].length);
+    const lead = line.match(/^(\s*)((?:(?:[-\u2022]|\d+\.)\s+)?)/), hang = " ".repeat(lead[0].length);
     const out = []; let cur = lead[0];
     line.slice(lead[0].length).trim().split(/\s+/).forEach((word) => {
       const empty = !cur.trim() || cur === lead[0] || cur === hang;
@@ -19531,7 +19602,7 @@ async function copyTextRobust(text) {
 // signs) from the automatic lowercasing applied to ordinary checklist text
 // elsewhere in note generation - without this, note text would read "the
 // patient was positive for spurling" instead of "...Spurling".
-const EPONYM_TERMS_RE = /\b(Doyle|Wehb\u00e9|Schneider|Seymour|Fowler|Hamada|Gustilo|Anderson|Parsonage|Turner|Jobe|Neer|Hawkins|Spurling|Yergason|Speed|Phalen|Tinel|Finkelstein|Watson|Froment|Wartenberg|McMurray|Lachman|Cozen|Hornblower|Paxinos|Kienb\u00f6ck|Kienbock|Guyon|Dupuytren|Quervain|Volkmann|Colles|Smith|Galeazzi|Monteggia|Bennett|Rolando|Barton|Grashey|Zanca|Stryker|Bankart|Latarjet|Hill-Sachs|Stener|Mason|Rockwood|Eaton|Littler|Tubiana|Palmer|Cruess|Goutallier|Patte|Warner|Outerbridge|Kashiwagi|Lichtman|Essex|Lopresti|Jersey|Mallet|Bado|Sunderland|Seddon|Kapandji|Wassel|Preiser|Panner|Bunnell|Elson|Kleinert|Mayfield|Linscheid|Taleisnik|Geissler|Judet|Velpeau|Bernageau|Adson|Wright|Roos|Halstead|Kanavel|Nalebuff|Millender|Heberden|Bouchard|Paget|Schroetter)\b/;
+const EPONYM_TERMS_RE = /\b(Doyle|Wehb\u00e9|Schneider|Seymour|Fowler|Hamada|Gustilo|Anderson|Parsonage|Turner|Jobe|Neer|Hawkins|Spurling|Yergason|Speed|Phalen|Tinel|Finkelstein|Watson|Froment|Wartenberg|McMurray|Lachman|Cozen|Hornblower|Paxinos|Kienb\u00f6ck|Kienbock|Guyon|Dupuytren|Quervain|Volkmann|Colles|Smith|Galeazzi|Monteggia|Bennett|Rolando|Barton|Grashey|Zanca|Stryker|Bankart|Latarjet|Hill-Sachs|Stener|Mason|Rockwood|Eaton|Littler|Tubiana|Palmer|Cruess|Goutallier|Patte|Warner|Outerbridge|Kashiwagi|Lichtman|Essex|Lopresti|Bado|Walch|Favard|Sunderland|Seddon|Kapandji|Wassel|Preiser|Panner|Bunnell|Elson|Kleinert|Mayfield|Linscheid|Taleisnik|Geissler|Judet|Velpeau|Bernageau|Adson|Wright|Roos|Halstead|Kanavel|Nalebuff|Millender|Heberden|Bouchard|Paget|Schroetter|Quinnell|Mayo|Leddy|Packer|Herbert|McGowan|Wrightington|Beighton|Regan|Morrey|Jeanne|Gilula|Garrod|O'Driscoll|Fernandez|Garcia-Elias|Atzei|Gedda|Horwitz|Kibler|Allen|Moberg|Sprengel)\b/;
 
 // A finding that used to be a lone "Normal" (or "Present", "Intact") tick, which could say nothing of an abnormal one, so that
 // an unticked box meant "not tested" and "abnormal" alike. It is now a choice: Normal or Abnormal (Present or Absent, Intact
@@ -19548,7 +19619,7 @@ function lowerListItem(item) {
   if (typeof item !== "string" || !item) return item;
   if (/^[A-Z]{2,}/.test(item)) return item;
   if (/^[IVX]+[ABC]?(?=$|[\s,.;(\u2013-])/.test(item)) return item; // grade I, not grade i
-  if (/^\d/.test(item)) return item;
+  if (/^\d/.test(item) || /^[A-Z](\d(?=$|[\s,;)])|(?=$|[,;)]))/.test(item)) return item; // "A1", zone "V"
   if (/^[A-Z]'/.test(item)) return item;
   if (EPONYM_TERMS_RE.test(item)) return item;
   return item.charAt(0).toLowerCase() + item.slice(1);
@@ -20415,14 +20486,17 @@ function historyNarrative(sections, state, condition, sideOverride) {
   const when = reviewOf ? null : date ? `on ${formatDateDMY(date.v)}${injured ? ` (${injured.ago})` : ""}` : injured ? injured.ago : null;
   const durLabel = dur && /since (injury|trigger)|injury|trigger/i.test(dur.f.label || "");
   const d = dur ? durationWords(dur.v) : null;
-  const digits = val(/^affectedDigits?$/i), digitList = digits ? (Array.isArray(digits.v) ? digits.v : [digits.v]) : [];
+  const bone = !needsEmpty(state.metacarpalInvolved) && condition.id === "metacarpal-fracture", digits = val(/^(affectedDigits?|digitInvolved|metacarpalInvolved)$/i), digitList = digits ? (Array.isArray(digits.v) ? digits.v : [digits.v]) : [];
   const digitText = digitList.length ? `${humanizeList(digitList.map((x) => x.toLowerCase()))}${digitList.length === 1 && digitList[0] === "Thumb" ? "" : digitList.length === 1 ? (/hand|finger/i.test(digitList[0]) ? "" : " finger") : digitList.at(-1) === "Thumb" ? "" : " fingers"}` : null;
   // --- first sentence
+  // A fractured metacarpal is named first; the symptoms follow in their own sentence.
+  if (bone) { s.symptoms.unshift(...s.lead); s.lead = []; }
   const hadLead = s.lead.length > 0; let lead;
-  if (hadLead) lead = sidedLead(joinLead(s.lead), digitText ? "" : sideW);
+  if (bone) lead = `an injury to the ${sideW}${humanizeList(digitList.map((x) => x.toLowerCase()))} metacarpal${digitList.length > 1 ? "s" : ""}`;
+  else if (hadLead) lead = sidedLead(joinLead(s.lead), digitText ? "" : sideW);
   else if (s.symptoms.length) { const at = Math.max(0, s.symptoms.findIndex((x) => /^(joint |burning |throbbing |pinpoint |severe |constant )?pain$|^pain over/.test(x))); const take = s.symptoms.length > 2 ? s.symptoms.splice(at, 1) : s.symptoms.splice(0); lead = humanizeList(take, { preserveCase: true }); const place = digitText || lead.toLowerCase().includes(region) ? null : ` ${/affecting/.test(lead) ? "" : "affecting "}the ${sideW}${region}`; if (place) lead += place; else if (!digitText && lead.toLowerCase().startsWith(region)) lead = `${sideW}${lead}`; else if (!digitText && sideW) lead += ` on the ${sideW.trim()}`; }
   else lead = injuryLike && !digitText ? `${anA(`${sideW}${region}`)} ${sideW}${region} injury` : digitText ? "symptoms" : `${sideW}${region} symptoms`;
-  if (digitText) lead = `${lead} affecting the ${sideW}${digitText}`;
+  if (digitText && !bone) lead = `${lead} affecting the ${sideW}${digitText}`;
   const anything = hadLead || symptomItems.length || typical.length || mechItems.length || onset || when || d || digitText || s.none;
   const out = [];
   const timeOf = since || dur;
@@ -20464,7 +20538,7 @@ function historyNarrative(sections, state, condition, sideOverride) {
     ["treatmentResponse", "prevTreatmentDuration"].forEach((k) => used.add(k));
     if (!real.length) { if (items.length) txLine.push("No treatment has been tried to date"); } // "Other" with nothing typed is not "none"
     else {
-      const given = /given/i.test(tx.label || ""), dn = state.prevTreatmentDuration ? `, tried for ${lowerFirst(state.prevTreatmentDuration)}` : "", rv = fields.some((f) => f.key === "treatmentResponse") && state.treatmentResponse;
+      const given = /given/i.test(tx.label || ""), dn = state.prevTreatmentDuration ? ` for ${lowerFirst(state.prevTreatmentDuration)}` : "", rv = fields.some((f) => f.key === "treatmentResponse") && state.treatmentResponse;
       txLine.push(`${given ? "Treatment so far has included" : "Previous treatment has included"} ${humanizeList(real.map(treatmentWords), { preserveCase: true })}${dn}${rv ? `, ${responseWords(rv)}` : ""}`);
     }
   } else ["treatmentResponse", "prevTreatmentDuration"].forEach((k) => used.add(k)); // a response to no recorded treatment says nothing
@@ -20632,6 +20706,151 @@ function labelledClauses(fields, state) {
   return entries;
 }
 
+// ---- Findings as a clinician writes them (30 December 2026) -----------------------------------------------------------------
+// The field writer gives "digital sensation was normal". In a note that is "digital sensation normal", and findings that share a result
+// are read together: "digital sensation and perfusion normal". Only the wording changes; every label and value is kept.
+const RESULT_WORDS = /^(normal|abnormal|intact|not intact|stable|unstable|negative|positive|present|absent|preserved|maintained|full|limited|blocked|acceptable|excessive|shortened|reduced|soft|tense|firm|soft or absent|free|complete|incomplete|equivocal|mild|moderate|severe|central|injured|compromised|painful|restored|secure|stiff|possible|not possible|suspected|reproduced|weak|unable|low|high|excellent|undisplaced|congruent|within normal limits|full\/preserved|concentric|eccentric)$/i;
+function findingParts(c) {
+  const t = String(c || "").trim(); if (/\n/.test(t)) return null;
+  const said = t.match(/^([^:]{2,60}): ([^:;,]+)$/); if (said && RESULT_WORDS.test(said[2])) return { label: said[1], value: said[2] };
+  const m = t.match(/^(?:the )?(.+?) (?:was|were) (.+)$/); if (!m || /^(there|patient|it)$/i.test(m[1]) || /^(classified|noted|met|not reported)\b/i.test(m[2])) return null;
+  return { label: m[1].replace(/ (assessment|examination) status$/, " $1").replace(/^(pinch mechanics|motion|sensibility|perfusion|flexor tendons): /i, ""), value: m[2].replace(/^(\d[\d.]*)\s*\/\s*(\d+)/, "$1/$2").replace(/^(\d[\d.]*) (?=\u00b0)/, "$1") };
+}
+// "median nerve", "ulnar nerve" -> "median and ulnar nerves"; "DRUJ ballottement in neutral", "... in pronation" -> said once.
+function joinLabels(labels) {
+  if (labels.length < 2) return labels[0];
+  if (labels.every((x) => / nerve$/.test(x))) return `${humanizeList(labels.map((x) => x.replace(/ nerve$/, "")), { preserveCase: true })} nerves`;
+  const w = labels.map((x) => x.split(" ")); let n = 0; while (w.every((x) => x.length > n + 1 && x[n].toLowerCase() === w[0][n].toLowerCase()) && !/\($/.test(w[0][n])) n++;
+  return n && !labels.some((x) => /[(]/.test(x.split(" ").slice(0, n).join(" "))) ? `${w[0].slice(0, n).join(" ")} ${humanizeList(w.map((x) => x.slice(n).join(" ")), { preserveCase: true })}` : humanizeList(labels, { preserveCase: true });
+}
+const tidyPhrase = (t) => t.replace(/^there was no /i, "no ").replace(/ \u2014 (Low|Moderate|High)\b/, (m, w) => ` (${w.toLowerCase()})`).replace(/\b(grade|stage|zone) (\S+) \u2013 ([^(;]+)(?: \(([^)]*)\))?$/i, (m, w, n, d, x) => `${w} ${n} (${lowerFirst(d.trim())}${x ? `, ${x}` : ""})`).replace(/^the abnormal motion was classified as /, "").replace(/^the patient was (under|over|aged) /, "$1 ").replace(/^the patient played /, "plays ").replace(/\bexternal Rotation\b/, "external rotation").replace(/\bdouble Crush\b/, "double crush").replace(/\/Brachial\b/, "/brachial");
+function phraseFindings(clauses) {
+  const out = [], by = new Map();
+  (clauses || []).filter(Boolean).flatMap((c) => (/\n/.test(c) ? [c] : c.split(/; (?=[^;()]+ (?:was|were) )/))).forEach((c) => {
+    const p = findingParts(c); if (!p) { out.push({ text: tidyPhrase(c) }); return; }
+    if (RESULT_WORDS.test(p.value)) { const k = p.value.toLowerCase(); if (by.has(k)) by.get(k).labels.push(p.label); else { const e = { labels: [p.label], value: lowerFirst(p.value) }; by.set(k, e); out.push(e); } return; }
+    const system = p.label.match(/^(.*\S) classification$/i);
+    if (system) { out.push({ text: tidyPhrase(`${system[1]} ${/^[IVX]+[ABC]?\b|^[A-C]\d?\b/.test(p.value) ? "type " : ""}${lowerListItem(p.value)}`) }); return; }
+    if (/ (grade|type|group|stage|zone)$|^zone$/i.test(p.label)) { out.push({ text: tidyPhrase(`${p.label} ${p.value.replace(/^zone /i, "")}`) }); return; }
+    out.push({ text: tidyPhrase(/^[<>~]?\d/.test(p.value) || /^(normal|intact|stable|unstable|negative|positive|abnormal|limited|reduced|full) (\(|through|after|in )/i.test(p.value) ? `${p.label} ${lowerListItem(p.value)}` : `${p.label}: ${lowerListItem(p.value)}`) });
+  });
+  return out.map((e) => e.text || `${joinLabels(e.labels)} ${e.value}`);
+}
+const phraseLine = (clauses) => joinClausesLower(phraseFindings(clauses));
+// Group headings in the templates name a teaching framework; the note names what was examined.
+const GROUP_NAMES = { "functional alignment principle": "Alignment", "finger cascade assessment": "Finger cascade", "carpal ring principle": "Carpal alignment", "three stability rings": "Wrist stability", "three wrist forces": "Wrist loading", "gliding system principle": "Tendon gliding", "digital unit principle": "Digital assessment", "thumb column principle": "Thumb column", "compression chain": "Compression sites", "compression chain assessment": "Compression sites", "stable elbow checklist": "Elbow stability", "functional wrist arc": "Functional arc", "functional assessment": "Function", "compartment assessment": "Compartments", "median-innervated forearm muscles": "Median-innervated forearm muscles", "sensory localization": "Sensory localisation", "median nerve localization ladder": "Median nerve localisation", "radial nerve localization framework": "Radial nerve localisation", "radial sensory localization framework": "Radial sensory localisation", "sequential localization algorithm": "Localisation", "motor localization matrix": "Motor localisation", "neurological pattern recognition": "Neurological pattern", "pain localization framework": "Pain localisation" };
+const groupName = (p) => { const k = p.toLowerCase(), n = GROUP_NAMES[k] || p.replace(/ (assessment|principle|framework|matrix|algorithm)$/i, ""); return `${n.charAt(0).toUpperCase()}${n.slice(1)}`; };
+function groupBullet(e) {
+  const rests = (e.rests || []).map((x) => x.replace(/^(ring|step) \d+: |^alignment: /i, ""));
+  if (/^tendons$/i.test(e.prefix) && rests.length === 2 && rests.every((x) => /^(flexor \(FDS and FDP\)|extensor) was intact$/i.test(x))) return "\u2022 Tendons: flexor (FDS and FDP) and extensor tendons clinically intact.";
+  const p = rests.length === 1 && findingParts(rests[0]);
+  if (p && /^finger flexion$/i.test(p.label)) return `\u2022 ${groupName(e.prefix)} in flexion: ${lowerListItem(p.value).replace(/^normal cascade$/i, "normal")}.`;
+  return `\u2022 ${groupName(e.prefix)}: ${phraseLine(rests)}`;
+}
+// Qualifiers whose value says it all: "location was shaft; pattern was spiral" is "shaft, spiral".
+const BARE_LABEL = /^((fracture|tear|injury|instability|disease|arthroplasty|infection|amputation|clinical|primary|sternoclavicular|diagnosis|duration|dominant) )*(location|pattern|type|phase|pathology|status|diagnosis|classification|problem|severity|displacement|timing|presentation|subtype|etiology|phalanx|stage|laterality|extent|form|fracture|injury)$/i;
+function impressionPhrases(clauses) {
+  const bare = [], rest = [];
+  const list = []; (clauses || []).filter(Boolean).forEach((c) => {
+    const st = c.match(/^stability assessment \u2014 (.*)$/i); if (!st) { list.push(c); return; }
+    const [a, b] = st[1].split(/,? and (?=unstable(?: features)?:)/); [a, b].filter(Boolean).forEach((x) => list.push(x.replace(/^(stable|unstable)(?: features)?:/i, (m, w) => `${w.toLowerCase()} features:`)));
+  });
+  const grade = list.map((c) => c.match(/^open fracture grade was (I{1,3}[ABC]?)$/)).find(Boolean);
+  list.forEach((c) => {
+    if (/^open fracture present$/i.test(c)) { bare.push(grade ? `open (Gustilo-Anderson ${grade[1]})` : "open"); return; }
+    if (/^no open fracture$|^open fracture grade was not open$/i.test(c)) { bare.push("closed"); return; }
+    if (grade && c === grade.input) { if (!list.some((x) => /^open fracture present$/i.test(x))) bare.push(`open (Gustilo-Anderson ${grade[1]})`); return; }
+    if (/^involving\b/.test(c)) { if (rest.length) rest[rest.length - 1] += ` ${c}`; else if (bare.length) bare[bare.length - 1] += ` ${c}`; else bare.push(c); return; }
+    const p = findingParts(c);
+    if (p && BARE_LABEL.test(p.label) && !/^(yes|no|present|normal)$/i.test(p.value)) { bare.push(lowerListItem(/displacement$/i.test(p.label) && !/displac|mm|%|stable/i.test(p.value) ? `${p.value} displacement` : /^fracture location$/i.test(p.label) && /^(proximal|distal) pole$/i.test(p.value) ? p.value : p.value)); return; }
+    rest.push(c);
+  });
+  const quals = [...new Set(bare)].join(", "), others = phraseFindings(rest).join("; ");
+  return [quals, others].filter(Boolean).join("; ");
+}
+const digitWords = (list) => humanizeList(list.map((x) => String(x).toLowerCase()), { preserveCase: true });
+const fingersOf = (list) => { const l = [].concat(list || []).filter((x) => /^(thumb|index|middle|ring|little)$/i.test(x)); return !l.length ? null : l.length === 1 ? (/thumb/i.test(l[0]) ? "thumb" : `${l[0].toLowerCase()} finger`) : `${digitWords(l)}${/thumb/i.test(l[l.length - 1]) ? "" : " fingers"}`; };
+// Where the operation is: side, digit or bone, and part.
+function operativeSite(condition, state, sideOverride, digit) {
+  const side = String(sideOverride || state.side || "").toLowerCase(), sideW = side === "right" || side === "left" ? `${side} ` : "";
+  if (condition.id === "metacarpal-fracture" && (state.metacarpalInvolved || []).length) { const m = state.metacarpalInvolved; return `${sideW}${digitWords(m)} metacarpal${state.location ? ` ${state.location.toLowerCase()}` : ""}${m.length > 1 ? "s" : ""}`; }
+  const f = fingersOf(digit || state.affectedDigits || state.affectedDigit || state.digitInvolved || state.digitsInvolved || state.involvedDigits || state.lesionDigit || state.massDigit);
+  if (f) return `${sideW}${f}${condition.id === "phalangeal-fracture" && state.phalanxLocation ? ` ${state.phalanxLocation.toLowerCase()} phalanx` : ""}`;
+  if (!sideW) return null;
+  const region = /^thumb-|bennett/.test(condition.id) ? "thumb" : { shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "hand" }[condition.region] || SYMPTOM_REGION[condition.id] || "upper limb";
+  return `${sideW}${region}`;
+}
+const fullProcedureName = (p) => String(p).trim().replace(/^ORIF\b/, "Open reduction and internal fixation (ORIF)").replace(/\(ORIF\) \(([^)]*)\)/, "(ORIF, $1)");
+// Whole weeks since a fracture, from the date or from what was typed; null when neither can be read.
+function weeksSinceInjury(state) {
+  if (state.injuryDate && /^\d{4}-\d{2}-\d{2}$/.test(state.injuryDate)) { const [y, m, d] = state.injuryDate.split("-").map(Number), n = new Date(); const days = Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(y, m - 1, d)) / 864e5); return days >= 0 ? Math.floor(days / 7) : null; }
+  const k = timeSinceInjuryKey(state), t = k ? String(state[k]).trim().match(/^(\d+)\s*(day|week|month)s?\b/i) : null; if (!t) return null;
+  return /day/i.test(t[2]) ? Math.floor(t[1] / 7) : /week/i.test(t[2]) ? Number(t[1]) : Math.floor(Number(t[1]) * 4.345);
+}
+// Draft for surgeon review (30 December 2026), from the surgeon's own example: a fracture listed 3 to 12 weeks after injury.
+const HEALING_FRACTURES = /^(metacarpal|phalangeal|distal-radius|clavicle|radial-head|olecranon|distal-humerus|proximal-humerus|bennett-rolando)-fracture$/;
+function schedulingNote(condition, state) {
+  if (!HEALING_FRACTURES.test(condition.id)) return null;
+  const w = weeksSinceInjury(state); return w != null && w >= 3 && w <= 12 ? `${w} weeks since injury: early scheduling is advised, as the fracture may already be consolidating.` : null;
+}
+
+// ---- Prose for the hand fractures (30 December 2026) ----
+const abnormalRotation = (s) => [...new Set([s.alignmentRotation, s.fingerCascade].filter((v) => v && !/^normal/i.test(v)).map((v) => v.toLowerCase().replace("rotational overlap", "overlap")))];
+const rotationWords = (s) => { const l = abnormalRotation(s), d = l.filter((x) => x !== "malrotation"); return l.length ? `rotational malalignment${d.length ? ` (${d.join("/")})` : ""}` : null; };
+function alignmentProse(s) {
+  const out = [], rot = rotationWords(s), ang = s.alignmentAngulation ? `${s.alignmentAngulation.toLowerCase()} angulation` : null, onFlexion = s.fingerCascade ? " on active digital flexion and cascade assessment" : "";
+  if (s.alignmentLength) out.push(s.alignmentLength === "Shortened" ? "digital shortening present" : "length maintained");
+  if (rot) { const t = s.alignmentRotation === "Normal" ? `${rot}${onFlexion}, although rotation is normal at rest` : `clinically significant ${rot} demonstrated${onFlexion || " clinically"}`; out.push(ang ? `${ang}${/^acceptable/.test(ang) ? ", but" : " and"} ${t}` : t); }
+  else { if (ang) out.push(ang); if (s.alignmentRotation || s.fingerCascade) out.push(s.fingerCascade ? "no rotational malalignment, with a normal finger cascade" : "no rotational malalignment"); }
+  if (s.alignmentStability) out.push(`fracture clinically ${s.alignmentStability.toLowerCase()}`);
+  if (s.alignmentMotion) out.push(`digital motion ${s.alignmentMotion.toLowerCase()}`);
+  return out.map(sentenceOf).join(" ");
+}
+// "4 weeks", from the injury date or what was typed; months once past 12 weeks.
+function injuryAge(state) {
+  const w = weeksSinceInjury(state); if (w == null) return null;
+  if (w >= 1) return w > 12 ? `${Math.round(w / 4.345)} months` : `${w} week${w === 1 ? "" : "s"}`;
+  if (state.injuryDate) { const [y, m, d] = String(state.injuryDate).split("-").map(Number), n = new Date(), k = Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(y, m - 1, d)) / 864e5); return k > 0 ? `${k} day${k === 1 ? "" : "s"}` : null; }
+  const k = timeSinceInjuryKey(state), t = k ? String(state[k]).trim().match(/^(\d+)\s*days?\b/i) : null; return t && Number(t[1]) > 0 ? `${t[1]} day${t[1] === "1" ? "" : "s"}` : null;
+}
+const wasImmobilised = (s) => (s.prevTreatment || []).some((x) => /immobili|splint|cast|sling|brace|buddy/i.test(x));
+// "Closed, unstable left ring metacarpal shaft fracture (spiral pattern) at 4 weeks post-injury, with ... despite initial immobilisation"
+function handFractureImpression(condition, state, side) {
+  const mc = condition.id === "metacarpal-fracture"; if (!mc && condition.id !== "phalangeal-fracture") return null;
+  const bones = [].concat((mc ? state.metacarpalInvolved : state.digitInvolved) || []), part = mc ? state.location : state.phalanxLocation;
+  if (!bones.length && !part && !state.pattern && !state.fracturePattern) return null;
+  const opened = state.openFractureClass || state.openFractureClassification, many = bones.length > 1, unstable = state.unstableFeatures || [], stable = state.stableFeatures || [];
+  const first = [opened === "Yes" ? `open${state.openGrade ? ` (Gustilo-Anderson ${state.openGrade})` : ""}` : opened === "No" ? "closed" : null, unstable.length || state.alignmentStability === "Unstable" ? "unstable" : stable.length || state.alignmentStability === "Stable" ? "stable" : null].filter(Boolean).join(", ");
+  const name = mc ? [digitWords(bones), "metacarpal", part ? part.toLowerCase() : ""].filter(Boolean).join(" ") : [fingersOf(bones) || "", part ? part.toLowerCase() : "", "phalangeal", state.fractureLocation ? state.fractureLocation.toLowerCase() : ""].filter(Boolean).join(" ");
+  const pattern = state.pattern || state.fracturePattern, age = injuryAge(state);
+  const rot = rotationWords(state), found = [rot ? `clinically significant ${rot}` : null, state.alignmentLength === "Shortened" ? "shortening" : null, state.alignmentAngulation === "Excessive" ? "excessive angulation" : null].filter(Boolean);
+  const said = (x) => (/^rotation$/i.test(x) && rot) || (/shortening/i.test(x) && state.alignmentLength === "Shortened") || (/^open fracture$/i.test(x) && opened === "Yes") || (/multiple fractures/i.test(x) && many) || (/^intra-articular$/i.test(x) && /intra-articular/i.test(pattern || "")) || (/^comminution$/i.test(x) && /comminuted/i.test(pattern || ""));
+  const more = unstable.filter((x) => !said(x)), text = [first, side || null, name].filter(Boolean).join(" ");
+  const extra = [more.length ? `unstable features: ${humanizeList(more.map(lowerListItem))}` : null, stable.length ? `stable features: ${humanizeList(stable.map(lowerListItem))}` : null].filter(Boolean).join("; ");
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)} fracture${many ? "s" : ""}${pattern ? ` (${pattern.toLowerCase()} pattern)` : ""}${age ? ` at ${age} post-injury` : ""}${found.length ? `, with ${humanizeList(found, { preserveCase: true })}${wasImmobilised(state) ? " despite initial non-operative immobilisation" : ""}` : ""}.${extra ? ` ${sentenceOf(extra)}` : ""}`;
+}
+// "symptoms persisting despite 3-6 months of physiotherapy and NSAIDs": only when no benefit was recorded.
+function failedCare(state) {
+  const t = treatmentSoFar(state); if (respKind(t.response) !== "none" || !t.care.length) return null;
+  const list = [...t.care, ...(t.injected ? ["an injection"] : [])].map((x) => (x === "an injection" ? x : treatmentWords(x)));
+  const d = t.months >= 0 ? TREATMENT_DURATIONS[t.months].toLowerCase() : null;
+  return `symptoms persisting despite ${d ? (/^(under|over)/.test(d) ? `${d.replace(/^under/, "less than").replace(/^over/, "more than")} of ` : `${d} of `) : ""}${humanizeList(list, { preserveCase: true })}`;
+}
+// The reason for surgery, from the findings, the pathway's own reason, or treatment that did not help.
+function surgeryReason(condition, state, trail) {
+  const hand = /^(metacarpal|phalangeal)-fracture$/.test(condition.id), rot = hand ? rotationWords(state) : null, path = indicationFrom(trail);
+  if (rot) {
+    const limits = (state.symptoms || []).some((x) => /grip|fist|motion|difficult/i.test(x)) || (state.functionalLimits || []).some((x) => !/^none$/i.test(x)), stays = wasImmobilised(state) || /persist/i.test(path || "");
+    return `${[stays ? "persistent" : "", limits ? "functionally limiting" : ""].filter(Boolean).join(", ")} ${rot.replace(/\)$/, state.fingerCascade ? " on flexion)" : ")")}`.trim();
+  }
+  return path || failedCare(state);
+}
+// Headings of the clinic note, as the surgeon writes them; "shared decision-making" only where a discussion was recorded.
+function clinicHeadings(text) {
+  return String(text).replace(/(^|\n)Examination:\n(Right|Left) (shoulder|elbow|wrist|hand):(?=\n)/g, (m, a, s, l) => `${a}Clinical examination (${s.toLowerCase()} ${l}):`).replace(/(^|\n)Examination:/g, "$1Clinical examination:").replace(/(^|\n)Imaging:/g, "$1Investigations:")
+    .replace(/(^|\n)Management plan:(?=(?:(?!\n\n)[\s\S])*Operative indication and discussion:)/g, "$1Management plan and shared decision-making:");
+}
+
 function examinationTextFor(exam, state) {
   const fields = resolveFields(exam.fields, state);
 
@@ -20642,10 +20861,23 @@ function examinationTextFor(exam, state) {
     special: [],
     neuro: [],
     other: [],
+    detail: [],
   };
 
-  labelledClauses(fields, state).forEach(({ field: f, clause: c }) => {
-    const key = f.key || "";
+  const named = [];
+  labelledClauses(fields, state).forEach((e) => {
+    const { field: f } = e, key = f.key || "", label = f.noteLabel || f.label || "";
+    const c = e.clause.replace(/nerve failure ladder stage (\d+) \u2013 (.+)$/i, "nerve failure stage $1 \u2013 $2").replace(/^(?:neurovascular|neurological) assessment(?: status)? was /i, (m) => (/^neurov/i.test(m) ? "" : "neurological examination was "));
+    // A set of related findings ("Tendons: extensor and flexor intact") has its own line.
+    if (e.prefix && e.rests.every((x) => /MRC grade/i.test(x))) { groups.motion.push(...e.rests.map((x) => `${e.prefix} ${x}`)); return; }
+    if (e.prefix && !/^neurovascular|^comparison$|strength/i.test(e.prefix)) { named.push(e); return; }
+    if (e.prefix && /^neurovascular/i.test(e.prefix)) { groups.neuro.push(...e.rests); return; }
+    if (/additional examination detail/i.test(label)) { groups.detail.push(c.replace(/^additional examination detail was /i, "")); return; }
+    if (f.type === "select" || f.type === "number" || f.type === "text" || f.type === "checkbox") {
+      if (/^(capillaryRefill|.*(allodynia|hypersens|protectiveSens))/i.test(key) || /capillary refill|sensation|allodynia|hypersensitivity|neurological|neurovascular examination/i.test(label)) { groups.neuro.push(c); return; }
+      if (!/inspection|palpation/i.test(key) && /\b(sign|test|drawer|load and shift|beighton|man(o)?euv\w*|ballottement|stener|piano key|tabletop)\b/i.test(label)) { groups.special.push(c); return; }
+      if (!/inspection|palpation/i.test(key) && /\b(pinch|grip strength|MRC grade|opposition|active .*(extension|flexion)|passive .*(extension|flexion|correction)|composite fist|extension deficit)\b/i.test(label)) { groups.motion.push(c); return; }
+    }
     // Nerves, pulses and perfusion, and the neurovascular status pair, are not special tests: they get their own line.
     if (f.type !== "testGrid" && (/^stNeuro|^neurovascular/i.test(key) || /(Nerve|Pulse|Artery|Perfusion|Sensation)$/.test(key) || /^(digitalSensation|digitalPerfusion|perfusion)$/i.test(key))) groups.neuro.push(c.replace(/^neurovascular (status|assessment) (was|is) /i, ""));
     else if (/inspection/i.test(key)) groups.inspection.push(c);
@@ -20654,7 +20886,7 @@ function examinationTextFor(exam, state) {
     // dropped here and the Palpation bullet supplies it once.
     else if (/palpation/i.test(key)) groups.palpation.push(f.type === "testGrid" ? c.replace(/^\s*\u2022\s*[^:\n]+:\s*/, "") : c);
     else if (f.type === "testGrid" || /(specialTest|provocat|impingement)/i.test(key) || /^stability[A-Z]/.test(key) || (/^st[A-Z]/.test(key) && key !== "stNeuro")) groups.special.push(c.replace(/^(\s*\u2022\s*)?Special tests:\s*/i, "$1"));   // the group already says "Special tests"
-    else if (f.type === "rom" || f.type === "strength" || f.type === "angleSlider" || /(strength|rom|motion|romFollowUp)/i.test(key)) groups.motion.push(c);
+    else if (f.type === "rom" || f.type === "strength" || f.type === "angleSlider" || (/(strength|rom|motion|romFollowUp)/i.test(key) && !/syndrome/i.test(key))) groups.motion.push(c);
     else groups.other.push(c);
   });
 
@@ -20668,17 +20900,32 @@ function examinationTextFor(exam, state) {
     return `  \u2022 ${clause.charAt(0).toUpperCase()}${clause.slice(1)}`;
   };
   const subBulletBlock = (clauses) =>
-    clauses.flatMap((c) => c.split("\n")).map(asSubBullet).join("\n");
+    clauses.flatMap((c) => c.split("\n")).map(asSubBullet).join("\n").replace(/ (?:was|were) (positive|negative|normal|abnormal|equivocal)\b/g, " $1");
 
+  // Findings in plain words share one line; a table of movements or a test grid keeps a line for each.
+  const block = (name, clauses) => {
+    const tables = clauses.filter((c) => c.includes("\n") || c.startsWith("  \u2022 ")), plain = clauses.filter((c) => !tables.includes(c));
+    if (!tables.length) return `\u2022 ${name}: ${phraseLine(plain)}`;
+    return `\u2022 ${name}:\n${subBulletBlock([...tables, ...(plain.length ? [`${phraseLine(plain)}`] : [])])}`;
+  };
   const bullets = [];
-  if (groups.inspection.length) bullets.push(`\u2022 Inspection: ${joinClausesLower(groups.inspection)}`);
-  if (groups.palpation.length) bullets.push(`\u2022 Palpation: ${joinClausesLower(groups.palpation)}`);
-  if (groups.motion.length) bullets.push(`\u2022 Range of motion and strength:\n${subBulletBlock(groups.motion)}`);
-  if (groups.special.length) bullets.push(`\u2022 Special tests:\n${subBulletBlock(groups.special)}`);
-  if (groups.neuro.length) bullets.push(`\u2022 Neurovascular: ${joinClausesLower(groups.neuro).replace(/(^|; )neurovascular \u2014 (?!overall)/gi, "$1")}`);
-  if (groups.other.length) bullets.push(`\u2022 Other findings: ${joinClausesLower(groups.other)}`);
+  if (groups.inspection.length) {
+    // The skin is a sentence of its own: "Loss of knuckle prominence. No open wounds or skin compromise."
+    const skin = groups.inspection.filter((c) => /^no open wounds or skin|^skin compromised/.test(c)), seen = groups.inspection.filter((c) => !skin.includes(c));
+    bullets.push(`\u2022 Inspection: ${[seen.length ? phraseLine(seen).replace("loss of knuckle prominence and finger malalignment", "loss of normal knuckle prominence with visible finger malalignment") : null, ...skin.map(sentenceOf)].filter(Boolean).join(" ")}`);
+  }
+  if (groups.palpation.length) bullets.push(`\u2022 Palpation: ${phraseLine(groups.palpation)}`);
+  const digitAlignment = named.filter((e) => /^(functional alignment principle|finger cascade assessment)$/i.test(e.prefix)), prose = digitAlignment.length ? alignmentProse(state) : "";
+  if (prose) bullets.push(`\u2022 Alignment and cascade: ${prose}`);
+  bullets.push(...named.filter((e) => /alignment|cascade/i.test(e.prefix) && !digitAlignment.includes(e)).map(groupBullet));
+  if (groups.motion.length) bullets.push(block("Range of motion and strength", groups.motion));
+  if (groups.special.length) bullets.push(block("Special tests", groups.special));
+  bullets.push(...named.filter((e) => !/alignment|cascade/i.test(e.prefix)).map(groupBullet));
+  if (groups.neuro.length) bullets.push(`\u2022 Neurovascular: ${phraseLine(groups.neuro.map((c) => c.replace(/^neurovascular \u2014 (?!overall)/i, "")))}`);
+  if (groups.other.length) bullets.push(`\u2022 Other findings: ${phraseLine(groups.other)}`);
+  groups.detail.forEach((d) => bullets.push(`\u2022 ${sentenceOf(d)}`));
 
-  return bullets.length ? bullets.join("\n") : null;
+  return bullets.length ? bullets.map((b) => b.replace(/^(\u2022 [^:\n]{3,60}: )([a-z])(?![a-z]*[A-Z])/, (m, a, x) => a + x.toUpperCase())).join("\n") : null;
 }
 
 function buildExamination(condition, state) {
@@ -20719,7 +20966,8 @@ function buildExamination(condition, state) {
   // Bilateral already labels each side above; unilateral gets the same
   // treatment so examination findings are never attributed to no limb.
   const side = sideWord(state);
-  return side ? `${side.charAt(0).toUpperCase()}${side.slice(1)} side:\n${examText}` : examText;
+  const limb = { shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "hand" }[condition.region] || "side";
+  return side ? `${side.charAt(0).toUpperCase()}${side.slice(1)} ${limb}:\n${examText}` : examText;
 }
 
 // Groups imaging clauses by modality (Radiographs, Ultrasound, MRI, CT,
@@ -20747,6 +20995,7 @@ const IMAGING_MODALITY_ORDER = [
 // represent radiograph views regardless of their exact label wording.
 const IMAGING_RADIOGRAPH_VIEW_KEYS = new Set(["imgEssential", "imgViews", "imgRecommended", "imgRadiographs", "initialRadiographs"]);
 
+const operativeRegion = (condition, state) => { const side = String(state.__side || state.side || "").toLowerCase(), limb = { shoulder: "shoulder", elbow: "elbow", wrist: "wrist", hand: "hand" }[condition.region]; return limb && /^(right|left)$/.test(side) ? `${side} ${limb}` : null; };
 function imagingTextFor(imaging, state, condition) {
   const buckets = new Map();
   // Sentences a field names for itself (imagingGroup), e.g. a classification read
@@ -20780,21 +21029,29 @@ function imagingTextFor(imaging, state, condition) {
   });
 
   const sentences = [];
+  // Tests ticked as obtained, without the template's reminder of what each is for.
+  buckets.forEach((list, label) => { const k = list.findIndex((c) => /^imaging(?:\/investigations)? obtained[^:]*: /i.test(c)); if (k < 0) return; sentences.push(`Investigations obtained: ${list[k].replace(/^[^:]*: /, "").replace(/ \((?:exclude|assess)[^)]*\)/gi, "")}.`); list.splice(k, 1); if (!list.length) buckets.delete(label); });
   // "Radiographs (AP and lateral views): \u2026": what was obtained goes with the name, the findings follow. One test per line.
   IMAGING_MODALITY_ORDER.forEach((m) => {
     if (!buckets.has(m.label)) return;
     const got = [], found = [];
-    buckets.get(m.label).forEach((c) => { const v = c.match(/^(views obtained|electrodiagnostic studies(?: \(when indicated\))?|studies obtained): ([^;]*)$/i); if (v) got.push(/^views/i.test(v[1]) ? `${v[2]}${/view/i.test(v[2]) ? "" : ` view${/ and |, /.test(v[2]) ? "s" : ""}`}` : v[2]); else found.push(c); });
-    const name = `${m.label}${got.length ? ` (${got.join("; ")})` : ""}`;
-    // "electrodiagnostic \u2014 review was mild", under that heading, is the overall report.
-    found.forEach((c, k) => { found[k] = c.replace(/^electrodiagnostic \u2014 (?:review|severity) was /i, "reported as "); });
-    sentences.push(found.length ? `${name}: ${joinClausesLower(found)}` : `${name} obtained.`);
+    buckets.get(m.label).forEach((c) => { const v = c.match(/^(views obtained|electrodiagnostic studies(?: \(when indicated\))?|studies obtained): ([^;]*)$/i); const init = c.match(/^initial radiographs: (.*)$/i); if (init) got.push(`initial ${init[1]}`); else if (v) got.push(/^views/i.test(v[1]) ? `${v[2]}${/view/i.test(v[2]) ? "" : ` view${/ and |, /.test(v[2]) ? "s" : ""}`}` : v[2]); else found.push(c); });
+    // "Radiographs (left hand, PA and oblique views): Demonstrate a long oblique shaft fracture."
+    const limbName = /^Electro|^Nerve|^EMG/i.test(m.label) || !condition ? null : operativeRegion(condition, state);
+    const inside = [limbName, got.join("; ")].filter(Boolean).join(", "), name = `${m.label}${inside ? ` (${inside})` : ""}`;
+    found.forEach((c, k) => { found[k] = c.replace(/^electrodiagnostic \u2014 (?:review|severity) was /i, "reported as ").replace(/^(\w+) electrodiagnostic \u2014 severity$/i, "reported as $1").replace(/^electrodiagnostic studies(?::| was| were)? /i, "reported as "); });
+    const many = /s$/.test(m.label), shows = found.filter((c) => !findingParts(c) && !/^(reported as|[^:]{3,60}: )/i.test(c)), other = found.filter((c) => !shows.includes(c));
+    const seen = shows.map((c) => { const x = lowerListItem(c.trim().replace(/[.;]+$/, "")); return /^(?!an? |the |no )[^,;]*\b(fracture|tear)$/i.test(x) && x !== "fracture" ? `${anA(x)} ${x}` : x; });
+    const report = other.find((c) => /^reported as/i.test(c)), rest = other.filter((c) => c !== report);
+    if (!found.length) sentences.push(`${name}: obtained.`);
+    else if (seen.some((x) => /[;:]|\.\s/.test(x))) sentences.push(`${name}: ${joinClausesLower([...seen, ...phraseFindings(other)])}`);
+    else sentences.push([seen.length ? `${name}: ${many ? "Demonstrate" : "Demonstrates"} ${humanizeList(seen, { preserveCase: true })}.` : report ? `${name}: ${report}.` : null, seen.length && report ? sentenceOf(report) : null, rest.length ? (seen.length || report ? sentenceOf(phraseFindings(rest).join("; ")) : `${name}: ${phraseLine(rest)}`) : null].filter(Boolean).join(" "));
   });
-  named.forEach((clauses, label) => sentences.push(`${label}: ${joinClausesLower(clauses)}`));
-  if (other.length) sentences.push(`Additional imaging: ${joinClausesLower(other)}`);
+  named.forEach((clauses, label) => sentences.push(`${label}: ${phraseLine(clauses)}`));
+  if (other.length) sentences.push(`Additional imaging: ${phraseLine(other)}`);
   if (condition) sentences.push(...investigationLines(condition, state));
 
-  return sentences.length ? sentences.join("\n") : null;
+  return sentences.length ? sentences.map((x) => `\u2022 ${x}`).join("\n") : null;
 }
 
 function buildImaging(condition, state) {
@@ -20838,7 +21095,8 @@ function buildRedFlagsExcluded(condition, state) {
   // Written only when a red flag was documented as present: a note never mentions red flags otherwise (7 December 2026).
   if (!presentItems.length) return null;
 
-  return `The following concerning features were identified and require action: ${humanizeList(presentItems)}. All other red flags for this condition were screened for and excluded.`;
+  // Only what was ticked. The note used to add that all other red flags had been excluded, which nobody had recorded.
+  return `Concerning features identified, requiring action:\n${presentItems.map((x) => `\u2022 ${x.replace(/\.\)$/, ")")}`).join("\n")}`;
 }
 
 function buildDifferential(condition, state) {
@@ -20930,7 +21188,7 @@ function impressionClausesFor(dx, state) {
       });
     } else fields.push(f);
   });
-  return labelledClauses(fields, st).map((e) => e.clause);
+  return labelledClauses(fields, st).flatMap((e) => (e.rests && e.rests.length > 1 && !e.rests.some((x) => /^(un)?stable( features)?:/i.test(x)) ? e.rests : [e.clause]));
 }
 
 // Laterality was previously recorded in the form but never reached the note
@@ -21063,7 +21321,7 @@ function assessmentSynthesis(condition, state) {
   const dxField = fields.find((f) => f.__section === "diagnosis" && f.type === "select");
   const dxChosen = dxField && state[dxField.key] ? String(state[dxField.key]) : null;
   // A severity, stage or grade is not a diagnosis, so imaging is not said to "support" it.
-  const dxValue = dxChosen && !/severity|stage|grade|classif|number of|chronicity/i.test(dxField.label || "") && !/^(mild|moderate|severe|acute|chronic)$/i.test(dxChosen) ? dxChosen : null;
+  const dxValue = dxChosen && !/severity|stage|grade|classif|number of|chronicity|zone|timing|location|\bsite\b/i.test(dxField.label || "") && !/^(mild|moderate|severe|acute|chronic|partial|complete)$/i.test(dxChosen) ? dxChosen : null;
   const norm = (t) => String(t).toLowerCase().replace(/[-\u2013]/g, " ").replace(/\s+/g, " ").trim();
   const NORMALISH = /^(normal appearances|no acute bony abnormality|normal)$/i;
   if (dxValue) {
@@ -21077,7 +21335,8 @@ function assessmentSynthesis(condition, state) {
   }
   const all = [...parts, ...associated];
   if (!all.length) return null;
-  const text = all.join("; ");
+  const joinedAll = all.join("; "), many = (joinedAll.match(/; correlate clinically/g) || []).length > 1;
+  const text = many ? `${joinedAll.replace(/; correlate clinically/g, "")}; correlate clinically` : joinedAll;
   return `Assessment: ${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
@@ -21092,7 +21351,7 @@ function conditionNameInText(condition) {
 }
 
 // One side, one injury: "right distal radius fracture", though the template is called "Distal Radius Fractures".
-const oneInjury = (name) => (/&| and |\//.test(name) ? name : name.replace(/\b(fracture|injurie|infection|tear)s$/i, (m, w) => (/injurie/i.test(w) ? "injury" : w)));
+const oneInjury = (name) => (/&| and |\//.test(name) ? name : name.replace(/\b(fracture|injurie|infection|tear|cyst|lesion|laceration)s$/i, (m, w) => (/injurie/i.test(w) ? "injury" : w)));
 
 function buildImpressionBase(condition, state) {
   const dx = condition.sections.find((s) => s.id === "diagnosis");
@@ -21109,9 +21368,8 @@ function buildImpressionBase(condition, state) {
     const rightClauses = [...pathwayStageClauses(condition, rightState, state.pathwayAnswersRight), ...embeddedStageClauses(condition, rightState), ...impressionClausesFor(dx, rightState)];
     const leftClauses = [...pathwayStageClauses(condition, leftState, state.pathwayAnswersLeft), ...embeddedStageClauses(condition, leftState), ...impressionClausesFor(dx, leftState)];
     const parts = [];
-    const fix = (s) => s.replace(/;\s+(involving\b)/g, " $1");
-    if (rightClauses.length) parts.push(`Right side \u2014 ${fix(joinClausesLower(rightClauses))}`);
-    if (leftClauses.length) parts.push(`Left side \u2014 ${fix(joinClausesLower(leftClauses))}`);
+    if (rightClauses.length) parts.push(`Right side \u2014 ${impressionPhrases(rightClauses)}.`);
+    if (leftClauses.length) parts.push(`Left side \u2014 ${impressionPhrases(leftClauses)}.`);
     const sideNotes = [["right", rightState], ["left", leftState]].map(([w, st]) => { const t = assessmentSynthesis(condition, st); return t ? t.replace(/^Assessment: /, `Assessment (${w}): `) : null; }).filter(Boolean);
     const body = `Clinical impression: bilateral ${conditionNameInText(condition)}.${parts.length ? ` ${parts.join(" ")}` : ""}${sideNotes.length ? `\n${sideNotes.join("\n")}` : ""}`;
     if (generalContext && body) return `${generalContext}\n${body}`;
@@ -21122,7 +21380,9 @@ function buildImpressionBase(condition, state) {
   const nameWords = symptomWords(condition.name);
   const clauses = [...pathwayStageClauses(condition, state, state.pathwayAnswers), ...embeddedStageClauses(condition, state), ...impressionClausesFor(dx, state)].filter((c) => { const w = symptomWords(c); return !w.size || /[:\d]/.test(c) || ![...w].every((x) => nameWords.has(x)); });
   const side = sideWord(state);
-  const joined = clauses.length ? joinClausesLower(clauses).replace(/;\s+(involving\b)/g, " $1") : null;
+  const whole = handFractureImpression(condition, state, side);
+  if (whole) { const syn = assessmentSynthesis(condition, state), t = `Clinical impression: ${whole}${syn ? `\n${syn}` : ""}`; return generalContext ? `${generalContext}\n${t}` : t; }
+  const joined = clauses.length ? `${impressionPhrases(clauses)}.` : null;
   // Every note states the working diagnosis, with the classification detail
   // appended when it has been recorded. Previously the impression appeared
   // only once a diagnosis field was filled, so a note could carry the
@@ -21136,7 +21396,8 @@ function buildImpressionBase(condition, state) {
   // The diagnosis first, then what was recorded about it ("right rotator cuff disease \u2014 full thickness tear involving the
   // supraspinatus"). Previously the name was dropped as soon as any detail was recorded ("right side \u2014 ...").
   const synthesis = assessmentSynthesis(condition, state);
-  const body = `${joined ? `Clinical impression: ${dxName} \u2014 ${joined}` : `Clinical impression: ${dxName}.`}${synthesis ? `\n${synthesis}` : ""}`;
+  const age = injuryAge(state), head = `${dxName}${age ? ` at ${age} post-injury` : ""}`, failed = failedCare(state);
+  const body = `${joined ? `Clinical impression: ${head} \u2014 ${joined}` : `Clinical impression: ${head}.`}${failed ? ` ${sentenceOf(failed.replace("symptoms persisting", "symptoms persist"))}` : ""}${synthesis ? `\n${synthesis}` : ""}`;
   if (generalContext && body) return `${generalContext}\n${body}`;
   return generalContext || body;
 }
@@ -21338,6 +21599,9 @@ const CONDITION_COMPLICATIONS = {
     { test: /ORIF/, items: ["Skin necrosis or wound breakdown", "Fragmentation or loss of fixation", "Nail deformity", "Residual extension lag", "Stiffness or osteoarthritis of the distal joint"] },
     { test: /tendon repair/i, items: ["Skin necrosis or wound breakdown", "Recurrent or residual extension lag", "Loss of flexion or stiffness", "Nail deformity", "Pin site infection"] },
   ],
+  // The surgeon's own list for metacarpal fixation (30 December 2026), used for phalangeal fixation too.
+  "metacarpal-fracture": [{ test: /pinning/i, items: ["Pin site infection", "Stiffness and tendon adhesions", "Nonunion or residual malunion", "Loss of fixation"] }, { items: ["Stiffness and tendon adhesions", "Nonunion or residual malunion", "Hardware irritation or prominence requiring removal", "Loss of fixation"] }],
+  "phalangeal-fracture": [{ test: /pinning/i, items: ["Pin site infection", "Stiffness and tendon adhesions", "Nonunion or residual malunion", "Loss of fixation"] }, { test: /ORIF|fixation|screw|plate/i, items: ["Stiffness and tendon adhesions", "Nonunion or residual malunion", "Hardware irritation or prominence requiring removal", "Loss of fixation"] }],
   "glomus-tumour": [{ items: ["Recurrence (incomplete excision or a second lesion)", "Nail deformity or ridging", "Persistent cold sensitivity or pain", "Digital nerve injury or numbness"] }],
   "gctts": [{ items: ["Recurrence", "Digital nerve or artery injury", "Stiffness", "Incomplete excision"] }],
   "wrist-ganglion": [{ items: ["Recurrence", "Radial artery injury (volar ganglion)", "Superficial radial nerve or palmar cutaneous branch injury", "Wrist stiffness"] }],
@@ -21481,9 +21745,10 @@ function buildComplicationsSentence(procedures, state, conditionId) {
   const procComplications = new Set();
   procedures.forEach((p) => complicationsForProcedure(p, conditionId).forEach((c) => procComplications.add(c)));
   const modifiers = patientRiskModifiers(state);
-  const lines = [`Specific risks discussed: ${humanizeList([...procComplications].map(lowerListItem), { preserveCase: true })}.`];
-  if (modifiers.length) lines.push(`Patient factors increasing risk: ${humanizeList(modifiers.map(lowerListItem), { preserveCase: true })}.`);
-  return lines.join(" ");
+  // One risk per line, as consent is usually recorded.
+  const lines = ["Risks and complications discussed:", ...[...procComplications].map((x) => `  \u2022 ${x}`)];
+  if (modifiers.length) lines.push("  \u2022 Patient factors that increase risk:", ...modifiers.map((x) => `    \u2022 ${x.replace(" \u2014 ", ": ")}`));
+  return lines.join("\n");
 }
 
 const SURGERY_KEYWORDS = /(surger|surgical|operat|reconstruct|arthroscop|debridement|excision|excise|fixation|osteotom|\brepair|\brelease\b|decompress|replacement|arthroplasty|\btransfer|\bgraft|pinning|\bORIF\b|open reduction|fusion|amputation|replant|neurolysis|tenolysis|synovectomy)/i;
@@ -21747,11 +22012,14 @@ function surgeryConsentBullets(surgeryAgreement, surgicalDiscussion, state) {
   if (surgicalDiscussion && (surgicalDiscussion.selected || []).includes("Other") && surgicalDiscussion.otherText && surgicalDiscussion.otherText.trim()) {
     procedures.push(surgicalDiscussion.otherText.trim());
   }
-  const procedureClause = procedures.length ? `proceed with ${humanizeList(procedures, { preserveCase: true })}` : "proceed with the recommended surgical management";
+  const st = state || {}, site = st.__site, names = procedures.map(fullProcedureName);
+  const named = site && names.length === 1 && /^(open|closed) reduction/i.test(names[0]) ? `${names[0]} of the ${site}` : `${humanizeList(names, { preserveCase: true })}${site ? `, ${site}` : ""}`;
   const out = [
-    `Risks (including the common complications of the proposed procedure), benefits and alternative treatment options were discussed, and the patient agreed to ${procedureClause}.`,
+    `Operative indication and discussion: ${st.__indication ? `Given ${/^symptoms\b/.test(st.__indication) || /^(a|an|the) /.test(st.__indication) ? "" : "the "}${st.__indication}, operative intervention is indicated. ` : ""}The rationale for surgery, expected functional benefits and non-operative alternatives${st.__alternative && surgicalDiscussion && surgicalDiscussion.complicationsDiscussed ? ` (${st.__alternative})` : ""} were discussed in detail.`,
+    `${names.length ? `Procedure${names.length > 1 ? "s" : ""} elected: ${named}.` : `Procedure: the recommended operation${site ? ` (${site})` : ""}.`} The patient understands the proposed procedure${names.length > 1 ? "s" : ""} and has agreed to proceed.`,
+    `Pre-operative work-up and follow-up: The patient will be scheduled for surgery.${st.__scheduling ? ` ${st.__scheduling}` : ""}`,
   ];
-  if (needsPreoperativeReferral(procedures, state)) out.push(PREOP_SENTENCE);
+  if (needsPreoperativeReferral(procedures, st)) out.push(PREOP_SENTENCE);
   return out;
 }
 
@@ -21896,19 +22164,29 @@ function declinedSurgerySentence(discussion) {
   return procs.length ? `Surgery (${humanizeList(procs, { preserveCase: true })}) was discussed; the patient was not keen for surgery at this time.` : "The patient was not keen for surgery at this time.";
 }
 
+const PLAN_ORDER = [/^Request /, /^Operative indication and discussion:/, /^Procedures?( elected)?:/, null, /^Risks and complications discussed:/, /^Pre-operative work-up/];
 function formatPlan(decidedIn, guidanceIn) {
-  // The pre-operative referral is added by a rule (major procedure, age, anticoagulation) once surgery is agreed. Nobody entered it,
-  // so it is written as a suggestion, not as part of the decision.
   // An injection given today is something done, not decided: it has its own block.
-  const performed = decidedIn.filter((b) => /\binjection\b[^.]* was given\b/.test(b));
-  const decided = decidedIn.filter((b) => b !== PREOP_SENTENCE && !performed.includes(b));
-  const guidance = [...guidanceIn, ...(decidedIn.includes(PREOP_SENTENCE) ? [PREOP_SENTENCE.replace(/^Pre-operative plan: /, "Pre-operative assessment suggested: ")] : [])];
-  const out = [];
-  if (decided.length) out.push("Decision recorded:", ...decided.map((b) => `\u2022 ${b}`));
+  const performed = decidedIn.filter((b) => /\binjection\b[^.]* was given\b/.test(b)), preop = decidedIn.includes(PREOP_SENTENCE);
+  const rank = (b) => { const k = PLAN_ORDER.findIndex((re) => re && re.test(b)); return k < 0 ? 3 : k; };
+  const decided = decidedIn.filter((b) => b !== PREOP_SENTENCE && !performed.includes(b)).map((b, k) => [b, rank(b), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(([b]) => b)
+    // The referral is added by a rule (major procedure, age, anticoagulation). Nobody entered it, so it is written as a suggestion.
+    .map((b) => (preop && /^Pre-operative work-up/.test(b) ? `${b} Suggested, to be confirmed: ${PREOP_SENTENCE.replace(/^Pre-operative plan: /, "")}` : b));
+  // Once surgery is agreed, the pathway's steps towards that decision are history: the reason for surgery is in the plan itself.
+  const guidance = decided.some((b) => /has agreed to proceed/.test(b)) ? [] : guidanceIn;
+  const out = [], numbered = decided.length > 1;
+  if (decided.length) out.push(...decided.map((b, k) => { const [first, ...more] = b.split("\n"); return [`${numbered ? `${k + 1}.` : "\u2022"} ${first}`, ...more.map((x) => ` ${x}`)].join("\n"); }));
   else if (guidance.length && !performed.length) out.push("Decision: none recorded at this visit.");
   if (performed.length) out.push("Performed today:", ...performed.map((b) => `\u2022 ${b}`));
   if (guidance.length) out.push("Pathway guidance (not a recorded decision):", ...guidance.map((b) => `\u2022 ${b}`));
   return out.length ? out.join("\n") : null;
+}
+// "Pathway suggests discussing operative fixation given persistent malrotation" gives the reason: "persistent malrotation".
+function indicationFrom(trail) {
+  const t = (trail || []).filter((x) => x.node.type === "terminal").map((x) => x.node.text).join(" "), m = t.match(/\bgiven (?!that\b|the patient)([^.;()\u2192]{6,110})[.;(]?/i); if (!m) return null;
+  // Only a finding is a reason for surgery; a pathway may also say "given strong evidence" or "given the retrograde blood supply".
+  const why = m[1].split(/[,:]| \u2014 /)[0].trim();
+  return /^(an? )?(persistent|progressive|recurrent|delayed union|advanced disease|open fracture|high recurrence risk|significant|partial tear|atypical)/i.test(why) ? why : null;
 }
 
 function proceduresFromDiscussion(discussion) {
@@ -21919,6 +22197,7 @@ function proceduresFromDiscussion(discussion) {
   return procedures;
 }
 
+const surgeryContext = (condition, state, side, digit, trail) => ({ ...state, __site: operativeSite(condition, state, side, digit), __scheduling: schedulingNote(condition, state), __indication: surgeryReason(condition, state, trail), __alternative: NONOP_ALTERNATIVE[condition.id] || null });
 function buildManagementPlan(condition, state) {
   // A test to request is the clinician's decision, so it is written first, whatever the pathway has reached.
   const requests = investigationRequests(condition, state);
@@ -21945,10 +22224,10 @@ function buildManagementPlan(condition, state) {
       const digitDiscussion = state.surgicalDiscussionByDigit?.[digit];
       const digitAgreement = state.pathwaySurgeryAgreementByDigit?.[digit];
       const plan = Object.keys(digitAnswers).length
-        ? trailToPlan(walkPathwayTrail(condition.pathway, digitAnswers, skipCompletedInfoSteps(condition.pathway, priorTx).effectiveStart), digitAgreement, digitDiscussion, state)
+        ? trailToPlan(walkPathwayTrail(condition.pathway, digitAnswers, skipCompletedInfoSteps(condition.pathway, priorTx).effectiveStart), digitAgreement, digitDiscussion, surgeryContext(condition, state, null, digit))
         : { decided: [], guidance: [] };
       // A recorded agreement reaches the note even when this digit's pathway was not walked (or was changed afterwards).
-      if (digitAgreement === "Agreed" && !consentRecorded(plan.decided)) plan.decided.push(...surgeryConsentBullets(digitAgreement, digitDiscussion, state));
+      if (digitAgreement === "Agreed" && !consentRecorded(plan.decided)) plan.decided.push(...surgeryConsentBullets(digitAgreement, digitDiscussion, surgeryContext(condition, state, null, digit)));
       else if (digitAgreement === "Not agreed" && !plan.decided.length) plan.decided.push(declinedSurgerySentence(digitDiscussion));
       const digitAltPlan = (digitAlt.options || []).filter((p) => p !== "Other");
       if ((digitAlt.options || []).includes("Other") && digitAlt.optionsOther && digitAlt.optionsOther.trim()) digitAltPlan.push(digitAlt.optionsOther.trim());
@@ -21970,10 +22249,11 @@ function buildManagementPlan(condition, state) {
     const trail = Object.keys(answers || {}).length ? walkPathwayTrail(condition.pathway, answers, skipCompletedInfoSteps(condition.pathway, priorTx).effectiveStart) : null;
     // treatment the history says was already given is not suggested again
     const done = trail ? stepsAlreadyDone(condition.pathway, trail, autoState) : null;
-    const plan = trail ? trailToPlan(trail.filter((t) => !done.has(t.id)), agreement, discussion, { ...(limbState || {}), __mriDone: invStatus(condition, autoState || {}, "MRI") === "done" }) : { decided: [], guidance: [] };
+    const ctx = surgeryContext(condition, { ...(autoState || {}), ...(limbState || {}) }, side, null, trail);
+    const plan = trail ? trailToPlan(trail.filter((t) => !done.has(t.id)), agreement, discussion, { ...ctx, __mriDone: invStatus(condition, autoState || {}, "MRI") === "done" }) : { decided: [], guidance: [] };
     plan.decided.unshift(...investigationRequests(condition, autoState || {}, side));
     // A consent discussion that was recorded must appear even when the pathway questions were not worked through.
-    if (agreement === "Agreed" && !consentRecorded(plan.decided)) plan.decided.push(...surgeryConsentBullets(agreement, discussion, state));
+    if (agreement === "Agreed" && !consentRecorded(plan.decided)) plan.decided.push(...surgeryConsentBullets(agreement, discussion, ctx));
     else if (agreement === "Not agreed" && !plan.decided.some((b) => /not keen for surgery/.test(b))) plan.decided.push(declinedSurgerySentence(discussion));
     plan.decided.push(...discussionExtras(discussion, injectionDetail));
     return plan;
@@ -21987,13 +22267,13 @@ function buildManagementPlan(condition, state) {
     if (r) parts.push(`Right side:\n${r}`);
     if (l) parts.push(`Left side:\n${l}`);
     // Alternative/manual plan entries are shared regardless of laterality.
-    if (altPlan.length) parts.push(`Decision recorded (both sides):\n${altPlan.map((b) => `\u2022 ${b}`).join("\n")}`);
+    if (altPlan.length) parts.push(`Both sides:\n${altPlan.map((b) => `\u2022 ${b}`).join("\n")}`);
     return parts.length ? parts.join("\n\n") : null;
   }
 
   const plan = sidePlan(answersForNote(condition.pathway, state.pathwayAnswers, state), (state.prevTreatment || []).length > 0, state.pathwaySurgeryAgreement, state.surgicalDiscussion, state.injectionDetail, state, state);
   // The clinician's own choices sit with the other decisions, ahead of the consent's extras.
-  const extrasStart = plan.decided.findIndex((b) => /^(Specific risks discussed|Injection|An? .*injection)/.test(b));
+  const extrasStart = plan.decided.findIndex((b) => /^(Risks and complications discussed|Injection|An? .*injection)/.test(b));
   if (extrasStart < 0) plan.decided.push(...altPlan); else plan.decided.splice(extrasStart, 0, ...altPlan);
   return formatPlan(plan.decided, plan.guidance);
 }
@@ -22063,7 +22343,7 @@ function buildReviewPlan(condition, state) {
   const followup = condition.sections.find((s) => s.id === "followup");
   let reviewSentence = null;
   if (patientScheduledForSurgery(state)) {
-    reviewSentence = "The patient will be scheduled for surgery.";
+    reviewSentence = null; // the plan says so, with the work-up
   } else if (followup) {
     const tableField = (followup.fields || []).find((f) => f.type === "table");
     const selectedInterval = state.followUpInterval === "Other" ? state.followUpIntervalOther : state.followUpInterval;
@@ -22101,8 +22381,10 @@ function buildReviewPlan(condition, state) {
   const outcomes = condition.sections.find((s) => s.id === "outcomes");
   let addendum = null;
   if (outcomes) {
-    const clauses = labelledClauses(resolveFields(outcomes.fields, state), state).map((e) => e.clause);
-    if (clauses.length) addendum = clauses.map(sentenceOf).filter(Boolean).join(" ");
+    // Findings of a review visit: "Healing: radiographic healing complete; grip strength 80 % of the opposite side."
+    const entries = labelledClauses(resolveFields(outcomes.fields, state), state), healing = [], more = [];
+    entries.forEach((e) => { const m = e.clause.match(/^no (.*dashboard) \u2014 (.*)$/i); if (e.prefix && /dashboard/i.test(e.prefix)) healing.push(...e.rests); else if (m) healing.push(`no ${m[2]}`); else more.push(...phraseFindings([e.clause])); });
+    addendum = [healing.length ? `Healing: ${phraseLine(healing)}` : null, ...more.map(sentenceOf)].filter(Boolean).join(" ") || null;
   }
   // Earlier review or escalation, only as ticked; on discharge it reads as when to come back.
   const escalation = resolveOtherItems(state.followUpEscalation || [], state.followUpEscalationOther);
@@ -22338,7 +22620,7 @@ function buildNote(condition, state) {
   }
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return tidyNoteText(lines.join("\n"));
+  return clinicHeadings(tidyNoteText(lines.join("\n")));
 }
 
 // Combines every condition active in the patient session into one note,
@@ -22396,7 +22678,7 @@ function buildCombinedNote(session) {
     lines.push("");
     lines.push("---");
     lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-    return tidyNoteText(lines.join("\n"));
+    return clinicHeadings(tidyNoteText(lines.join("\n")));
   }
 
   // A specific diagnosis reached from a general assessment carries that
@@ -22485,7 +22767,9 @@ function buildCombinedNote(session) {
       let clause = text.replace(/^Clinical impression:\s*/i, "").replace(/\n(?=Features suggesting operative consideration)/, " ").trim().replace(/\.$/, "");
       // The paragraph already names each diagnosis, so its own impression does not name it again: "Rotator Cuff Disease (primary)
       // \u2014 right, tendinopathy involving the supraspinatus", not "... \u2014 right rotator cuff disease \u2014 tendinopathy ...".
-      const named = conditionNameInText(condition).toLowerCase();
+      const full = conditionNameInText(condition).toLowerCase(), single = oneInjury(full).toLowerCase();
+      if (/^(open|closed|transverse|oblique|spiral|comminuted|intra-articular|fractures?)\b/i.test(clause)) clause = lowerFirst(clause);
+      const named = clause.toLowerCase().includes(full) ? full : single;
       const lead = clause.match(/^(right |left |bilateral )?/i)[0];
       if (clause.slice(lead.length).toLowerCase().startsWith(named)) {
         const rest = clause.slice(lead.length + named.length).replace(/^\s*\u2014\s*|^\.\s*/, "").trim();
@@ -22533,7 +22817,7 @@ function buildCombinedNote(session) {
 
   lines.push("---");
   lines.push("Generated with UpperTrack. For clinician review; not a diagnostic or treatment recommendation.");
-  return tidyNoteText(lines.join("\n"));
+  return clinicHeadings(tidyNoteText(lines.join("\n")));
 }
 
 // Generic options for the Follow-up Visit workflow. Deliberately not
@@ -22754,9 +23038,9 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
   if (condition.pathway && fuState.pathwayAnswers && Object.keys(fuState.pathwayAnswers).length) {
     const priorTx = (fuState.treatmentOffered || []).length > 0;
     const { effectiveStart } = skipCompletedInfoSteps(condition.pathway, priorTx);
-    plan = trailToPlan(walkPathwayTrail(condition.pathway, fuState.pathwayAnswers, effectiveStart), fuState.pathwaySurgeryAgreement, fuState.surgicalDiscussion, { mriFinding: fullState?.mriFinding });
+    plan = trailToPlan(walkPathwayTrail(condition.pathway, fuState.pathwayAnswers, effectiveStart), fuState.pathwaySurgeryAgreement, fuState.surgicalDiscussion, { ...surgeryContext(condition, fullState || fuState, null, null, null), mriFinding: fullState?.mriFinding });
   }
-  if (fuState.pathwaySurgeryAgreement === "Agreed" && !plan.decided.some((x) => /agreed to proceed/.test(x))) plan.decided.push(...surgeryConsentBullets("Agreed", fuState.surgicalDiscussion, fullState || fuState));
+  if (fuState.pathwaySurgeryAgreement === "Agreed" && !plan.decided.some((x) => /agreed to proceed/.test(x))) plan.decided.push(...surgeryConsentBullets("Agreed", fuState.surgicalDiscussion, surgeryContext(condition, fullState || fuState)));
   else if (fuState.pathwaySurgeryAgreement === "Not agreed" && !plan.decided.some((x) => /not keen for surgery/.test(x))) plan.decided.push(declinedSurgerySentence(fuState.surgicalDiscussion));
   const interval = fuState.followUpInterval === "Other" ? fuState.followUpIntervalOther : fuState.followUpInterval;
   const chosen = others(fuState.planOptions, fuState.planOptionsOther).filter((x) => x !== "Discharge from follow-up" && !(x === "Continue routine follow-up" && interval && String(interval).trim()));
@@ -22774,7 +23058,7 @@ function buildFollowupNoteParts(condition, fuState, fullState) {
   // 6. What happens next: one decision (surgery, discharge, final review, or an interval), its purpose, and the escalation criteria ticked.
   const escalation = others(fuState.followUpEscalation, fuState.followUpEscalationOther).map(lowerListItem);
   let review = null;
-  if (patientScheduledForSurgery(fuState)) review = "The patient will be scheduled for surgery.";
+  if (patientScheduledForSurgery(fuState)) review = null; // said in the plan
   else if (patientDischargedAtFollowup(fuState)) review = `Discharged from follow-up.${escalation.length ? ` Re-refer if: ${humanizeList(escalation)}.` : ""}`;
   else if (fuState.followUpInterval === "Final") review = `This is the final review; the patient can be discharged from the clinic.${escalation.length ? ` Re-refer if: ${humanizeList(escalation)}.` : ""}`;
   else {
@@ -22852,7 +23136,7 @@ function buildCombinedFollowupNote(session, conditionIds) {
         lines.push(present[0].part.text);
       } else {
         present.forEach((x) => {
-          if (x.part.text.includes("\n")) { lines.push(`${x.name}:`); lines.push(x.part.text); }
+          if (/\n|^\u2022 /.test(x.part.text)) { lines.push(`${x.name}:`); lines.push(x.part.text); }
           else lines.push(`\u2022 ${x.name}: ${lowerFirst(x.part.text)}`);
         });
       }
@@ -23940,7 +24224,7 @@ function needsLine(n) {
   if (n.tests && n.tests.length && n.kind === "done") {
     const asked = n.tests.flatMap((g) => g.any.filter((id) => (n.investigations || {})[id] === "to request"));
     if (n.tests.every((g) => g.any.some((id) => asked.includes(id)))) return { label: "Waiting for", text: humanizeList(asked.map(invName), { preserveCase: true }), tone: "teal" };
-    return { label: "Done or to request?", text: n.tests.filter((g) => !g.any.some((id) => asked.includes(id))).map((g) => g.any.map(invName).join(" or ")).join(", "), tone: "amber" };
+    return { label: "Done or to request", text: n.tests.filter((g) => !g.any.some((id) => asked.includes(id))).map((g) => g.any.map(invName).join(" or ")).join(", "), tone: "amber" };
   }
   if (n.kind === "yours" && n.untreated) return { label: "Pathway suggests", text: "first-line treatment, then review", tone: "done" };
   if (n.kind === "check") return { label: "Please check", text: n.stop, tone: "amber" };
@@ -24078,10 +24362,11 @@ function SurgicalDiscussionPrompt({ label, conditionId, selected, onSelectedChan
       {complicationsSentence && (
         <>
           <div className="rounded-xl px-4 py-3 mt-3 mb-2" style={{ background: T.slateChip, border: `1px dashed ${T.borderStrong}` }}>
-            <div className="text-[13px] font-medium mb-1.5" style={{ color: T.inkSoft }}>Tailored complications (reference)</div>
-            <div className="text-[13px]" style={{ color: T.inkSoft }}>{complicationsSentence}</div>
+            <div className="text-[13px] font-medium mb-1.5" style={{ color: T.inkSoft }}>Risks and the alternative to surgery (reference)</div>
+            <div className="text-[13px]" style={{ color: T.inkSoft, whiteSpace: "pre-line" }}>{complicationsSentence.replace(/^[^\n]*\n/, "").replace(/\n +/g, "\n").trim()}</div>
+            {NONOP_ALTERNATIVE[conditionId] && <div className="text-[13px] mt-2" style={{ color: T.inkSoft }}><span className="font-medium">Non-operative alternative:</span> {NONOP_ALTERNATIVE[conditionId]}</div>}
           </div>
-          <SubLabel>{label ? `${label} \u2014 were these complications discussed with the patient?` : "Were these complications discussed with the patient?"}</SubLabel>
+          <SubLabel>{label ? `${label} \u2014 were these discussed with the patient?` : "Were these discussed with the patient?"}</SubLabel>
           <ButtonSelect options={["Yes", "No"]} value={complicationsDiscussed === true ? "Yes" : complicationsDiscussed === false ? "No" : null} onChange={(v) => onComplicationsDiscussedChange(v === "Yes")} columns={2} />
         </>
       )}
@@ -25269,7 +25554,7 @@ function PathwayGuideSheet({ condition, needs, guide, side, onSide, region, skip
 }
 
 function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCondition, onAddCondition, onRevealCondition, onResetCondition, onBack, onGoHome, onNoteSaved, noteComments, onNoteCommentsChange }) {
-  const [openSection, setOpenSection] = useState(condition.sections[0]?.id || null);
+  const [openSection, setOpenSection] = useState(firstOpenSection(condition));
   const [flagsOpen, setFlagsOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteType, setNoteType] = useState("note"); // "note" | "physio"
@@ -25488,7 +25773,7 @@ function ConditionTemplate({ condition, state, onFieldChange, session, onOpenCon
     setConfirmReset(false);
     setNoteOpen(false);
     setGuideSkipped({});
-    setOpenSection(condition.sections[0]?.id || null);
+    setOpenSection(firstOpenSection(condition));
   };
 
   const redFlagsChecked = state.redFlagsChecked || [];
